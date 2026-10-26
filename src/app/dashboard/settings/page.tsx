@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import ProfileEditor from "@/components/ProfileEditor";
+import SignOutButton from "@/components/SignOutButton";
+
+export default async function MemberSettingsPage() {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+  if (profileError) {
+    console.error("Unable to load member profile settings.", profileError);
+    throw new Error("Unable to load profile settings.");
+  }
+  if (profile.role === "admin") redirect("/admin");
+
+  return <main className="min-h-screen bg-[#f7f7f2]">
+    <header className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+        <Link href="/dashboard" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
+        <SignOutButton/>
+      </div>
+    </header>
+    <div className="mx-auto max-w-4xl px-5 py-9">
+      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>Back to dashboard</Link>
+      <div className="eyebrow">Account preferences</div>
+      <h1 className="serif mt-2 text-4xl text-[#102b3f]">Profile settings</h1>
+      <p className="mt-2 text-slate-500">Keep your contact, personal, and emergency details up to date.</p>
+      <section className="panel mt-6 p-6 sm:p-8">
+        <ProfileEditor memberId={user.id} initial={{
+          full_name: profile.full_name || "",
+          phone: profile.phone || null,
+          bio: profile.bio || null,
+          occupation: profile.occupation || null,
+          home_address: profile.home_address || null,
+          avatar_url: profile.avatar_url || null,
+          date_of_birth: profile.date_of_birth || null,
+          gender: profile.gender || null,
+          marital_status: profile.marital_status || null,
+          nationality: profile.nationality || null,
+          state_of_origin: profile.state_of_origin || null,
+          local_government: profile.local_government || null,
+          emergency_contact_name: profile.emergency_contact_name || null,
+          emergency_contact_phone: profile.emergency_contact_phone || null
+        }}/>
+      </section>
+    </div>
+  </main>;
+}

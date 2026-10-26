@@ -13,6 +13,7 @@ type SiteContent = {
   primaryCtaLabel: string;
   primaryCtaUrl: string;
   secondaryCtaLabel: string;
+  secondaryCtaUrl: string;
   aboutTitle: string;
   aboutText: string;
   aboutImageUrl: string;
@@ -32,7 +33,7 @@ type SiteContent = {
   socialLinks: Record<string, string>;
   executives: Array<{ name: string; title: string; bio: string; imageUrl: string }>;
 };
-type TextField = keyof Pick<SiteContent, "heroTitle" | "heroTagline" | "heroDescription" | "primaryCtaLabel" | "primaryCtaUrl" | "secondaryCtaLabel" | "aboutTitle" | "aboutText" | "announcement" | "contactEmail" | "impactTitle" | "impactText" | "valuesTitle" | "eventsTitle" | "eventsDescription" | "galleryTitle" | "galleryDescription" | "executivesTitle">;
+type TextField = keyof Pick<SiteContent, "heroTitle" | "heroTagline" | "heroDescription" | "primaryCtaLabel" | "primaryCtaUrl" | "secondaryCtaLabel" | "secondaryCtaUrl" | "aboutTitle" | "aboutText" | "announcement" | "contactEmail" | "impactTitle" | "impactText" | "valuesTitle" | "eventsTitle" | "eventsDescription" | "galleryTitle" | "galleryDescription" | "executivesTitle">;
 
 const fields: Array<{ key: TextField; label: string; multiline?: boolean }> = [
   { key: "heroTitle", label: "Homepage headline" },
@@ -41,6 +42,7 @@ const fields: Array<{ key: TextField; label: string; multiline?: boolean }> = [
   { key: "primaryCtaLabel", label: "Primary button label" },
   { key: "primaryCtaUrl", label: "Primary button destination" },
   { key: "secondaryCtaLabel", label: "Secondary button label" },
+  { key: "secondaryCtaUrl", label: "Secondary button destination" },
   { key: "aboutTitle", label: "About section title" },
   { key: "aboutText", label: "Club history and objectives", multiline: true },
   { key: "announcement", label: "Announcement banner", multiline: true },
@@ -64,6 +66,7 @@ const emptyContent: SiteContent = {
   primaryCtaLabel: "Explore membership",
   primaryCtaUrl: "/signup",
   secondaryCtaLabel: "Discover our story",
+  secondaryCtaUrl: "#heritage",
   aboutTitle: "Rooted in friendship. Guided by purpose.",
   aboutText: "",
   aboutImageUrl: "",

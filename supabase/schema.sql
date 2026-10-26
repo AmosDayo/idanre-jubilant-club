@@ -85,6 +85,7 @@ values ('main', '{
   "primaryCtaLabel": "Explore membership",
   "primaryCtaUrl": "/signup",
   "secondaryCtaLabel": "Discover our story",
+  "secondaryCtaUrl": "#heritage",
   "aboutTitle": "Rooted in friendship. Guided by purpose.",
   "aboutText": "Idanre Jubilant Club brings people together through shared roots, mutual encouragement and a commitment to collective progress.",
   "aboutImageUrl": "",

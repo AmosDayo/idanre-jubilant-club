@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import HomeAccountMenu from "@/components/HomeAccountMenu";
 import SocialBrandIcon from "@/components/SocialBrandIcon";
 
+export const dynamic = "force-dynamic";
+
 type SocialKey = "facebook" | "x" | "instagram" | "whatsapp" | "linkedin" | "youtube";
 
 const values = [
@@ -30,6 +32,7 @@ type HomepageContent = {
   primaryCtaLabel: string;
   primaryCtaUrl: string;
   secondaryCtaLabel: string;
+  secondaryCtaUrl: string;
   aboutTitle: string;
   aboutText: string;
   aboutImageUrl: string;
@@ -60,6 +63,7 @@ const fallbackContent: HomepageContent = {
   primaryCtaLabel: "Explore membership",
   primaryCtaUrl: "/signup",
   secondaryCtaLabel: "Discover our story",
+  secondaryCtaUrl: "#heritage",
   aboutTitle: "Rooted in friendship. Guided by purpose.",
   aboutText: "Idanre Jubilant Club brings people together through shared roots, mutual encouragement and a commitment to collective progress.",
   aboutImageUrl: "",
@@ -143,7 +147,7 @@ export default async function Home() {
         <div className="max-w-3xl"><div className="mb-6 flex items-center gap-3"><span className="h-px w-12 bg-amber-400"/><span className="text-xs font-bold uppercase tracking-[.24em] text-amber-300">{content.heroTagline}</span></div>
           <h1 className="serif max-w-3xl text-5xl leading-[1.08] tracking-tight drop-shadow-lg sm:text-6xl md:text-7xl">{titleLines.map((line, index) => <span key={`${line}-${index}`} className={index === titleLines.length - 1 ? "text-amber-300 italic" : ""}>{line}{index < titleLines.length - 1 && <br/>}</span>)}</h1>
           <p className="mt-7 max-w-2xl text-lg leading-8 text-white/90 drop-shadow md:text-xl">{content.heroDescription}</p>
-          <div className="mt-9 flex flex-wrap gap-4"><a href={primaryCtaHref} className="btn border border-amber-300 bg-amber-400 !px-6 !py-3 !text-slate-950 shadow-lg hover:!bg-amber-300">{content.primaryCtaLabel}<ArrowRight size={17}/></a><a href="#heritage" className="btn border border-white/40 bg-slate-950/35 !px-6 !py-3 !text-white backdrop-blur-sm hover:!bg-white/10">{content.secondaryCtaLabel}</a></div>
+          <div className="mt-9 flex flex-wrap gap-4"><a href={primaryCtaHref} className="btn border border-amber-300 bg-amber-400 !px-6 !py-3 !text-slate-950 shadow-lg hover:!bg-amber-300">{content.primaryCtaLabel}<ArrowRight size={17}/></a><a href={validLink(content.secondaryCtaUrl) || "#heritage"} className="btn border border-white/40 bg-slate-950/35 !px-6 !py-3 !text-white backdrop-blur-sm hover:!bg-white/10">{content.secondaryCtaLabel}</a></div>
           <div className="mt-12 flex items-center gap-3 text-sm font-medium text-white/80"><Users size={19} className="text-amber-300"/><span>A community connected by purpose</span></div>
         </div>
       </div>

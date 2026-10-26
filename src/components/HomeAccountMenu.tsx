@@ -92,10 +92,10 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
       <Link role="menuitem" href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
         <UserRound size={17} className="text-slate-500"/>My Profile
       </Link>
-      <Link role="menuitem" href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard#financial-ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+      <Link role="menuitem" href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
         <CircleDollarSign size={17} className="text-slate-500"/>Financial Ledger
       </Link>
-      <Link role="menuitem" href={isAdmin ? `/members/${userId}#profile-settings` : "/dashboard#profile-settings"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+      <Link role="menuitem" href={isAdmin ? `/members/${userId}#profile-settings` : "/dashboard/settings"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
         <Settings size={17} className="text-slate-500"/>Settings
       </Link>
       {error && <p role="alert" className="mx-3 my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}

@@ -46,11 +46,15 @@ create table if not exists public.contributions (
   user_id uuid not null references public.profiles(id) on delete cascade,
   title text not null,
   amount numeric(14,2) not null default 0 check (amount >= 0),
-  status text not null default 'Pending' check (status in ('Paid','Pending')),
+  status text not null default 'Pending' check (status in ('Paid','Pending','Overdue')),
   date date,
   receipt_ref text,
   created_at timestamptz not null default now()
 );
+
+alter table public.contributions drop constraint if exists contributions_status_check;
+alter table public.contributions add constraint contributions_status_check
+  check (status in ('Paid','Pending','Overdue'));
 
 create table if not exists public.member_progress (
   id uuid primary key default gen_random_uuid(),
@@ -68,6 +72,9 @@ create table if not exists public.member_progress (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+
+alter table public.member_progress
+  add column if not exists contribution_id uuid references public.contributions(id) on delete set null;
 
 create table if not exists public.site_settings (
   id text primary key default 'main' check (id = 'main'),
@@ -212,6 +219,101 @@ as $$
     where p.id = (select auth.uid()) and p.role = 'admin'
   );
 $$;
+
+create or replace function public.record_member_progress(
+  p_member_id uuid,
+  p_entry_type text,
+  p_title text,
+  p_description text,
+  p_amount numeric,
+  p_status text,
+  p_occurred_on date
+)
+returns setof public.member_progress
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_contribution_id uuid := null;
+  new_entry public.member_progress;
+  ledger_status text;
+begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+
+  if p_entry_type in ('annual_dues', 'event_levy', 'donation') then
+    if p_amount is null then
+      raise exception 'An amount is required for financial progress entries' using errcode = '22023';
+    end if;
+
+    ledger_status := case
+      when p_status in ('Paid', 'Overdue') then p_status
+      else 'Pending'
+    end;
+
+    insert into public.contributions (user_id, title, amount, status, date)
+    values (p_member_id, p_title, p_amount, ledger_status, p_occurred_on)
+    returning id into new_contribution_id;
+  end if;
+
+  insert into public.member_progress (
+    member_id, entry_type, title, description, amount, status, occurred_on, created_by, contribution_id
+  )
+  values (
+    p_member_id, p_entry_type, p_title, p_description, p_amount, p_status,
+    p_occurred_on, auth.uid(), new_contribution_id
+  )
+  returning * into new_entry;
+
+  return next new_entry;
+  return;
+end;
+$$;
+
+create or replace function public.update_member_progress_status(
+  p_progress_id uuid,
+  p_status text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  linked_contribution_id uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required' using errcode = '42501';
+  end if;
+
+  update public.member_progress
+  set status = p_status
+  where id = p_progress_id
+  returning contribution_id into linked_contribution_id;
+
+  if not found then
+    return false;
+  end if;
+
+  if linked_contribution_id is not null then
+    update public.contributions
+    set status = case
+      when p_status in ('Paid', 'Overdue') then p_status
+      else 'Pending'
+    end
+    where id = linked_contribution_id;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.record_member_progress(uuid, text, text, text, numeric, text, date) from public;
+revoke all on function public.update_member_progress_status(uuid, text) from public;
+grant execute on function public.record_member_progress(uuid, text, text, text, numeric, text, date) to authenticated;
+grant execute on function public.update_member_progress_status(uuid, text) to authenticated;
 
 -- Members may complete their own action items but cannot rewrite the assigned task.
 create or replace function public.protect_action_fields()

@@ -3,6 +3,7 @@
 :root { --accent: #f59e0b; --navy: #0f172a; --gold: #f59e0b; --paper: #f8fafc; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 body { margin: 0; background: var(--paper); color: #172b32; font-family: Arial, Helvetica, sans-serif; }
 h1,h2,h3,.serif { font-family: Georgia, "Times New Roman", serif; }
 a { text-decoration: none; }
@@ -10,7 +11,10 @@ button,input,textarea,select { font: inherit; }
 ::selection { background: #d7c18c; color: #102b3f; }
 .panel { background: white; border: 1px solid #e8e8df; border-radius: 18px; box-shadow: 0 8px 30px rgba(16,43,63,.045); }
 .field { width: 100%; border: 1px solid #d9e0dc; border-radius: 10px; padding: 12px 14px; background: #fff; outline: none; }
-.field:focus { border-color: #08735b; box-shadow: 0 0 0 3px rgba(8,115,91,.10); }
+.field:focus-visible { border-color: #075e4b; box-shadow: 0 0 0 3px rgba(7,94,75,.22); }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; transform: translateY(-150%); border-radius: 8px; background: #fff; padding: 12px 16px; color: #0f172a; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+.skip-link:focus { transform: translateY(0); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 11px 17px; font-weight: 600; transition: .2s ease; cursor: pointer; }
 .btn-primary { background: var(--navy); color: white; }
 .btn-primary:hover { background: #1e293b; transform: translateY(-1px); }

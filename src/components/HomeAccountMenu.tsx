@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, CircleDollarSign, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, CircleDollarSign, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -20,6 +20,7 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const signedIn = Boolean(userId);
   const displayName = name?.trim() || email?.split("@")[0] || "Member";
@@ -31,7 +32,10 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
       if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -65,9 +69,9 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
 
   return <div className="relative" ref={menuRef}>
     <button
+      ref={triggerRef}
       type="button"
-      aria-label={`Open profile menu for ${displayName}`}
-      aria-haspopup="menu"
+      aria-label={`Account options for ${displayName}`}
       aria-expanded={open}
       aria-controls="homepage-account-menu"
       onClick={() => setOpen((current) => !current)}
@@ -80,30 +84,38 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
       </span>
       <span className="min-w-0">
         <span className="block truncate text-xs font-semibold sm:text-sm">{displayName}</span>
-        <span className="hidden text-[10px] text-white/65 sm:block">Member portal</span>
+        <span className="hidden text-[10px] text-white/85 sm:block">Member portal</span>
       </span>
-      <ChevronDown size={15} className={`shrink-0 text-amber-300 transition-transform ${open ? "rotate-180" : ""}`}/>
+      <ChevronDown size={15} aria-hidden="true" className={`shrink-0 text-amber-300 transition-transform ${open ? "rotate-180" : ""}`}/>
     </button>
-    {open && <div id="homepage-account-menu" role="menu" aria-label="Member account" className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 text-slate-800 shadow-2xl">
+    <div id="homepage-account-menu" hidden={!open} className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 text-slate-800 shadow-2xl">
       <div className="border-b border-slate-100 px-4 pb-3 pt-2">
         <p className="truncate text-sm font-semibold">{displayName}</p>
         {email && <p className="mt-0.5 truncate text-xs text-slate-500">{email}</p>}
       </div>
-      <Link role="menuitem" href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-        <UserRound size={17} className="text-slate-500"/>My Profile
-      </Link>
-      <Link role="menuitem" href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-        <CircleDollarSign size={17} className="text-slate-500"/>Financial Ledger
-      </Link>
-      <Link role="menuitem" href={isAdmin ? `/members/${userId}#profile-settings` : "/dashboard/settings"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-        <Settings size={17} className="text-slate-500"/>Settings
-      </Link>
+      <nav aria-label="Account options">
+        {isAdmin && <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-[#075e4b] hover:bg-slate-50">
+          <ShieldCheck size={17} aria-hidden="true" className="text-slate-500"/>Admin portal
+        </Link>}
+        <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+          <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Dashboard
+        </Link>
+        <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+          <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Profile
+        </Link>
+        <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+          <CircleDollarSign size={17} aria-hidden="true" className="text-slate-500"/>Financial Ledger
+        </Link>
+        <Link href={isAdmin ? `/members/${userId}#profile-settings` : "/dashboard/settings"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+          <Settings size={17} aria-hidden="true" className="text-slate-500"/>Settings
+        </Link>
+      </nav>
       {error && <p role="alert" className="mx-3 my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
       <div className="mt-1 border-t border-slate-100 pt-1">
-        <button role="menuitem" type="button" disabled={signingOut} onClick={() => void signOut()} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-60">
-          <LogOut size={17}/>{signingOut ? "Signing out…" : "Sign Out"}
+        <button type="button" disabled={signingOut} onClick={() => void signOut()} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-60">
+          <LogOut size={17} aria-hidden="true"/>{signingOut ? "Signing out…" : "Sign Out"}
         </button>
       </div>
-    </div>}
+    </div>
   </div>;
 }

@@ -21,7 +21,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
   if (profile.role !== "admin") redirect("/dashboard");
 
-  return <main className="min-h-screen bg-slate-50">
+  return <>
+    <a className="skip-link" href="#admin-page-content">Skip to admin page content</a>
     <header className="border-b border-slate-800 bg-slate-950 text-white shadow-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
         <div><Link href="/admin" className="serif text-xl">Idanre Jubilant Club <span className="ml-2 font-sans text-xs text-amber-400">ADMIN</span></Link><p className="mt-1 hidden text-xs text-slate-400 sm:block">Club management workspace</p></div>
@@ -29,6 +30,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </div>
     </header>
     <AdminNavigation/>
-    {children}
-  </main>;
+    <main id="admin-page-content" tabIndex={-1} className="min-h-screen bg-slate-50">{children}</main>
+  </>;
 }

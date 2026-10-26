@@ -88,7 +88,7 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
       </span>
       <ChevronDown size={15} aria-hidden="true" className={`shrink-0 text-amber-300 transition-transform ${open ? "rotate-180" : ""}`}/>
     </button>
-    <div id="homepage-account-menu" hidden={!open} className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 text-slate-800 shadow-2xl">
+    <div id="homepage-account-menu" hidden={!open} className="absolute right-0 top-full z-50 mt-2 max-h-[min(28rem,calc(100dvh-6rem))] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white py-2 text-slate-900 shadow-2xl ring-1 ring-black/5">
       <div className="border-b border-slate-100 px-4 pb-3 pt-2">
         <p className="truncate text-sm font-semibold">{displayName}</p>
         {email && <p className="mt-0.5 truncate text-xs text-slate-500">{email}</p>}

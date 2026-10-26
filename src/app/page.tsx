@@ -139,9 +139,9 @@ export default async function Home() {
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/85">Together in purpose</div></div>
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white md:flex">{navigationLinks.map((item)=><a key={`${item.label}-${item.href}`} href={item.href} className="rounded-sm hover:text-amber-300">{item.label}</a>)}</nav>
-        <div className="flex items-center gap-2"><HomeAccountMenu userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link>}</div>
+        <div className="hidden items-center gap-2 md:flex"><HomeAccountMenu userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-4 !py-3 !text-sm !text-[#142d37]" href="/signup">Membership inquiry<ArrowRight size={16}/></Link>}</div>
+        <div className="md:hidden"><MobileNavigation links={navigationLinks} userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/></div>
       </div>
-      <div className="flex justify-end border-t border-white/10 px-6 py-2 md:hidden"><MobileNavigation links={navigationLinks}/></div>
     </header>
 
     <main id="main-content" tabIndex={-1} className="min-h-screen">

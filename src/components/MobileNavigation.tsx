@@ -93,7 +93,7 @@ export default function MobileNavigation({ links, userId, isAdmin = false, name,
       {open ? <X size={18} aria-hidden="true"/> : <Menu size={18} aria-hidden="true"/>}
       <span>{open ? "Close" : "Menu"}</span>
     </button>
-    {open && <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white" ref={drawerRef} id="mobile-primary-navigation" role="dialog" aria-modal="true" aria-labelledby="mobile-navigation-title">
+    <div hidden={!open} className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white" ref={drawerRef} id="mobile-primary-navigation" role="dialog" aria-modal="true" aria-labelledby="mobile-navigation-title">
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-8 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between border-b border-white/15 pb-5">
           <div><p id="mobile-navigation-title" className="serif text-xl">Idanre Jubilant Club</p><p className="mt-1 text-xs text-white/70">Unity · Progress · Service</p></div>
@@ -127,6 +127,6 @@ export default function MobileNavigation({ links, userId, isAdmin = false, name,
           </div>}
         </section>
       </div>
-    </div>}
+    </div>
   </>;
 }

@@ -13,6 +13,26 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Additive profile upgrades for projects that already have the initial schema.
+alter table public.profiles
+  add column if not exists membership_number text,
+  add column if not exists bio text,
+  add column if not exists occupation text,
+  add column if not exists home_address text;
+
+alter table public.profiles drop constraint if exists profiles_membership_status_check;
+alter table public.profiles add constraint profiles_membership_status_check
+  check (membership_status in ('Active','Pending','Dues Paid','Suspended'));
+
+update public.profiles
+set membership_number = 'IJC-' || upper(substr(replace(id::text, '-', ''), 1, 8))
+where membership_number is null;
+
+alter table public.profiles alter column membership_number
+  set default 'IJC-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+create unique index if not exists profiles_membership_number_key
+  on public.profiles(membership_number);
+
 create table if not exists public.contributions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -21,6 +41,72 @@ create table if not exists public.contributions (
   status text not null default 'Pending' check (status in ('Paid','Pending')),
   date date,
   receipt_ref text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.member_progress (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references public.profiles(id) on delete cascade,
+  entry_type text not null check (entry_type in (
+    'annual_dues','event_levy','donation','attendance','meeting','project','community_service'
+  )),
+  title text not null,
+  description text,
+  amount numeric(14,2) check (amount is null or amount >= 0),
+  status text not null default 'Recorded' check (status in (
+    'Paid','Pending','Overdue','Completed','Recorded'
+  )),
+  occurred_on date not null default current_date,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.site_settings (
+  id text primary key default 'main' check (id = 'main'),
+  content jsonb not null default '{}'::jsonb,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_settings (id, content)
+values ('main', '{
+  "heroTitle": "A shared heritage. A lasting legacy.",
+  "heroTagline": "Unity • Progress • Service",
+  "heroDescription": "Welcome to the digital home of Idanre Jubilant Club — where enduring friendships, community pride and collective purpose come together.",
+  "heroImageUrl": "",
+  "primaryCtaLabel": "Explore membership",
+  "primaryCtaUrl": "/signup",
+  "secondaryCtaLabel": "Discover our story",
+  "aboutTitle": "Rooted in friendship. Guided by purpose.",
+  "aboutText": "Idanre Jubilant Club brings people together through shared roots, mutual encouragement and a commitment to collective progress.",
+  "aboutImageUrl": "",
+  "announcement": "",
+  "contactEmail": "",
+  "socialLinks": {"facebook":"","x":"","instagram":"","whatsapp":"","linkedin":"","youtube":""},
+  "executives": [],
+  "executivesTitle": "Meet our executives",
+  "quickLinks": [{"label":"Our Heritage","href":"#heritage"},{"label":"Our Values","href":"#values"},{"label":"Events","href":"#events"},{"label":"Gallery","href":"#gallery"}],
+  "valuesTitle": "The values we share",
+  "values": [{"title":"Unity & Fellowship","text":"A lasting bond built on friendship, shared heritage and mutual support."},{"title":"Service & Legacy","text":"Turning collective goodwill into meaningful impact for our community."},{"title":"Trust & Accountability","text":"A culture of transparency, responsibility and respect for every member."}],
+  "impactTitle": "Stronger, together.",
+  "impactText": "Many hands. One purpose.",
+  "impactImageUrl": "",
+  "eventsTitle": "Make room for what matters.",
+  "eventsDescription": "Gatherings, community initiatives and shared moments keep our relationships strong.",
+  "galleryTitle": "Moments worth sharing.",
+  "galleryDescription": "A glimpse of the people, gatherings and community work that make our club special."
+}'::jsonb)
+on conflict (id) do nothing;
+
+create table if not exists public.gallery_media (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  caption text not null default '',
+  media_url text not null,
+  media_type text not null check (media_type in ('image','video')),
+  storage_path text not null,
+  is_published boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -56,8 +142,11 @@ create table if not exists public.event_rsvps (
 create index if not exists profiles_full_name_idx on public.profiles(full_name);
 create index if not exists contributions_user_date_idx on public.contributions(user_id, date desc);
 create index if not exists pending_actions_user_due_date_idx on public.pending_actions(user_id, due_date);
-create index if not exists events_event_date_idx on public.events(event_date);
+
 create index if not exists event_rsvps_user_id_idx on public.event_rsvps(user_id);
+create index if not exists member_progress_member_date_idx on public.member_progress(member_id, occurred_on desc);
+create index if not exists gallery_media_published_date_idx on public.gallery_media(is_published, created_at desc);
+create index if not exists events_event_date_idx on public.events(event_date);
 
 -- Create profile row on Auth signup. Role is deliberately fixed to member here.
 create or replace function public.handle_new_user()
@@ -88,11 +177,13 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if auth.uid() is not null and not public.is_admin() then
+    new.id := old.id;
     new.email := old.email;
     new.role := old.role;
     new.membership_status := old.membership_status;
     new.join_date := old.join_date;
     new.created_at := old.created_at;
+    new.membership_number := old.membership_number;
   end if;
   return new;
 end;
@@ -143,6 +234,9 @@ alter table public.contributions enable row level security;
 alter table public.pending_actions enable row level security;
 alter table public.events enable row level security;
 alter table public.event_rsvps enable row level security;
+alter table public.member_progress enable row level security;
+alter table public.site_settings enable row level security;
+alter table public.gallery_media enable row level security;
 
 -- Profiles: member reads/updates own row; admin full access.
 drop policy if exists "profiles_select_own_or_admin" on public.profiles;
@@ -194,7 +288,8 @@ using ((select public.is_admin()));
 
 -- Events are public-to-authenticated members; only admins manage the schedule.
 drop policy if exists "events_select_authenticated" on public.events;
-create policy "events_select_authenticated" on public.events for select to authenticated using (true);
+drop policy if exists "events_select_public" on public.events;
+create policy "events_select_public" on public.events for select to anon, authenticated using (true);
 drop policy if exists "events_admin_insert" on public.events;
 create policy "events_admin_insert" on public.events for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "events_admin_update" on public.events;
@@ -217,10 +312,92 @@ drop policy if exists "rsvp_delete_own_or_admin" on public.event_rsvps;
 create policy "rsvp_delete_own_or_admin" on public.event_rsvps for delete to authenticated
 using (user_id = (select auth.uid()) or (select public.is_admin()));
 
-grant usage on schema public to authenticated;
-revoke delete on public.profiles from authenticated;
+drop policy if exists "member_progress_select_own_or_admin" on public.member_progress;
+create policy "member_progress_select_own_or_admin" on public.member_progress
+for select to authenticated using (member_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "member_progress_admin_insert" on public.member_progress;
+create policy "member_progress_admin_insert" on public.member_progress
+for insert to authenticated with check ((select public.is_admin()));
+drop policy if exists "member_progress_admin_update" on public.member_progress;
+create policy "member_progress_admin_update" on public.member_progress
+for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "member_progress_admin_delete" on public.member_progress;
+create policy "member_progress_admin_delete" on public.member_progress
+for delete to authenticated using ((select public.is_admin()));
+
+drop policy if exists "site_settings_public_read" on public.site_settings;
+create policy "site_settings_public_read" on public.site_settings for select to anon, authenticated using (true);
+drop policy if exists "site_settings_admin_insert" on public.site_settings;
+create policy "site_settings_admin_insert" on public.site_settings for insert to authenticated with check ((select public.is_admin()));
+drop policy if exists "site_settings_admin_update" on public.site_settings;
+create policy "site_settings_admin_update" on public.site_settings for update to authenticated
+using ((select public.is_admin())) with check ((select public.is_admin()));
+
+drop policy if exists "gallery_public_read" on public.gallery_media;
+create policy "gallery_public_read" on public.gallery_media for select to anon, authenticated
+using (is_published);
+drop policy if exists "gallery_admin_read_unpublished" on public.gallery_media;
+create policy "gallery_admin_read_unpublished" on public.gallery_media for select to authenticated
+using ((select public.is_admin()));
+drop policy if exists "gallery_admin_insert" on public.gallery_media;
+create policy "gallery_admin_insert" on public.gallery_media for insert to authenticated with check ((select public.is_admin()));
+drop policy if exists "gallery_admin_update" on public.gallery_media;
+create policy "gallery_admin_update" on public.gallery_media for update to authenticated
+using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "gallery_admin_delete" on public.gallery_media;
+create policy "gallery_admin_delete" on public.gallery_media for delete to authenticated using ((select public.is_admin()));
+
+-- Public media is viewable without a session; only club admins may write to the bucket.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'club-media', 'club-media', true, 104857600,
+  array['image/jpeg','image/png','image/webp','image/avif','video/mp4','video/webm','video/quicktime']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('member-avatars', 'member-avatars', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "club_media_public_read" on storage.objects;
+create policy "club_media_public_read" on storage.objects for select to anon, authenticated
+using (bucket_id = 'club-media');
+drop policy if exists "club_media_admin_insert" on storage.objects;
+create policy "club_media_admin_insert" on storage.objects for insert to authenticated
+with check (bucket_id = 'club-media' and (select public.is_admin()));
+drop policy if exists "club_media_admin_update" on storage.objects;
+create policy "club_media_admin_update" on storage.objects for update to authenticated
+using (bucket_id = 'club-media' and (select public.is_admin()))
+with check (bucket_id = 'club-media' and (select public.is_admin()));
+drop policy if exists "club_media_admin_delete" on storage.objects;
+create policy "club_media_admin_delete" on storage.objects for delete to authenticated
+using (bucket_id = 'club-media' and (select public.is_admin()));
+drop policy if exists "member_avatar_owner_insert" on storage.objects;
+create policy "member_avatar_owner_insert" on storage.objects for insert to authenticated
+with check (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "member_avatar_owner_update" on storage.objects;
+create policy "member_avatar_owner_update" on storage.objects for update to authenticated
+using (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+with check (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "member_avatar_owner_delete" on storage.objects;
+create policy "member_avatar_owner_delete" on storage.objects for delete to authenticated
+using (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+grant usage on schema public to anon, authenticated;
+grant select on public.site_settings, public.gallery_media to anon;
 grant select, update, insert on public.profiles to authenticated;
 grant select, update, insert, delete on public.contributions to authenticated;
 grant select, update, insert, delete on public.pending_actions to authenticated;
 grant select, update, insert, delete on public.events to authenticated;
 grant select, update, insert, delete on public.event_rsvps to authenticated;
+grant select, insert, update, delete on public.member_progress to authenticated;
+grant select, insert, update on public.site_settings to authenticated;
+grant select, insert, update, delete on public.gallery_media to authenticated;
+revoke delete on public.profiles from authenticated;
+grant select on public.events to anon;

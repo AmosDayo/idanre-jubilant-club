@@ -1,0 +1,94 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, CalendarDays, Handshake, ShieldCheck, Wallet } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import MemberProgressManager, { type ProgressEntry } from "@/components/MemberProgressManager";
+import SignOutButton from "@/components/SignOutButton";
+
+type Profile = {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  role: string;
+  membership_status: string;
+  membership_number: string | null;
+  join_date: string;
+  avatar_url: string | null;
+  bio: string | null;
+  occupation: string | null;
+  home_address: string | null;
+};
+
+export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+
+  const { data: viewer, error: viewerError } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (viewerError) {
+    console.error("Unable to verify access to member detail.", viewerError);
+    throw new Error("Unable to verify member access.");
+  }
+  const isAdmin = viewer.role === "admin";
+  if (!isAdmin && user.id !== id) notFound();
+
+  const [{ data: memberData, error: memberError }, { data: progressData, error: progressError }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    supabase.from("member_progress").select("id,entry_type,title,description,amount,status,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false })
+  ]);
+  if (memberError || progressError) {
+    console.error("Unable to load member detail.", { memberError, progressError });
+    throw new Error("Unable to load this member profile.");
+  }
+  if (!memberData) notFound();
+
+  const member = memberData as Profile;
+  const progress = (progressData || []) as ProgressEntry[];
+  const paidTotal = progress.filter((entry) => entry.amount !== null && entry.status === "Paid").reduce((total, entry) => total + Number(entry.amount), 0);
+  const attendance = progress.filter((entry) => ["attendance", "meeting", "community_service"].includes(entry.entry_type)).length;
+  const completed = progress.filter((entry) => ["Paid", "Completed", "Recorded"].includes(entry.status)).length;
+  const progressScore = progress.length ? Math.min(100, Math.round(completed / progress.length * 100)) : 0;
+  const currency = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+
+  return <main className="min-h-screen pb-16">
+    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href={isAdmin ? "/admin" : "/dashboard"} className="inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>{isAdmin ? "Back to administration" : "Back to my dashboard"}</Link><SignOutButton/></div></header>
+    <div className="mx-auto max-w-7xl px-5 py-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b3f] via-[#124c46] to-[#075e4b] p-6 text-white shadow-xl sm:p-10">
+        <div className="absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10"/>
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#d8bd76] bg-white/10 text-3xl text-[#e4cf98]">{member.avatar_url ? <Image src={member.avatar_url} alt={`${member.full_name}'s profile`} fill sizes="96px" className="object-cover"/> : member.full_name.slice(0, 1).toUpperCase()}</div>
+          <div className="min-w-0 flex-1"><div className="eyebrow !text-[#e0c77f]">{member.role === "admin" ? "Club administrator" : "Member profile"}</div><h1 className="serif mt-2 text-4xl sm:text-5xl">{member.full_name || "Club member"}</h1><p className="mt-2 text-white/65">{member.occupation || "Idanre Jubilant Club"} · Member since {member.join_date}</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white/10 px-3 py-1.5 text-xs">ID {member.membership_number || "Not assigned"}</span><span className="rounded-full bg-[#d8bd76]/20 px-3 py-1.5 text-xs text-[#f2dfaa]">{member.membership_status}</span></div></div>
+        </div>
+        {member.bio && <p className="relative mt-7 max-w-3xl leading-7 text-white/75">{member.bio}</p>}
+        {!isAdmin && <p className="relative mt-5 text-xs text-white/50">Only you and authorized club administrators can view this profile.</p>}
+      </section>
+
+      <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Summary icon={<ShieldCheck/>} label="Membership standing" value={member.membership_status}/>
+        <Summary icon={<Wallet/>} label="Recorded payments" value={currency.format(paidTotal)}/>
+        <Summary icon={<Handshake/>} label="Club participation" value={`${attendance} activities`}/>
+        <Summary icon={<CalendarDays/>} label="Years in the club" value={String(Math.max(1, new Date().getFullYear() - new Date(`${member.join_date}T00:00:00`).getFullYear() + 1))}/>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[.7fr_1.3fr]">
+        <section className="panel p-6">
+          <div className="eyebrow">Your journey</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Engagement milestones</h2>
+          <div className="mt-6 flex items-center justify-between text-sm"><span>Progress recorded</span><span className="font-semibold text-[#075e4b]">{progressScore}%</span></div>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#075e4b] to-[#c6a45b] transition-all" style={{ width: `${progressScore}%` }}/></div>
+          <p className="mt-3 text-xs leading-5 text-slate-500">Based on recorded dues, events, meetings and community activities.</p>
+          <div className="mt-7 space-y-4 border-t border-slate-100 pt-5 text-sm"><div><div className="text-xs text-slate-400">Email</div><p className="mt-1 break-all font-medium">{member.email}</p></div><div><div className="text-xs text-slate-400">Phone</div><p className="mt-1 font-medium">{member.phone || "Not provided"}</p></div><div><div className="text-xs text-slate-400">Home address</div><p className="mt-1 font-medium">{member.home_address || "Not provided"}</p></div></div>
+        </section>
+        <section className="panel p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow">Member activity</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Dues, attendance & milestones</h2></div>{isAdmin && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Administrator view</span>}</div>
+          <div className="mt-5"><MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/></div>
+        </section>
+      </div>
+    </div>
+  </main>;
+}
+
+function Summary({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>{label}</span><span className="text-[#075e4b]">{icon}</span></div><div className="serif mt-4 text-2xl text-[#102b3f]">{value}</div></div>;
+}

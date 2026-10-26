@@ -3,19 +3,21 @@
 A premium Next.js + TypeScript + Tailwind CSS starter backed by Supabase Auth and Postgres.
 
 ## What's included
-- Responsive public landing page with optimized Unsplash imagery and configurable social links.
+- Responsive public landing page with optimized photography, editable content, events, leadership and a community image/video gallery.
 - Supabase email/password sign-in and membership account request.
 - Role-aware routing to member dashboard or admin panel.
 - Member dashboard reads only the current user's profile, contributions and tasks.
-- Admin member search/filter, membership-status editing and protected account deletion.
-- SQL schema with RLS policies for profiles, contributions, actions, events and persisted RSVP records.
+- Admin member search/filter, individual member progress pages, role/status management and protected account deletion.
+- Member profiles with avatar upload, editable contact details and a private dues/activity ledger.
+- Admin website editor, social link manager, event publisher and gallery media uploader.
+- SQL schema with RLS policies for profiles, contributions, progress, site settings, gallery media, events and RSVP records.
 - Supabase session refresh middleware.
 
 ## Setup
 1. Install Node.js 20+ and run `npm install`.
 2. Create a Supabase project.
-3. In Supabase SQL Editor, run `supabase/schema.sql`.
-4. Copy `.env.example` to `.env.local`, then fill in the Supabase Project URL, publishable/anon key, production site URL, and any official social profile URLs.
+3. In Supabase SQL Editor, run `supabase/schema.sql`. Re-run this script when updating an existing project; additions are designed to be idempotent.
+4. Copy `.env.example` to `.env.local`, then fill in the Supabase Project URL and publishable/anon key. Set the production site URL for metadata; social profile links are configured in Admin → Homepage and social links.
 5. Set `SUPABASE_SERVICE_ROLE_KEY` only when enabling admin account deletion. It is server-only; never use a `NEXT_PUBLIC_` prefix or expose the value to client code.
 6. Run `npm run dev` and open `http://localhost:3000`.
 
@@ -37,13 +39,7 @@ Only run that statement for an email you have verified and intend to authorize a
 - Restrict public signups or add an invitation/approval process if the club requires approved membership only.
 
 ## Important scope notes before launch
-This is a working starter, not a fully audited production system. The core schema and access policies are provided, but the following UI workflows need completion before being represented as available features:
-- RSVP controls and calendar interaction (the `event_rsvps` table and RLS are ready).
-- Admin contribution create/edit/delete and pending-action assignment screens.
-- Member self-service profile update and mark-task-complete interaction.
-- Membership inquiry review/approval queue.
-- Audit log, backups, monitoring and security testing.
-The admin dashboard currently includes membership status editing and club analytics. Do not use it to store bank credentials or sensitive payment-card data. Contributions are records only; connect a trusted payment provider if online payments are required.
+This is a production-oriented starter, not a security audit or hosted-service configuration. Before launch, verify your Supabase Auth redirect URLs, Vercel environment variables, backups, monitoring, rate limits and administrator MFA. Online payments are not processed by the portal; contribution rows are records only. Use a trusted payment provider and never store bank credentials or payment-card data here.
 
 ## Security model
 - Postgres RLS is the source of truth; client-side route guards are for user experience only.
@@ -51,4 +47,5 @@ The admin dashboard currently includes membership status editing and club analyt
 - Signup trigger hard-codes role to `member`; self-registration cannot grant admin.
 - Members cannot change their own role, email, membership status, join date, or assigned task details through direct database updates. Review any additional profile columns before extending update permissions.
 - Admin account deletion verifies the signed-in administrator and removes the target Auth account through a server-only service-role client; only non-admin member accounts can be deleted from the panel.
+- Public site settings and published gallery media can be read anonymously. Only administrators can edit settings, events, progress records or gallery content; members can edit only their own approved profile fields and avatar.
 - Admin policies grant club-wide access only to users promoted to `admin` by a trusted operator.

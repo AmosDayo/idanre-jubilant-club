@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, Users, Handshake, CalendarDays, Landmark, Github, Linkedin, Twitter, MessageCircle } from "lucide-react";
+import { ArrowRight, ShieldCheck, Users, Handshake, Landmark, Facebook, Instagram, Linkedin, Twitter, Youtube, MessageCircle, Play, CalendarDays } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 
 const values = [
   { icon: Handshake, title: "Unity & Fellowship", text: "A lasting bond built on friendship, shared heritage and mutual support." },
@@ -9,13 +10,106 @@ const values = [
 ];
 
 const socialLinks = [
-  { label: "X", href: process.env.NEXT_PUBLIC_SOCIAL_X_URL, Icon: Twitter },
-  { label: "GitHub", href: process.env.NEXT_PUBLIC_SOCIAL_GITHUB_URL, Icon: Github },
-  { label: "LinkedIn", href: process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN_URL, Icon: Linkedin },
-  { label: "Discord", href: process.env.NEXT_PUBLIC_SOCIAL_DISCORD_URL, Icon: MessageCircle }
+  { label: "Facebook", key: "facebook", Icon: Facebook },
+  { label: "X", key: "x", Icon: Twitter },
+  { label: "Instagram", key: "instagram", Icon: Instagram },
+  { label: "WhatsApp", key: "whatsapp", Icon: MessageCircle },
+  { label: "LinkedIn", key: "linkedin", Icon: Linkedin },
+  { label: "YouTube", key: "youtube", Icon: Youtube }
 ];
 
-export default function Home() {
+type HomepageContent = {
+  heroTitle: string;
+  heroTagline: string;
+  heroDescription: string;
+  heroImageUrl: string;
+  primaryCtaLabel: string;
+  primaryCtaUrl: string;
+  secondaryCtaLabel: string;
+  aboutTitle: string;
+  aboutText: string;
+  aboutImageUrl: string;
+  announcement: string;
+  contactEmail: string;
+  impactTitle: string;
+  impactText: string;
+  impactImageUrl: string;
+  valuesTitle: string;
+  values: Array<{ title: string; text: string }>;
+  eventsTitle: string;
+  eventsDescription: string;
+  galleryTitle: string;
+  galleryDescription: string;
+  executivesTitle: string;
+  quickLinks: Array<{ label: string; href: string }>;
+  socialLinks: Record<string, string>;
+  executives: Array<{ name: string; title: string; bio?: string; imageUrl?: string }>;
+};
+type GalleryItem = { id: string; title: string; caption: string; media_url: string; media_type: "image" | "video" };
+type EventItem = { id: string; title: string; description: string | null; event_date: string; venue: string | null };
+
+const fallbackContent: HomepageContent = {
+  heroTitle: "A shared heritage. A lasting legacy.",
+  heroTagline: "Unity • Progress • Service",
+  heroDescription: "Welcome to the digital home of Idanre Jubilant Club — where enduring friendships, community pride and collective purpose come together.",
+  heroImageUrl: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=2400&q=90",
+  primaryCtaLabel: "Explore membership",
+  primaryCtaUrl: "/signup",
+  secondaryCtaLabel: "Discover our story",
+  aboutTitle: "Rooted in friendship. Guided by purpose.",
+  aboutText: "Idanre Jubilant Club brings people together through shared roots, mutual encouragement and a commitment to collective progress.",
+  aboutImageUrl: "",
+  announcement: "",
+  contactEmail: "",
+  impactTitle: "Stronger, together.",
+  impactText: "Many hands. One purpose.",
+  impactImageUrl: "",
+  valuesTitle: "The values we share",
+  values,
+  eventsTitle: "Make room for what matters.",
+  eventsDescription: "Gatherings, community initiatives and shared moments keep our relationships strong.",
+  galleryTitle: "Moments worth sharing.",
+  galleryDescription: "A glimpse of the people, gatherings and community work that make our club special.",
+  executivesTitle: "Meet our executives",
+  quickLinks: [
+    { label: "Our Heritage", href: "#heritage" },
+    { label: "Our Values", href: "#values" },
+    { label: "Events", href: "#events" },
+    { label: "Gallery", href: "#gallery" }
+  ],
+  socialLinks: {},
+  executives: []
+};
+
+function validLink(value: string): string | null {
+  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return value;
+  if (/^https:\/\/[^\s]+$/i.test(value)) return value;
+  if (/^#[a-zA-Z0-9_-]+$/.test(value)) return value;
+  return null;
+}
+
+export default async function Home() {
+  const supabase = await createClient();
+  const [{ data: settingsRow, error: settingsError }, { data: galleryData, error: galleryError }, { data: eventsData, error: eventsError }] = await Promise.all([
+    supabase.from("site_settings").select("content").eq("id", "main").maybeSingle(),
+    supabase.from("gallery_media").select("id,title,caption,media_url,media_type").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
+    supabase.from("events").select("id,title,description,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date").limit(3)
+  ]);
+  if (settingsError || galleryError || eventsError) console.error("Some public homepage content could not be loaded.", { settingsError, galleryError, eventsError });
+  const storedContent = (settingsRow?.content || {}) as Partial<HomepageContent>;
+  const content = {
+    ...fallbackContent,
+    ...storedContent,
+    socialLinks: { ...fallbackContent.socialLinks, ...storedContent.socialLinks },
+    executives: Array.isArray(storedContent.executives) ? storedContent.executives : fallbackContent.executives,
+    values: Array.isArray(storedContent.values) ? storedContent.values : fallbackContent.values,
+    quickLinks: Array.isArray(storedContent.quickLinks) ? storedContent.quickLinks : fallbackContent.quickLinks
+  };
+  const gallery = (galleryData || []) as GalleryItem[];
+  const events = (eventsData || []) as EventItem[];
+  const titleLines = content.heroTitle.split("\n");
+  const primaryCtaHref = validLink(content.primaryCtaUrl) || "/signup";
+
   return <main className="min-h-screen">
     <header className="absolute z-10 w-full border-b border-white/15 text-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5">
@@ -23,43 +117,42 @@ export default function Home() {
           <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">IJ</div>
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/60">Together in purpose</div></div>
         </Link>
-        <nav className="hidden items-center gap-8 text-sm text-white/80 md:flex"><a href="#heritage" className="hover:text-white">Our Heritage</a><a href="#values" className="hover:text-white">Our Values</a><a href="#events" className="hover:text-white">Events</a></nav>
+        <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white/90 md:flex">{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="hover:text-amber-300">{item.label}</a>})}</nav>
         <div className="flex gap-2"><Link className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white sm:!px-4 sm:!py-3" href="/login">Sign in</Link><Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link></div>
       </div>
       <nav aria-label="Mobile navigation" className="flex items-center justify-center gap-6 border-t border-white/10 px-4 py-3 text-xs text-white/75 md:hidden">
-        <a href="#heritage" className="hover:text-white">Heritage</a><a href="#values" className="hover:text-white">Values</a><a href="#events" className="hover:text-white">Events</a>
+        {content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="whitespace-nowrap hover:text-white">{item.label}</a>})}
       </nav>
     </header>
 
-    <section className="relative flex min-h-[690px] items-center overflow-hidden bg-[#102b3f] px-6 pb-20 pt-32 text-white">
-      <div className="absolute inset-0 opacity-30" style={{backgroundImage:"radial-gradient(ellipse at 75% 35%, #1e8064 0%, transparent 42%), linear-gradient(120deg, transparent 45%, #071a28 100%)"}} />
-      <div className="absolute -right-28 top-40 h-[500px] w-[500px] rounded-full border border-[#d4b66e]/25"/><div className="absolute -right-12 top-56 h-[370px] w-[370px] rounded-full border border-[#d4b66e]/20"/>
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-14 md:grid-cols-[1.1fr_.9fr]">
-        <div><div className="mb-6 flex items-center gap-3"><span className="h-px w-12 bg-[#d4b66e]"/><span className="eyebrow !text-[#e0c77f]">Heritage · Fellowship · Progress</span></div>
-          <h1 className="serif max-w-3xl text-5xl leading-[1.08] tracking-tight md:text-7xl">A shared heritage.<br/><span className="text-[#d8bd76] italic">A lasting legacy.</span></h1>
-          <p className="mt-7 max-w-xl text-lg leading-8 text-white/70">Welcome to the digital home of Idanre Jubilant Club — where enduring friendships, community pride and collective purpose come together.</p>
-          <div className="mt-9 flex flex-wrap gap-4"><Link href="/signup" className="btn !bg-[#d4b66e] !px-6 !py-3 !text-[#102b3f]">Explore membership <ArrowRight size={17}/></Link><a href="#heritage" className="btn !border !border-white/25 !px-6 !py-3 !text-white">Discover our story</a></div>
-          <div className="mt-12 flex items-center gap-4 text-sm text-white/60"><div className="flex -space-x-2"><span className="h-8 w-8 rounded-full border-2 border-[#102b3f] bg-[#477d6c]"/><span className="h-8 w-8 rounded-full border-2 border-[#102b3f] bg-[#c6a45b]"/><span className="h-8 w-8 rounded-full border-2 border-[#102b3f] bg-[#d8e0d6]"/></div><span>A community connected by purpose</span></div>
+    <section className="relative isolate flex min-h-[760px] w-full items-center overflow-hidden bg-slate-950 px-6 pb-20 pt-36 text-white md:min-h-[850px]">
+      <Image src={content.heroImageUrl || fallbackContent.heroImageUrl} alt="" aria-hidden fill priority unoptimized sizes="100vw" className="object-cover object-center"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/70 to-slate-950/35"/>
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/35"/>
+      {content.announcement && <div id="announcements" className="absolute inset-x-0 top-32 z-10 mx-auto max-w-5xl px-4"><div className="rounded-xl border border-amber-300/40 bg-amber-400/95 px-4 py-3 text-center text-sm font-semibold text-slate-950 shadow-lg">{content.announcement}</div></div>}
+      <div className="relative mx-auto w-full max-w-7xl py-16">
+        <div className="max-w-3xl"><div className="mb-6 flex items-center gap-3"><span className="h-px w-12 bg-amber-400"/><span className="text-xs font-bold uppercase tracking-[.24em] text-amber-300">{content.heroTagline}</span></div>
+          <h1 className="serif max-w-3xl text-5xl leading-[1.08] tracking-tight drop-shadow-lg sm:text-6xl md:text-7xl">{titleLines.map((line, index) => <span key={`${line}-${index}`} className={index === titleLines.length - 1 ? "text-amber-300 italic" : ""}>{line}{index < titleLines.length - 1 && <br/>}</span>)}</h1>
+          <p className="mt-7 max-w-2xl text-lg leading-8 text-white/90 drop-shadow md:text-xl">{content.heroDescription}</p>
+          <div className="mt-9 flex flex-wrap gap-4"><a href={primaryCtaHref} className="btn border border-amber-300 bg-amber-400 !px-6 !py-3 !text-slate-950 shadow-lg hover:!bg-amber-300">{content.primaryCtaLabel}<ArrowRight size={17}/></a><a href="#heritage" className="btn border border-white/40 bg-slate-950/35 !px-6 !py-3 !text-white backdrop-blur-sm hover:!bg-white/10">{content.secondaryCtaLabel}</a></div>
+          <div className="mt-12 flex items-center gap-3 text-sm font-medium text-white/80"><Users size={19} className="text-amber-300"/><span>A community connected by purpose</span></div>
         </div>
-        <div className="relative hidden md:block"><div className="relative ml-auto max-w-md rounded-[190px_190px_24px_24px] border border-[#d4b66e]/50 p-3"><div className="flex h-[430px] items-end overflow-hidden rounded-[180px_180px_16px_16px] bg-gradient-to-b from-[#477d6c] via-[#1c584a] to-[#0a332b] p-8"><div className="w-full border-t border-[#d4b66e]/50 pt-5"><div className="eyebrow !text-[#e0c77f]">Our shared commitment</div><p className="serif mt-2 text-3xl">Stronger, together.</p></div></div></div><div className="absolute -bottom-6 -left-2 rounded-xl border border-white/10 bg-[#183a4c] p-5 shadow-2xl"><Users className="mb-2 text-[#d4b66e]"/><p className="serif text-xl">One community</p><p className="mt-1 text-xs text-white/55">Many hands. One purpose.</p></div></div>
       </div>
     </section>
 
-    <section aria-label="Community gathering" className="mx-auto max-w-7xl px-6 pt-16">
-      <div className="relative h-64 overflow-hidden rounded-3xl md:h-96">
-        <Image src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1800&q=85" alt="Friends gathering around a table and sharing a meal" fill sizes="(min-width: 1280px) 1216px, 100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#102b3f]/80 via-[#102b3f]/20 to-transparent" />
-        <p className="serif absolute bottom-7 left-7 max-w-md text-3xl text-white md:bottom-10 md:left-10 md:text-4xl">Friendship that brings us forward.</p>
-      </div>
-    </section>
     <section id="heritage" className="mx-auto grid max-w-7xl gap-12 px-6 py-24 md:grid-cols-2 md:items-center">
-      <div><div className="eyebrow">Who we are</div><h2 className="serif mt-4 text-4xl leading-tight text-[#102b3f] md:text-5xl">Rooted in friendship.<br/>Guided by purpose.</h2></div>
-      <div><p className="text-lg leading-8 text-slate-600">Idanre Jubilant Club brings people together through shared roots, mutual encouragement and a commitment to collective progress. This portal is designed to make club life easier to navigate — from membership information and contributions to responsibilities and upcoming gatherings.</p><p className="mt-4 text-sm leading-7 text-slate-500">Replace this introductory copy with the club’s approved history, founding date, vision and mission before launch.</p></div>
+      <div><div className="eyebrow">Who we are</div><h2 className="serif mt-4 text-4xl leading-tight text-[#102b3f] md:text-5xl">{content.aboutTitle}</h2></div>
+      <div>{content.aboutImageUrl && <div className="relative mb-6 h-64 overflow-hidden rounded-3xl">{/* Uploaded by a trusted administrator. */}<Image src={content.aboutImageUrl} alt="Idanre Jubilant Club community" fill unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-cover"/></div>}<p className="text-lg leading-8 text-slate-600">{content.aboutText}</p></div>
     </section>
 
-    <section id="values" className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="text-center"><div className="eyebrow">What guides us</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">The values we share</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{values.map(({icon:Icon,title,text})=><article key={title} className="panel p-7 transition hover:-translate-y-1"><div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e8f1ec] text-[#075e4b]"><Icon size={23}/></div><h3 className="serif text-2xl text-[#102b3f]">{title}</h3><p className="mt-3 leading-7 text-slate-600">{text}</p></article>)}</div></div></section>
+    <section className="relative isolate overflow-hidden bg-slate-900 px-6 py-20 text-white">{content.impactImageUrl && <Image src={content.impactImageUrl} alt="" aria-hidden fill unoptimized sizes="100vw" className="object-cover opacity-25"/>}<div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 to-slate-900/65"/><div className="relative mx-auto grid max-w-7xl gap-10 md:grid-cols-2 md:items-center"><div><div className="eyebrow !text-amber-300">Our impact</div><h2 className="serif mt-4 text-4xl md:text-5xl">{content.impactTitle}</h2></div><p className="text-lg leading-8 text-white/80">{content.impactText}</p></div></section>
 
-    <section id="events" className="mx-auto grid max-w-7xl gap-8 px-6 py-20 md:grid-cols-[1fr_1fr] md:items-center"><div><div className="eyebrow">Stay connected</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">Make room for what matters.</h2><p className="mt-4 max-w-lg leading-7 text-slate-600">Club meetings, community initiatives and social gatherings help keep our relationships strong. Members can sign in to see their personal action items and club updates.</p></div><div className="panel flex items-center gap-5 p-7"><div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#e8f1ec] text-[#075e4b]"><CalendarDays size={26}/></div><div><h3 className="serif text-xl">Upcoming club activities</h3><p className="mt-1 text-sm leading-6 text-slate-500">The latest confirmed dates and venues will appear in the member portal.</p></div><Link href="/login" className="ml-auto text-[#075e4b]"><ArrowRight/></Link></div></section>
-    <footer className="bg-[#102b3f] px-6 py-8 text-white/60"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center"><div><span className="serif text-white">Idanre Jubilant Club</span><p className="mt-1 text-xs">Private membership information. Shared purpose.</p></div>{socialLinks.some(({href})=>href)&&<nav aria-label="Social media" className="flex items-center gap-4">{socialLinks.map(({label,href,Icon})=>href&&<a key={label} aria-label={label} title={label} href={href} target="_blank" rel="noopener noreferrer"><Icon size={18}/></a>)}</nav>}<span>© {new Date().getFullYear()} Idanre Jubilant Club</span></div></footer>
+    {content.executives.length > 0 && <section className="mx-auto max-w-7xl px-6 py-20"><div className="text-center"><div className="eyebrow">Leadership</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.executivesTitle}</h2></div><div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{content.executives.map((person, index) => <article key={`${person.name}-${index}`} className="panel overflow-hidden">{person.imageUrl ? <div className="relative h-56"><Image src={person.imageUrl} alt={person.name} fill unoptimized sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover"/></div> : <div className="flex h-40 items-center justify-center bg-[#e8f1ec] text-5xl text-[#075e4b]">{person.name.slice(0, 1)}</div>}<div className="p-5"><div className="font-semibold text-[#102b3f]">{person.name}</div><div className="mt-1 text-sm text-[#075e4b]">{person.title}</div>{person.bio && <p className="mt-3 text-sm leading-6 text-slate-500">{person.bio}</p>}</div></article>)}</div></section>}
+
+    <section id="values" className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="text-center"><div className="eyebrow">What guides us</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.valuesTitle}</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{content.values.map(({title,text},index)=>{const Icon=values[index % values.length].icon;return <article key={`${title}-${index}`} className="panel p-7 transition hover:-translate-y-1"><div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Icon size={23}/></div><h3 className="serif text-2xl text-slate-900">{title}</h3><p className="mt-3 leading-7 text-slate-600">{text}</p></article>})}</div></div></section>
+
+    <section id="events" className="mx-auto max-w-7xl px-6 py-20"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Stay connected</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.eventsTitle}</h2></div><p className="max-w-lg leading-7 text-slate-600">{content.eventsDescription}</p></div>{events.length ? <div className="mt-8 grid gap-4 md:grid-cols-3">{events.map((event) => <article key={event.id} className="panel p-6"><div className="eyebrow">{new Date(event.event_date).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</div><h3 className="serif mt-3 text-2xl text-[#102b3f]">{event.title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{event.description || "Members, friends and family are welcome to join us."}</p><p className="mt-4 text-sm font-medium text-[#075e4b]">{event.venue || "Venue to be announced"}</p></article>)}</div> : <div className="panel mt-8 flex items-center gap-5 p-7"><CalendarDays size={26} className="text-[#075e4b]"/><div><h3 className="serif text-xl">Upcoming club activities</h3><p className="mt-1 text-sm text-slate-500">New events will be published here as they are announced.</p></div></div>}</section>
+    <section id="gallery" className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Life together</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.galleryTitle}</h2></div><p className="max-w-md text-slate-500">{content.galleryDescription}</p></div>{gallery.length ? <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{gallery.map((item) => <article key={item.id} className="group overflow-hidden rounded-2xl bg-[#102b3f]"><div className="relative aspect-[4/3]">{item.media_type === "video" ? <video className="h-full w-full object-cover" src={item.media_url} controls preload="metadata" aria-label={item.title}/> : <Image src={item.media_url} alt={item.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105"/>}{item.media_type === "video" && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white"><Play size={16}/></span>}</div><div className="p-4 text-white"><h3 className="font-semibold">{item.title}</h3>{item.caption && <p className="mt-1 text-sm text-white/60">{item.caption}</p>}</div></article>)}</div> : <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">Club photos and videos will appear here.</div>}</div></section>
+    <footer className="bg-slate-950 px-6 py-8 text-white/65"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center"><div><span className="serif text-white">Idanre Jubilant Club</span><p className="mt-1 text-xs">Private membership information. Shared purpose.</p>{content.contactEmail && <a className="mt-2 inline-block text-xs hover:text-white" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}</div><nav aria-label="Social media" className="flex items-center gap-4">{socialLinks.map(({label,key,Icon})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)&&<a key={label} aria-label={label} title={label} href={href} target="_blank" rel="noopener noreferrer" className="hover:text-amber-300"><Icon size={18}/></a>})}{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`footer-${index}`} href={href} className="hidden hover:text-white lg:inline">{item.label}</a>})}<Link aria-label="Admin portal" title="Admin portal" className="ml-2 border-l border-white/20 pl-4 text-xs hover:text-amber-300" href="/login">Admin</Link></nav><span>© {new Date().getFullYear()} Idanre Jubilant Club</span></div></footer>
   </main>;
 }

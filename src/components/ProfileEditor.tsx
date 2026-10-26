@@ -1,18 +1,56 @@
 "use client";
 
 import Image from "next/image";
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Camera, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Props = { memberId: string; initial: { phone: string | null; bio: string | null; occupation: string | null; home_address: string | null; avatar_url: string | null } };
+type MemberProfile = {
+  full_name: string;
+  phone: string | null;
+  bio: string | null;
+  occupation: string | null;
+  home_address: string | null;
+  avatar_url: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  marital_status: string | null;
+  nationality: string | null;
+  state_of_origin: string | null;
+  local_government: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+};
+
+type Props = { memberId: string; initial: MemberProfile };
+
+const emptyProfile: MemberProfile = {
+  full_name: "",
+  phone: null,
+  bio: null,
+  occupation: null,
+  home_address: null,
+  avatar_url: null,
+  date_of_birth: null,
+  gender: null,
+  marital_status: null,
+  nationality: null,
+  state_of_origin: null,
+  local_government: null,
+  emergency_contact_name: null,
+  emergency_contact_phone: null
+};
 
 export default function ProfileEditor({ memberId, initial }: Props) {
   const [open, setOpen] = useState(false);
-  const [profile, setProfile] = useState(initial);
+  const [profile, setProfile] = useState<MemberProfile>({ ...emptyProfile, ...initial });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  function update<K extends keyof MemberProfile>(key: K, value: MemberProfile[K]) {
+    setProfile((current) => ({ ...current, [key]: value }));
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,11 +60,20 @@ export default function ProfileEditor({ memberId, initial }: Props) {
     const supabase = createClient();
     try {
       const { error: saveError } = await supabase.from("profiles").update({
-        phone: profile.phone,
-        bio: profile.bio,
-        occupation: profile.occupation,
-        home_address: profile.home_address,
-        avatar_url: profile.avatar_url
+        full_name: profile.full_name.trim(),
+        phone: profile.phone?.trim() || null,
+        bio: profile.bio?.trim() || null,
+        occupation: profile.occupation?.trim() || null,
+        home_address: profile.home_address?.trim() || null,
+        avatar_url: profile.avatar_url,
+        date_of_birth: profile.date_of_birth || null,
+        gender: profile.gender || null,
+        marital_status: profile.marital_status || null,
+        nationality: profile.nationality?.trim() || null,
+        state_of_origin: profile.state_of_origin?.trim() || null,
+        local_government: profile.local_government?.trim() || null,
+        emergency_contact_name: profile.emergency_contact_name?.trim() || null,
+        emergency_contact_phone: profile.emergency_contact_phone?.trim() || null
       }).eq("id", memberId);
       if (saveError) throw saveError;
       setNotice("Your profile has been updated.");
@@ -34,7 +81,7 @@ export default function ProfileEditor({ memberId, initial }: Props) {
       window.location.reload();
     } catch (failure) {
       console.error("Unable to update member profile.", failure);
-      setError("Your profile could not be saved. Please try again.");
+      setError("Your profile could not be saved. Check that the latest database schema is installed, then try again.");
     } finally {
       setSaving(false);
     }
@@ -55,7 +102,7 @@ export default function ProfileEditor({ memberId, initial }: Props) {
       const { error: uploadError } = await supabase.storage.from("member-avatars").upload(path, file, { upsert: true, contentType: file.type });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from("member-avatars").getPublicUrl(path);
-      setProfile((current) => ({ ...current, avatar_url: `${data.publicUrl}?v=${Date.now()}` }));
+      update("avatar_url", `${data.publicUrl}?v=${Date.now()}`);
     } catch (failure) {
       console.error("Unable to upload member avatar.", failure);
       setError("The profile photo could not be uploaded.");
@@ -66,19 +113,30 @@ export default function ProfileEditor({ memberId, initial }: Props) {
 
   return <>
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-outline">Edit profile</button>
+      <button type="button" onClick={() => { setError(""); setOpen(true); }} className="btn btn-outline">Edit profile details</button>
       {notice && <span role="status" className="text-sm text-emerald-700">{notice}</span>}
     </div>
     {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102b3f]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
-      <form onSubmit={save} className="max-h-[90vh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
-        <div className="flex items-start justify-between gap-4"><div><div className="eyebrow">Your membership</div><h2 id="profile-editor-title" className="serif mt-2 text-3xl text-[#102b3f]">Edit profile</h2></div><button type="button" onClick={() => setOpen(false)} aria-label="Close profile editor" className="rounded-xl p-2 hover:bg-slate-100"><X size={20}/></button></div>
+      <form onSubmit={save} className="max-h-[92vh] w-full max-w-3xl space-y-6 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+        <div className="flex items-start justify-between gap-4"><div><div className="eyebrow">Your membership</div><h2 id="profile-editor-title" className="serif mt-2 text-3xl text-[#102b3f]">Personal profile details</h2><p className="mt-2 text-sm text-slate-500">Your contact and emergency details are visible only to you and club administrators.</p></div><button type="button" onClick={() => setOpen(false)} aria-label="Close profile editor" className="rounded-xl p-2 hover:bg-slate-100"><X size={20}/></button></div>
         <div className="flex items-center gap-4"><div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl text-[#075e4b]">{profile.avatar_url ? <Image src={profile.avatar_url} alt="Your profile photo" fill sizes="80px" className="object-cover"/> : "IJ"}</div><label className="btn btn-outline cursor-pointer"><Camera size={16}/>Change photo<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label></div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium">Phone<input className="field mt-2" autoComplete="tel" maxLength={40} value={profile.phone || ""} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value }))}/></label>
-          <label className="text-sm font-medium">Occupation<input className="field mt-2" autoComplete="organization-title" maxLength={120} value={profile.occupation || ""} onChange={(event) => setProfile((current) => ({ ...current, occupation: event.target.value }))}/></label>
-          <label className="text-sm font-medium sm:col-span-2">Short introduction<textarea className="field mt-2 min-h-24" maxLength={600} value={profile.bio || ""} onChange={(event) => setProfile((current) => ({ ...current, bio: event.target.value }))}/></label>
-          <label className="text-sm font-medium sm:col-span-2">Home address<textarea className="field mt-2 min-h-20" autoComplete="street-address" maxLength={300} value={profile.home_address || ""} onChange={(event) => setProfile((current) => ({ ...current, home_address: event.target.value }))}/></label>
-        </div>
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Personal information</legend><div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={profile.full_name} onChange={(event) => update("full_name", event.target.value)}/></label>
+          <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" required maxLength={40} value={profile.phone || ""} onChange={(event) => update("phone", event.target.value)}/></label>
+          <label className="text-sm font-medium">Date of birth<input className="field mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={profile.date_of_birth || ""} onChange={(event) => update("date_of_birth", event.target.value)}/></label>
+          <label className="text-sm font-medium">Gender<select className="field mt-2" value={profile.gender || ""} onChange={(event) => update("gender", event.target.value || null)}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Self-describe</option></select></label>
+          <label className="text-sm font-medium">Marital status<select className="field mt-2" value={profile.marital_status || ""} onChange={(event) => update("marital_status", event.target.value || null)}><option value="">Prefer not to say</option><option>Single</option><option>Married</option><option>Separated</option><option>Divorced</option><option>Widowed</option></select></label>
+          <label className="text-sm font-medium">Occupation<input className="field mt-2" autoComplete="organization-title" maxLength={120} value={profile.occupation || ""} onChange={(event) => update("occupation", event.target.value)}/></label>
+          <label className="text-sm font-medium">Nationality<input className="field mt-2" autoComplete="country-name" maxLength={100} value={profile.nationality || ""} onChange={(event) => update("nationality", event.target.value)}/></label>
+          <label className="text-sm font-medium">State of origin<input className="field mt-2" maxLength={100} value={profile.state_of_origin || ""} onChange={(event) => update("state_of_origin", event.target.value)}/></label>
+          <label className="text-sm font-medium">Local government area<input className="field mt-2" maxLength={120} value={profile.local_government || ""} onChange={(event) => update("local_government", event.target.value)}/></label>
+          <label className="text-sm font-medium sm:col-span-2">Home address<textarea className="field mt-2 min-h-20" autoComplete="street-address" maxLength={300} value={profile.home_address || ""} onChange={(event) => update("home_address", event.target.value)}/></label>
+          <label className="text-sm font-medium sm:col-span-2">Short introduction<textarea className="field mt-2 min-h-20" maxLength={600} value={profile.bio || ""} onChange={(event) => update("bio", event.target.value)}/></label>
+        </div></fieldset>
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Emergency contact</legend><div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Contact name<input className="field mt-2" autoComplete="off" maxLength={160} value={profile.emergency_contact_name || ""} onChange={(event) => update("emergency_contact_name", event.target.value)}/></label>
+          <label className="text-sm font-medium">Contact phone<input className="field mt-2" type="tel" autoComplete="off" maxLength={40} value={profile.emergency_contact_phone || ""} onChange={(event) => update("emergency_contact_phone", event.target.value)}/></label>
+        </div></fieldset>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-3"><button type="button" onClick={() => setOpen(false)} className="btn btn-outline">Cancel</button><button disabled={saving} className="btn btn-primary disabled:opacity-60">{saving ? "Saving…" : "Save profile"}</button></div>
       </form>

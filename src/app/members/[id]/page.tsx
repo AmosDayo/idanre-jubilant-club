@@ -21,6 +21,14 @@ type Profile = {
   bio: string | null;
   occupation: string | null;
   home_address: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  marital_status: string | null;
+  nationality: string | null;
+  state_of_origin: string | null;
+  local_government: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
 };
 type Contribution = { id: string; title: string; amount: number; status: string; date: string | null; receipt_ref: string | null };
 
@@ -57,6 +65,14 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const completed = progress.filter((entry) => ["Paid", "Completed", "Recorded"].includes(entry.status)).length;
   const progressScore = progress.length ? Math.min(100, Math.round(completed / progress.length * 100)) : 0;
   const currency = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+  const memberDetails: Array<[string, string | null]> = [
+    ["Email", member.email], ["Phone", member.phone], ["Date of birth", member.date_of_birth],
+    ["Gender", member.gender], ["Marital status", member.marital_status], ["Occupation", member.occupation],
+    ["Nationality", member.nationality], ["State of origin", member.state_of_origin],
+    ["Local government", member.local_government], ["Home address", member.home_address],
+    ["Emergency contact", member.emergency_contact_name], ["Emergency phone", member.emergency_contact_phone],
+    ["Membership number", member.membership_number], ["Joined", member.join_date]
+  ];
 
   return <main className="min-h-screen pb-16">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href={isAdmin ? "/admin" : "/dashboard"} className="inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>{isAdmin ? "Back to administration" : "Back to my dashboard"}</Link><SignOutButton/></div></header>
@@ -84,8 +100,8 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           <div className="mt-6 flex items-center justify-between text-sm"><span>Progress recorded</span><span className="font-semibold text-[#075e4b]">{progressScore}%</span></div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#075e4b] to-[#c6a45b] transition-all" style={{ width: `${progressScore}%` }}/></div>
           <p className="mt-3 text-xs leading-5 text-slate-500">Based on recorded dues, events, meetings and community activities.</p>
-          {user.id === member.id && <div className="mt-4"><ProfileEditor memberId={member.id} initial={{ phone: member.phone, bio: member.bio, occupation: member.occupation, home_address: member.home_address, avatar_url: member.avatar_url }}/></div>}
-          <div className="mt-7 space-y-4 border-t border-slate-100 pt-5 text-sm"><div><div className="text-xs text-slate-400">Email</div><p className="mt-1 break-all font-medium">{member.email}</p></div><div><div className="text-xs text-slate-400">Phone</div><p className="mt-1 font-medium">{member.phone || "Not provided"}</p></div><div><div className="text-xs text-slate-400">Home address</div><p className="mt-1 font-medium">{member.home_address || "Not provided"}</p></div></div>
+          {user.id === member.id && <div className="mt-4"><ProfileEditor memberId={member.id} initial={{ full_name: member.full_name, phone: member.phone, bio: member.bio, occupation: member.occupation, home_address: member.home_address, avatar_url: member.avatar_url, date_of_birth: member.date_of_birth, gender: member.gender, marital_status: member.marital_status, nationality: member.nationality, state_of_origin: member.state_of_origin, local_government: member.local_government, emergency_contact_name: member.emergency_contact_name, emergency_contact_phone: member.emergency_contact_phone }}/></div>}
+          <div className="mt-7 border-t border-slate-100 pt-5"><h3 className="text-sm font-semibold text-[#102b3f]">Member information</h3><dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">{memberDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-slate-400">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not provided"}</dd></div>)}</dl></div>
         </section>
         <section id="member-progress" className="panel scroll-mt-6 p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow">Member activity</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Dues, attendance & milestones</h2></div>{isAdmin && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Administrator view</span>}</div>
           <div className="mt-5"><MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/></div>

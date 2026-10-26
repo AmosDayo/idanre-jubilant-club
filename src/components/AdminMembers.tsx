@@ -1,17 +1,134 @@
 "use client";
-import { useMemo,useState } from "react";
-import { Search,ChevronDown } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import Link from "next/link";
 
-type Member={id:string;full_name:string|null;email:string|null;phone:string|null;role:string;membership_status:string|null;join_date:string|null};
-export default function AdminMembers({initialMembers,currentUserId}:{initialMembers:Member[];currentUserId:string}){
- const [members,setMembers]=useState(initialMembers);const [search,setSearch]=useState("");const [status,setStatus]=useState("All");const [selected,setSelected]=useState<Member|null>(null);const [saving,setSaving]=useState(false);const [deleting,setDeleting]=useState(false);const [notice,setNotice]=useState("");
- const filtered=useMemo(()=>members.filter(m=>(`${m.full_name||""} ${m.email||""} ${m.phone||""}`).toLowerCase().includes(search.toLowerCase())&&(status==="All"||m.membership_status===status)),[members,search,status]);
- async function saveStatus(){if(!selected)return;setSaving(true);setNotice("");try{const supabase=createClient();const {error}=await supabase.from("profiles").update({membership_status:selected.membership_status,role:selected.role}).eq("id",selected.id);if(error)throw error;setMembers(old=>old.map(m=>m.id===selected.id?selected:m));setNotice("Member details updated.");}catch(error){console.error("Unable to update member details.",error);setNotice("Could not save the member. Please try again.");}finally{setSaving(false);}}
- async function deleteMember(){if(!selected||!window.confirm(`Permanently delete ${selected.full_name||selected.email||"this member"} and their account data? This cannot be undone.`))return;setDeleting(true);setNotice("");try{const response=await fetch(`/api/admin/members/${encodeURIComponent(selected.id)}`,{method:"DELETE"});if(!response.ok){const body=await response.json().catch(()=>null);throw new Error(body?.error||"The member account could not be deleted.");}setMembers(old=>old.filter(member=>member.id!==selected.id));setSelected(null);}catch(error){console.error("Unable to delete member account.",error);setNotice(error instanceof Error?error.message:"The member account could not be deleted.");}finally{setDeleting(false);}}
- return <><div className="mb-5 flex flex-col gap-3 sm:flex-row"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input className="field pl-10" placeholder="Search by name, email or phone…" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="relative"><select className="field pr-9 sm:min-w-44" value={status} onChange={e=>setStatus(e.target.value)}><option>All</option><option>Active</option><option>Pending</option><option>Suspended</option></select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-4 text-slate-400"/></div></div>
- <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-4">Member</th><th className="px-4 py-4">Contact</th><th className="px-4 py-4">Joined</th><th className="px-4 py-4">Status</th><th className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map(m=><tr key={m.id} className="border-t border-slate-100"><td className="px-4 py-4"><Link href={`/members/${m.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{m.full_name||"Name not set"}</Link><div className="mt-1 text-xs text-slate-400">{m.role}</div></td><td className="px-4 py-4"><div>{m.email||"—"}</div><div className="mt-1 text-xs text-slate-400">{m.phone||"No phone"}</div></td><td className="px-4 py-4 text-slate-500">{m.join_date||"—"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{m.membership_status||"Pending"}</span></td><td className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${m.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button className="font-semibold text-[#075e4b] hover:underline" onClick={()=>{setSelected({...m});setNotice("");}}>Manage</button></div></td></tr>)}{filtered.length===0&&<tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">No members match your search.</td></tr>}</tbody></table></div>
- {selected&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102b3f]/50 p-4" role="dialog" aria-modal="true" aria-label="Manage member"><div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name||"Member"}</h3><p className="mt-1 text-sm text-slate-500">{selected.email}</p></div><button className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" onClick={()=>setSelected(null)} aria-label="Close dialog">✕</button></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status||"Pending"} onChange={e=>setSelected({...selected,membership_status:e.target.value})}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option></select></label><label className="text-sm font-medium">Account role<select className="field mt-2" disabled={selected.id===currentUserId} value={selected.role} onChange={e=>setSelected({...selected,role:e.target.value})}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id===currentUserId&&<span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div><div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone||"Not provided"}</p><p><strong>Join date:</strong> {selected.join_date||"Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their Auth account and related club records.</p></div>{notice&&<p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}<div className="mt-6 flex flex-wrap justify-between gap-3"><button disabled={deleting||selected.role!=="member"||selected.id===currentUserId} title={selected.id===currentUserId?"You cannot delete your own account here.":selected.role!=="member"?"Demote this administrator before deleting the account.":undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={deleteMember}>{deleting?"Deleting…":"Delete member"}</button><div className="flex gap-3"><button disabled={saving||deleting} className="btn btn-outline" onClick={()=>setSelected(null)}>Close</button><button disabled={saving||deleting} className="btn btn-primary" onClick={saveStatus}>{saving?"Saving…":"Save changes"}</button></div></div></div></div>}
- </>
+import { useMemo, useState, type FormEvent } from "react";
+import { ChevronDown, Search, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+
+type Member = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role: string;
+  membership_status: string | null;
+  join_date: string | null;
+};
+
+export default function AdminMembers({ initialMembers, currentUserId }: { initialMembers: Member[]; currentUserId: string }) {
+  const [members, setMembers] = useState(initialMembers);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("All");
+  const [selected, setSelected] = useState<Member | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteName, setInviteName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePhone, setInvitePhone] = useState("");
+  const [inviting, setInviting] = useState(false);
+  const [inviteError, setInviteError] = useState("");
+  const [inviteSuccess, setInviteSuccess] = useState("");
+
+  const filtered = useMemo(
+    () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status)),
+    [members, search, status]
+  );
+
+  async function inviteMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setInviting(true);
+    setInviteError("");
+    setInviteSuccess("");
+    try {
+      const response = await fetch("/api/admin/members/invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: inviteName, email: inviteEmail, phone: invitePhone })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "The invitation could not be sent.");
+      const member = result.member as Member;
+      setMembers((current) => [member, ...current.filter((entry) => entry.id !== member.id)]);
+      setInviteSuccess(`Invitation sent to ${member.email}. They can use the email link to set up their account.`);
+      setInviteName("");
+      setInviteEmail("");
+      setInvitePhone("");
+    } catch (failure) {
+      console.error("Unable to invite member.", failure);
+      setInviteError(failure instanceof Error ? failure.message : "The invitation could not be sent.");
+    } finally {
+      setInviting(false);
+    }
+  }
+
+  async function saveStatus() {
+    if (!selected) return;
+    setSaving(true);
+    setNotice("");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from("profiles").update({ membership_status: selected.membership_status, role: selected.role }).eq("id", selected.id);
+      if (error) throw error;
+      setMembers((current) => current.map((member) => member.id === selected.id ? selected : member));
+      setNotice("Member details updated.");
+    } catch (failure) {
+      console.error("Unable to update member details.", failure);
+      setNotice("Could not save the member. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteMember() {
+    if (!selected || !window.confirm(`Permanently delete ${selected.full_name || selected.email || "this member"} and their account data? This cannot be undone.`)) return;
+    setDeleting(true);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/members/${encodeURIComponent(selected.id)}`, { method: "DELETE" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || "The member account could not be deleted.");
+      }
+      setMembers((current) => current.filter((member) => member.id !== selected.id));
+      setSelected(null);
+    } catch (failure) {
+      console.error("Unable to delete member account.", failure);
+      setNotice(failure instanceof Error ? failure.message : "The member account could not be deleted.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return <>
+    <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="font-semibold text-[#102b3f]">Add a member</h3><p className="mt-1 text-sm text-slate-600">Send a secure invitation email so they can activate their account and complete their profile.</p></div>
+        <button type="button" className="btn btn-primary" onClick={() => { setInviteOpen((value) => !value); setInviteError(""); }}><UserPlus size={17}/>{inviteOpen ? "Close invite form" : "Invite member"}</button>
+      </div>
+      {inviteOpen && <form onSubmit={inviteMember} className="mt-5 grid gap-4 border-t border-amber-200 pt-5 sm:grid-cols-3">
+        <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={inviteName} onChange={(event) => setInviteName(event.target.value)}/></label>
+        <label className="text-sm font-medium">Email address<input className="field mt-2" type="email" autoComplete="email" required maxLength={254} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)}/></label>
+        <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" maxLength={40} value={invitePhone} onChange={(event) => setInvitePhone(event.target.value)}/></label>
+        {inviteError && <p className="sm:col-span-3 rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{inviteError}</p>}
+        {inviteSuccess && <p className="sm:col-span-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{inviteSuccess}</p>}
+        <div className="sm:col-span-3"><button disabled={inviting} className="btn btn-primary disabled:opacity-60">{inviting ? "Sending invitation…" : "Create member & send invitation"}</button></div>
+      </form>}
+    </section>
+
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+      <div className="relative flex-1"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input className="field pl-10" placeholder="Search by name, email or phone…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
+      <div className="relative"><select className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Pending</option><option>Suspended</option></select><ChevronDown size={15} className="pointer-events-none absolute right-3 top-4 text-slate-400"/></div>
+    </div>
+    <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-4 py-4">Member</th><th className="px-4 py-4">Contact</th><th className="px-4 py-4">Joined</th><th className="px-4 py-4">Status</th><th className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1 text-xs text-slate-400">{member.role}</div></td><td className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-400">{member.phone || "No phone"}</div></td><td className="px-4 py-4 text-slate-500">{member.join_date || "—"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{member.membership_status || "Pending"}</span></td><td className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button className="font-semibold text-[#075e4b] hover:underline" onClick={() => { setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">No members match your search.</td></tr>}</tbody></table></div>
+
+    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102b3f]/50 p-4" role="dialog" aria-modal="true" aria-label="Manage member"><div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+      <div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name || "Member"}</h3><p className="mt-1 text-sm text-slate-500">{selected.email}</p></div><button className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" onClick={() => setSelected(null)} aria-label="Close dialog">✕</button></div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option></select></label><label className="text-sm font-medium">Account role<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
+      <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their Auth account and related club records.</p></div>
+      {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
+      <div className="mt-6 flex flex-wrap justify-between gap-3"><button disabled={deleting || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => void deleteMember()}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>
+    </div></div>}
+  </>;
 }

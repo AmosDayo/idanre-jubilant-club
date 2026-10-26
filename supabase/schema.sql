@@ -18,7 +18,15 @@ alter table public.profiles
   add column if not exists membership_number text,
   add column if not exists bio text,
   add column if not exists occupation text,
-  add column if not exists home_address text;
+  add column if not exists home_address text,
+  add column if not exists date_of_birth date,
+  add column if not exists gender text,
+  add column if not exists marital_status text,
+  add column if not exists nationality text,
+  add column if not exists state_of_origin text,
+  add column if not exists local_government text,
+  add column if not exists emergency_contact_name text,
+  add column if not exists emergency_contact_phone text;
 
 alter table public.profiles drop constraint if exists profiles_membership_status_check;
 alter table public.profiles add constraint profiles_membership_status_check

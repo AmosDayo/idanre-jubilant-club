@@ -10,7 +10,16 @@ export default function SignupPage(){
  const supabase=createClient();const router=useRouter();
  async function submit(e:FormEvent){e.preventDefault();setLoading(true);setError("");setMessage("");
   try {
-   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name,phone}}});
+   const confirmationUrl = new URL("/auth/callback", window.location.origin);
+   confirmationUrl.searchParams.set("next", "/dashboard");
+   const {data,error}=await supabase.auth.signUp({
+    email,
+    password,
+    options:{
+     data:{full_name:name,phone},
+     emailRedirectTo:confirmationUrl.toString()
+    }
+   });
    if(error){setError(error.message);return;}
    if(data.user){setMessage("Your request has been received. If email confirmation is enabled, please confirm your email before signing in. Membership status is pending club approval.");}
    router.refresh();

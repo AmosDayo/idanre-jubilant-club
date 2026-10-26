@@ -7,8 +7,8 @@ A premium Next.js + TypeScript + Tailwind CSS starter backed by Supabase Auth an
 - Supabase email/password sign-in and membership account request.
 - Role-aware routing to member dashboard or admin panel.
 - Member dashboard reads only the current user's profile, contributions and tasks.
-- Admin member search/filter, individual member progress pages, role/status management and protected account deletion.
-- Member profiles with avatar upload, editable contact details and a private dues/activity ledger.
+- Admin member search/filter, invitation emails, individual member progress pages, role/status management and protected account deletion.
+- Member profiles with avatar upload, editable personal/emergency details and a private dues/activity ledger.
 - Admin website editor, social link manager, event publisher and gallery media uploader.
 - SQL schema with RLS policies for profiles, contributions, progress, site settings, gallery media, events and RSVP records.
 - Supabase session refresh middleware.
@@ -18,7 +18,7 @@ A premium Next.js + TypeScript + Tailwind CSS starter backed by Supabase Auth an
 2. Create a Supabase project.
 3. In Supabase SQL Editor, run `supabase/schema.sql`. Re-run this script when updating an existing project; additions are designed to be idempotent.
 4. Copy `.env.example` to `.env.local`, then fill in the Supabase Project URL and publishable/anon key. Set the production site URL for metadata; social profile links are configured in Admin → Homepage and social links.
-5. Set `SUPABASE_SERVICE_ROLE_KEY` only when enabling admin account deletion. It is server-only; never use a `NEXT_PUBLIC_` prefix or expose the value to client code.
+5. Set `SUPABASE_SERVICE_ROLE_KEY` in local and Vercel server-side environment settings to enable admin member invitations and account deletion. It is server-only; never use a `NEXT_PUBLIC_` prefix or expose the value to client code.
 6. Run `npm run dev` and open `http://localhost:3000`.
 
 ## First administrator
@@ -33,7 +33,7 @@ where email = 'your-approved-admin-email@example.com';
 Only run that statement for an email you have verified and intend to authorize as a club administrator. Use MFA for administrator accounts and keep the Supabase service-role key out of browser code.
 
 ## Supabase Auth settings
-- Configure the Site URL and redirect URLs for local development and the production domain.
+- Configure the Supabase Site URL and redirect URLs for local development and the production domain. Allow the exact callback URL `https://your-domain.example/auth/callback` (and `http://localhost:3000/auth/callback` for local development) under Supabase Auth → URL Configuration → Redirect URLs. Both self-signup confirmation and admin invitations redirect to this callback; confirmation links fail with “requested path is invalid” if the callback URL is not allowed.
 - Decide whether email confirmation is required.
 - Set password and rate-limit policies appropriate to your membership.
 - Restrict public signups or add an invitation/approval process if the club requires approved membership only.

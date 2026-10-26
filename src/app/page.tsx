@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ShieldCheck, Users, Handshake, Landmark, Facebook, Instagram, Linkedin, Twitter, Youtube, MessageCircle, Play, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import HomeAccountMenu from "@/components/HomeAccountMenu";
 
 const values = [
   { icon: Handshake, title: "Unity & Fellowship", text: "A lasting bond built on friendship, shared heritage and mutual support." },
@@ -90,12 +91,17 @@ function validLink(value: string): string | null {
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: settingsRow, error: settingsError }, { data: galleryData, error: galleryError }, { data: eventsData, error: eventsError }] = await Promise.all([
+  const [{ data: settingsRow, error: settingsError }, { data: galleryData, error: galleryError }, { data: eventsData, error: eventsError }, { data: { user }, error: authError }] = await Promise.all([
     supabase.from("site_settings").select("content").eq("id", "main").maybeSingle(),
     supabase.from("gallery_media").select("id,title,caption,media_url,media_type").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
-    supabase.from("events").select("id,title,description,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date").limit(3)
+    supabase.from("events").select("id,title,description,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date").limit(3),
+    supabase.auth.getUser()
   ]);
-  if (settingsError || galleryError || eventsError) console.error("Some public homepage content could not be loaded.", { settingsError, galleryError, eventsError });
+  if (settingsError || galleryError || eventsError || authError) console.error("Some homepage content or account details could not be loaded.", { settingsError, galleryError, eventsError, authError });
+  const { data: accountProfile, error: accountProfileError } = user
+    ? await supabase.from("profiles").select("full_name,avatar_url").eq("id", user.id).maybeSingle()
+    : { data: null, error: null };
+  if (accountProfileError) console.error("Unable to load homepage account profile.", accountProfileError);
   const storedContent = (settingsRow?.content || {}) as Partial<HomepageContent>;
   const content = {
     ...fallbackContent,
@@ -118,7 +124,7 @@ export default async function Home() {
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/60">Together in purpose</div></div>
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white/90 md:flex">{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="hover:text-amber-300">{item.label}</a>})}</nav>
-        <div className="flex gap-2"><Link className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white sm:!px-4 sm:!py-3" href="/login">Sign in</Link><Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link></div>
+        <div className="flex items-center gap-2"><HomeAccountMenu userId={user?.id} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link>}</div>
       </div>
       <nav aria-label="Mobile navigation" className="flex items-center justify-center gap-6 border-t border-white/10 px-4 py-3 text-xs text-white/75 md:hidden">
         {content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="whitespace-nowrap hover:text-white">{item.label}</a>})}

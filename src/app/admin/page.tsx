@@ -1,38 +1,65 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { ArrowRight, CalendarDays, Image, Megaphone, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import SignOutButton from "@/components/SignOutButton";
-import AdminMembers from "@/components/AdminMembers";
-import AdminContentEditor from "@/components/AdminContentEditor";
-import AdminGallery from "@/components/AdminGallery";
-import AdminEvents from "@/components/AdminEvents";
 
-export default async function AdminPage(){
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:profile,error:profileError}=await supabase.from("profiles").select("role,full_name").eq("id",user.id).single();
- if(profileError){console.error("Unable to load administrator profile.",profileError);throw new Error("Unable to load administrator profile.");}
- if(profile?.role!=="admin")redirect("/dashboard");
- const [{data:members,error:membersError},{data:contributions,error:contributionsError},{data:actions,error:actionsError}]=await Promise.all([
-  supabase.from("profiles").select("id,full_name,email,phone,role,membership_status,join_date,membership_number").order("full_name"),
-  supabase.from("contributions").select("amount,status,date"),
-  supabase.from("pending_actions").select("id,status")
- ]);
- if(membersError||contributionsError||actionsError){console.error("Unable to load administrator dashboard data.",{membersError,contributionsError,actionsError});throw new Error("Unable to load administrator dashboard data.");}
- const active=(members||[]).filter(m=>["Active","Dues Paid"].includes(m.membership_status||"")).length;
- const ytd=(contributions||[]).filter(c=>c.status==="Paid"&&c.date&&new Date(c.date).getFullYear()===new Date().getFullYear()).reduce((s,c)=>s+Number(c.amount),0);
- const pending=(actions||[]).filter(a=>a.status==="Pending").length;
- const money=(v:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(v);
- return <main className="min-h-screen bg-slate-50">
- <header className="border-b border-slate-800 bg-slate-950 text-white shadow-lg"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4"><div><Link href="/" className="serif text-xl">Idanre Jubilant Club <span className="ml-2 text-xs font-sans text-amber-400">ADMIN</span></Link><p className="mt-1 hidden text-xs text-slate-400 sm:block">Club management workspace</p></div><div className="flex items-center gap-3"><Link href="/" className="btn border border-white/20 !bg-white/5 !px-3 !py-2 text-xs !text-white hover:!bg-white/10 sm:!px-4 sm:text-sm"><span className="hidden sm:inline">← </span>Back to Main Website</Link><span className="hidden text-sm text-slate-300 lg:block">{profile?.full_name||user.email}</span><SignOutButton/></div></div></header>
- <nav aria-label="Admin sections" className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur"><div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 py-2.5 text-sm">
-  {[["#overview","Overview"],["#member-management","Members & progress"],["#website-content","Website & hero"],["#social-settings","Social & contact"],["#announcements-settings","Announcements"],["#event-management","Events"],["#gallery-management","Gallery"]].map(([href,label])=><a key={href} href={href} className="shrink-0 rounded-xl px-3 py-2 font-medium text-slate-600 transition hover:bg-slate-900 hover:text-white">{label}</a>)}
- </div></nav>
- <div className="mx-auto max-w-7xl px-5 py-8"><section id="overview" className="scroll-mt-24"><div className="eyebrow">Club administration</div><h1 className="serif mt-2 text-4xl text-slate-900">Control panel</h1><p className="mt-2 text-slate-500">Membership oversight, financial visibility and club coordination.</p>
- <div className="mt-8 grid gap-4 sm:grid-cols-3"><Stat title="Active members" value={String(active)} note="Members with active standing"/><Stat title="Dues collected YTD" value={money(ytd)} note={`Paid contributions in ${new Date().getFullYear()}`}/><Stat title="Pending club tasks" value={String(pending)} note="Action items awaiting completion"/></div></section>
- <section id="member-management" className="panel mt-6 scroll-mt-24 border-slate-200 p-5 md:p-7"><div className="mb-5"><div className="eyebrow">Members & progress</div><h2 className="serif mt-2 text-2xl text-slate-900">Membership database</h2><p className="mt-1 text-sm text-slate-500">Review standing, manage access and open individual member ledgers.</p></div><AdminMembers initialMembers={members||[]} currentUserId={user.id}/></section>
- <section id="website-content" className="panel mt-6 scroll-mt-24 border-slate-200 p-5 md:p-7"><div className="mb-5"><div className="eyebrow">Content management</div><h2 className="serif mt-2 text-2xl text-slate-900">Homepage and hero editor</h2><p className="mt-1 text-sm text-slate-500">Edit homepage copy, club objectives, leadership profiles, section imagery and quick links.</p></div><AdminContentEditor/></section>
- <section id="event-management" className="panel mt-6 scroll-mt-24 border-slate-200 p-5 md:p-7"><div className="mb-5"><div className="eyebrow">Events & announcements</div><h2 className="serif mt-2 text-2xl text-slate-900">Club calendar</h2><p className="mt-1 text-sm text-slate-500">Publish events and update the announcement banner from the website editor.</p></div><AdminEvents/></section>
- <section id="gallery-management" className="panel mt-6 scroll-mt-24 border-slate-200 p-5 md:p-7"><div className="mb-5"><div className="eyebrow">Photos and video</div><h2 className="serif mt-2 text-2xl text-slate-900">Community gallery</h2><p className="mt-1 text-sm text-slate-500">Upload photos or short videos for the public homepage gallery. Upload limit: 100 MB per file.</p></div><AdminGallery/></section>
- <p className="mt-5 text-xs leading-5 text-slate-400">Admin access is enforced by Supabase Row Level Security as well as this page guard. Keep administrator role assignment restricted to trusted operators.</p></div></main>
+export default async function AdminOverviewPage() {
+  const supabase = await createClient();
+  const currentYear = new Date().getFullYear();
+  const [{ count: memberCount, error: membersError }, { data: contributions, error: contributionsError }, { count: pendingTasks, error: actionsError }, { data: recentMembers, error: recentMembersError }, { data: recentEvents, error: recentEventsError }, { count: activeCount, error: activeError }] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("contributions").select("amount,date").eq("status", "Paid").gte("date", `${currentYear}-01-01`).lt("date", `${currentYear + 1}-01-01`),
+    supabase.from("pending_actions").select("id", { count: "exact", head: true }).eq("status", "Pending"),
+    supabase.from("profiles").select("id,full_name,created_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("events").select("id,title,event_date").order("created_at", { ascending: false }).limit(5),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).in("membership_status", ["Active", "Dues Paid"])
+  ]);
+  if (membersError || contributionsError || actionsError || recentMembersError || recentEventsError || activeError) {
+    console.error("Unable to load administrator overview.", { membersError, contributionsError, actionsError, recentMembersError, recentEventsError, activeError });
+    throw new Error("Unable to load the administrator overview.");
+  }
+
+  const duesCollected = (contributions || []).reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+
+  return <div className="mx-auto max-w-7xl px-5 py-9">
+    <div className="eyebrow">Club administration</div>
+    <h1 className="serif mt-2 text-4xl text-slate-900">Overview dashboard</h1>
+    <p className="mt-2 text-slate-500">A quick view of membership, finances, and recent club activity.</p>
+    <section aria-label="Club metrics" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Stat icon={<Users/>} title="Total members" value={String(memberCount || 0)} note="Registered club accounts"/>
+      <Stat icon={<Users/>} title="Active members" value={String(activeCount || 0)} note="Active or dues-paid standing"/>
+      <Stat icon={<span className="font-semibold">₦</span>} title="Dues collected" value={money.format(duesCollected)} note={`Paid contributions in ${currentYear}`}/>
+      <Stat icon={<CalendarDays/>} title="Pending tasks" value={String(pendingTasks || 0)} note="Action items awaiting completion"/>
+    </section>
+
+    <section className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="panel p-6">
+        <div className="flex items-center justify-between gap-4"><div><div className="eyebrow">Recent activity</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">New member accounts</h2></div><Link href="/admin/members" className="inline-flex items-center gap-1 text-sm font-medium text-[#075e4b] hover:underline">Members<ArrowRight size={15}/></Link></div>
+        <div className="mt-5 divide-y divide-slate-100">{(recentMembers || []).map((member) => <div key={member.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate font-medium text-slate-800">{member.full_name || "New member"}</p><p className="text-xs text-slate-500">Member account created</p></div><time className="shrink-0 text-xs text-slate-400">{new Date(member.created_at).toLocaleDateString()}</time></div>)}{recentMembers?.length === 0 && <p className="py-5 text-sm text-slate-500">No member accounts yet.</p>}</div>
+      </div>
+      <div className="panel p-6">
+        <div className="flex items-center justify-between gap-4"><div><div className="eyebrow">Club calendar</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Recently updated events</h2></div><Link href="/admin/events" className="inline-flex items-center gap-1 text-sm font-medium text-[#075e4b] hover:underline">Events<ArrowRight size={15}/></Link></div>
+        <div className="mt-5 divide-y divide-slate-100">{(recentEvents || []).map((event) => <div key={event.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate font-medium text-slate-800">{event.title}</p><p className="text-xs text-slate-500">Event</p></div><time className="shrink-0 text-xs text-slate-400">{new Date(event.event_date).toLocaleDateString()}</time></div>)}{recentEvents?.length === 0 && <p className="py-5 text-sm text-slate-500">No events have been added.</p>}</div>
+      </div>
+    </section>
+
+    <section className="mt-8">
+      <h2 className="serif text-2xl text-[#102b3f]">Quick management</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickLink href="/admin/members" icon={<Users/>} title="Manage members" description="Invitations, membership roles, and progress"/>
+        <QuickLink href="/admin/content" icon={<Megaphone/>} title="Edit website content" description="Homepage copy, leadership, values, and links"/>
+        <QuickLink href="/admin/media" icon={<Image/>} title="Manage media" description="Hero photography and public gallery"/>
+        <QuickLink href="/admin/settings" icon={<span className="font-semibold">⚙</span>} title="Site settings" description="Social profiles and public contact"/>
+      </div>
+    </section>
+  </div>;
 }
-function Stat({title,value,note}:{title:string;value:string;note:string}){return <div className="panel border-slate-200 p-6"><div className="text-sm text-slate-500">{title}</div><div className="serif mt-4 text-3xl text-slate-900">{value}</div><p className="mt-2 text-xs text-slate-400">{note}</p></div>}
+
+function Stat({ icon, title, value, note }: { icon: ReactNode; title: string; value: string; note: string }) {
+  return <article className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>{title}</span><span className="text-[#075e4b]">{icon}</span></div><p className="serif mt-4 text-3xl text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-400">{note}</p></article>;
+}
+
+function QuickLink({ href, icon, title, description }: { href: string; icon: ReactNode; title: string; description: string }) {
+  return <Link href={href} className="panel group p-5 transition hover:-translate-y-0.5 hover:border-amber-300"><span className="text-[#075e4b]">{icon}</span><h3 className="mt-4 font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Link>;
+}

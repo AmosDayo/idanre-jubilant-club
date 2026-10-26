@@ -49,9 +49,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const [{ data: memberData, error: memberError }, { data: progressData, error: progressError }, { data: contributionsData, error: contributionsError }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
     supabase.from("member_progress").select("id,entry_type,title,description,amount,status,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false }),
-    isAdmin
-      ? supabase.from("contributions").select("id,title,amount,status,date,receipt_ref").eq("user_id", id).order("date", { ascending: false })
-      : Promise.resolve({ data: [], error: null })
+    supabase.from("contributions").select("id,title,amount,status,date,receipt_ref").eq("user_id", id).order("date", { ascending: false })
   ]);
   if (memberError || progressError || contributionsError) {
     console.error("Unable to load member detail.", { memberError, progressError, contributionsError });
@@ -96,8 +94,12 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
         <Summary icon={<CalendarDays/>} label="Years in the club" value={String(Math.max(1, new Date().getFullYear() - new Date(`${member.join_date}T00:00:00`).getFullYear() + 1))}/>
       </section>
 
+      <nav aria-label="Member profile sections" className="sticky top-0 z-20 mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
+        {[["#member-overview", "Overview"], ["#member-details", "Member details"], ["#member-progress", "Activity"], ["#financial-ledger", "Financial ledger"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-900 hover:text-white">{label}</a>)}
+      </nav>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[.7fr_1.3fr]">
-        <section className="panel p-6">
+        <section id="member-details" className="panel scroll-mt-24 p-6">
           <div className="eyebrow">Your journey</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Engagement milestones</h2>
           <div className="mt-6 flex items-center justify-between text-sm"><span>Progress recorded</span><span className="font-semibold text-[#075e4b]">{progressScore}%</span></div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#075e4b] to-[#c6a45b] transition-all" style={{ width: `${progressScore}%` }}/></div>
@@ -108,7 +110,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
         <section id="member-progress" className="panel scroll-mt-6 p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow">Member activity</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Dues, attendance & milestones</h2></div>{isAdmin && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Administrator view</span>}</div>
           <div className="mt-5"><MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/></div>
         </section>
-        {isAdmin && <section id="financial-ledger" className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-500">Recorded contributions for this membership account.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-500">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-500">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>}
+        <section id="financial-ledger" className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-500">Recorded contributions for this membership account.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-500">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-500">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>
       </div>
     </div>
   </main>;

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, Users, Handshake, Landmark, Facebook, Instagram, Linkedin, Twitter, Youtube, MessageCircle, Play, CalendarDays } from "lucide-react";
+import { ArrowRight, ShieldCheck, Users, Handshake, Landmark, Play, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import HomeAccountMenu from "@/components/HomeAccountMenu";
+import SocialBrandIcon from "@/components/SocialBrandIcon";
+
+type SocialKey = "facebook" | "x" | "instagram" | "whatsapp" | "linkedin" | "youtube";
 
 const values = [
   { icon: Handshake, title: "Unity & Fellowship", text: "A lasting bond built on friendship, shared heritage and mutual support." },
@@ -10,13 +13,13 @@ const values = [
   { icon: ShieldCheck, title: "Trust & Accountability", text: "A culture of transparency, responsibility and respect for every member." }
 ];
 
-const socialLinks = [
-  { label: "Facebook", key: "facebook", Icon: Facebook },
-  { label: "X", key: "x", Icon: Twitter },
-  { label: "Instagram", key: "instagram", Icon: Instagram },
-  { label: "WhatsApp", key: "whatsapp", Icon: MessageCircle },
-  { label: "LinkedIn", key: "linkedin", Icon: Linkedin },
-  { label: "YouTube", key: "youtube", Icon: Youtube }
+const socialLinks: Array<{ label: string; key: SocialKey }> = [
+  { label: "Facebook", key: "facebook" },
+  { label: "X", key: "x" },
+  { label: "Instagram", key: "instagram" },
+  { label: "WhatsApp", key: "whatsapp" },
+  { label: "LinkedIn", key: "linkedin" },
+  { label: "YouTube", key: "youtube" }
 ];
 
 type HomepageContent = {
@@ -99,7 +102,7 @@ export default async function Home() {
   ]);
   if (settingsError || galleryError || eventsError || authError) console.error("Some homepage content or account details could not be loaded.", { settingsError, galleryError, eventsError, authError });
   const { data: accountProfile, error: accountProfileError } = user
-    ? await supabase.from("profiles").select("full_name,avatar_url").eq("id", user.id).maybeSingle()
+    ? await supabase.from("profiles").select("full_name,avatar_url,role").eq("id", user.id).maybeSingle()
     : { data: null, error: null };
   if (accountProfileError) console.error("Unable to load homepage account profile.", accountProfileError);
   const storedContent = (settingsRow?.content || {}) as Partial<HomepageContent>;
@@ -124,7 +127,7 @@ export default async function Home() {
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/60">Together in purpose</div></div>
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white/90 md:flex">{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="hover:text-amber-300">{item.label}</a>})}</nav>
-        <div className="flex items-center gap-2"><HomeAccountMenu userId={user?.id} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link>}</div>
+        <div className="flex items-center gap-2"><HomeAccountMenu userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-3 !py-2 !text-sm !text-[#142d37] sm:!px-4 sm:!py-3" href="/signup"><span className="sm:hidden">Join us</span><span className="hidden sm:inline">Membership inquiry</span><ArrowRight size={16}/></Link>}</div>
       </div>
       <nav aria-label="Mobile navigation" className="flex items-center justify-center gap-6 border-t border-white/10 px-4 py-3 text-xs text-white/75 md:hidden">
         {content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`${item.label}-${index}`} href={href} className="whitespace-nowrap hover:text-white">{item.label}</a>})}
@@ -133,8 +136,8 @@ export default async function Home() {
 
     <section className="relative isolate flex min-h-[760px] w-full items-center overflow-hidden bg-slate-950 px-6 pb-20 pt-36 text-white md:min-h-[850px]">
       <Image src={content.heroImageUrl || fallbackContent.heroImageUrl} alt="" aria-hidden fill priority unoptimized sizes="100vw" className="object-cover object-center"/>
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/70 to-slate-950/35"/>
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/35"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/50 to-slate-950/20"/>
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/20"/>
       {content.announcement && <div id="announcements" className="absolute inset-x-0 top-32 z-10 mx-auto max-w-5xl px-4"><div className="rounded-xl border border-amber-300/40 bg-amber-400/95 px-4 py-3 text-center text-sm font-semibold text-slate-950 shadow-lg">{content.announcement}</div></div>}
       <div className="relative mx-auto w-full max-w-7xl py-16">
         <div className="max-w-3xl"><div className="mb-6 flex items-center gap-3"><span className="h-px w-12 bg-amber-400"/><span className="text-xs font-bold uppercase tracking-[.24em] text-amber-300">{content.heroTagline}</span></div>
@@ -159,6 +162,7 @@ export default async function Home() {
 
     <section id="events" className="mx-auto max-w-7xl px-6 py-20"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Stay connected</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.eventsTitle}</h2></div><p className="max-w-lg leading-7 text-slate-600">{content.eventsDescription}</p></div>{events.length ? <div className="mt-8 grid gap-4 md:grid-cols-3">{events.map((event) => <article key={event.id} className="panel p-6"><div className="eyebrow">{new Date(event.event_date).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" })}</div><h3 className="serif mt-3 text-2xl text-[#102b3f]">{event.title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{event.description || "Members, friends and family are welcome to join us."}</p><p className="mt-4 text-sm font-medium text-[#075e4b]">{event.venue || "Venue to be announced"}</p></article>)}</div> : <div className="panel mt-8 flex items-center gap-5 p-7"><CalendarDays size={26} className="text-[#075e4b]"/><div><h3 className="serif text-xl">Upcoming club activities</h3><p className="mt-1 text-sm text-slate-500">New events will be published here as they are announced.</p></div></div>}</section>
     <section id="gallery" className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Life together</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.galleryTitle}</h2></div><p className="max-w-md text-slate-500">{content.galleryDescription}</p></div>{gallery.length ? <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{gallery.map((item) => <article key={item.id} className="group overflow-hidden rounded-2xl bg-[#102b3f]"><div className="relative aspect-[4/3]">{item.media_type === "video" ? <video className="h-full w-full object-cover" src={item.media_url} controls preload="metadata" aria-label={item.title}/> : <Image src={item.media_url} alt={item.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105"/>}{item.media_type === "video" && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white"><Play size={16}/></span>}</div><div className="p-4 text-white"><h3 className="font-semibold">{item.title}</h3>{item.caption && <p className="mt-1 text-sm text-white/60">{item.caption}</p>}</div></article>)}</div> : <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">Club photos and videos will appear here.</div>}</div></section>
-    <footer className="bg-slate-950 px-6 py-8 text-white/65"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center"><div><span className="serif text-white">Idanre Jubilant Club</span><p className="mt-1 text-xs">Private membership information. Shared purpose.</p>{content.contactEmail && <a className="mt-2 inline-block text-xs hover:text-white" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}</div><nav aria-label="Social media" className="flex items-center gap-4">{socialLinks.map(({label,key,Icon})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)&&<a key={label} aria-label={label} title={label} href={href} target="_blank" rel="noopener noreferrer" className="hover:text-amber-300"><Icon size={18}/></a>})}{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`footer-${index}`} href={href} className="hidden hover:text-white lg:inline">{item.label}</a>})}<Link aria-label="Admin portal" title="Admin portal" className="ml-2 border-l border-white/20 pl-4 text-xs hover:text-amber-300" href="/login">Admin</Link></nav><span>© {new Date().getFullYear()} Idanre Jubilant Club</span></div></footer>
+    <section aria-labelledby="social-title" className="bg-[#f7f7f2] px-6 py-14"><div className="mx-auto max-w-7xl text-center"><div className="eyebrow">Stay in touch</div><h2 id="social-title" className="serif mt-2 text-3xl text-[#102b3f]">Connect with our community</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">Follow Idanre Jubilant Club for community news, events and updates.</p><nav aria-label="Follow Idanre Jubilant Club" className="mt-7 flex flex-wrap items-center justify-center gap-3">{socialLinks.map(({ label, key }) => { const href = content.socialLinks?.[key]; return href && /^https:\/\//i.test(href) ? <a key={key} aria-label={`Follow us on ${label}`} title={label} href={href} target="_blank" rel="noopener noreferrer" className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-[#102b3f] shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:text-[#075e4b]"><SocialBrandIcon brand={key} className="h-5 w-5"/></a> : null; })}</nav></div></section>
+    <footer className="bg-slate-950 px-6 py-8 text-white/65"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center"><div><span className="serif text-white">Idanre Jubilant Club</span><p className="mt-1 text-xs">Private membership information. Shared purpose.</p>{content.contactEmail && <a className="mt-2 inline-block text-xs hover:text-white" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}</div><nav aria-label="Social media" className="flex items-center gap-4">{socialLinks.map(({label,key})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)&&<a key={label} aria-label={label} title={label} href={href} target="_blank" rel="noopener noreferrer" className="hover:text-amber-300"><SocialBrandIcon brand={key} className="h-[18px] w-[18px]"/></a>})}{content.quickLinks.map((item,index)=>{const href=validLink(item.href);return href&&<a key={`footer-${index}`} href={href} className="hidden hover:text-white lg:inline">{item.label}</a>})}<Link aria-label="Admin portal" title="Admin portal" className="ml-2 border-l border-white/20 pl-4 text-xs hover:text-amber-300" href="/login">Admin</Link></nav><span>© {new Date().getFullYear()} Idanre Jubilant Club</span></div></footer>
   </main>;
 }

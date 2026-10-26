@@ -149,8 +149,21 @@ export default function AdminContentEditor() {
       const { error: uploadError } = await supabase.storage.from("club-media").upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from("club-media").getPublicUrl(path);
+      const { data: settingsRow, error: settingsError } = await supabase
+        .from("site_settings")
+        .select("content")
+        .eq("id", "main")
+        .maybeSingle();
+      if (settingsError) throw settingsError;
+      const { error: publishError } = await supabase.from("site_settings").upsert({
+        id: "main",
+        content: { ...((settingsRow?.content || {}) as Partial<SiteContent>), [slot]: data.publicUrl },
+        updated_by: user.id,
+        updated_at: new Date().toISOString()
+      });
+      if (publishError) throw publishError;
       setContent((current) => ({ ...current, [slot]: data.publicUrl }));
-      setNotice("Image uploaded. Save and publish to update the live site.");
+      setNotice("Image uploaded and published to the live site.");
     } catch (failure) {
       console.error("Unable to upload homepage image.", failure);
       setError("The image could not be uploaded.");

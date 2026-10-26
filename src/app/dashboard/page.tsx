@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CalendarDays, CheckCircle2, CircleDollarSign, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, CheckCircle2, CircleDollarSign, ShieldCheck, UserRound } from "lucide-react";
 import SignOutButton from "@/components/SignOutButton";
 
 const money=(v:number)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(v||0);
 export default async function Dashboard(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const [{data:profile},{data:contributions},{data:actions},{data:events}]=await Promise.all([
+ const [{data:profile,error:profileError},{data:contributions,error:contributionsError},{data:actions,error:actionsError},{data:events,error:eventsError}]=await Promise.all([
   supabase.from("profiles").select("*").eq("id",user.id).single(),
   supabase.from("contributions").select("*").eq("user_id",user.id).order("date",{ascending:false}),
   supabase.from("pending_actions").select("*").eq("user_id",user.id).order("due_date"),
   supabase.from("events").select("*").gte("event_date",new Date().toISOString()).order("event_date").limit(5)
  ]);
+ if(profileError||contributionsError||actionsError||eventsError){console.error("Unable to load member dashboard data.",{profileError,contributionsError,actionsError,eventsError});throw new Error("Unable to load member dashboard data.");}
  if(profile?.role==="admin")redirect("/admin");
  const paid=(contributions||[]).filter(c=>c.status==="Paid").reduce((s,c)=>s+Number(c.amount),0);
  return <main className="min-h-screen"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link><div className="flex items-center gap-4"><span className="hidden text-sm text-slate-500 sm:block">{profile?.full_name||user.email}</span><SignOutButton/></div></div></header>

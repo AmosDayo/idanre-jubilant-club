@@ -10,10 +10,16 @@ export default function LoginPage() {
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
   const router=useRouter(); const supabase=createClient();
   async function submit(e:FormEvent){e.preventDefault();setError("");setLoading(true);
-    const {data,error}=await supabase.auth.signInWithPassword({email,password});
-    if(error){setError("We couldn't sign you in. Check your email and password, then try again.");setLoading(false);return;}
-    const {data:profile}=await supabase.from("profiles").select("role").eq("id",data.user.id).single();
-    router.replace(profile?.role==="admin"?"/admin":"/dashboard");router.refresh();
+    try {
+      const {data,error}=await supabase.auth.signInWithPassword({email,password});
+      if(error){setError("We couldn't sign you in. Check your email and password, then try again.");return;}
+      const {data:profile}=await supabase.from("profiles").select("role").eq("id",data.user.id).single();
+      router.replace(profile?.role==="admin"?"/admin":"/dashboard");router.refresh();
+    } catch {
+      setError("We couldn't complete sign-in. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
   return <main className="grid min-h-screen bg-[#f7f7f2] md:grid-cols-2">
     <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#102b3f] p-12 text-white md:flex"><Link href="/" className="serif text-xl">Idanre Jubilant Club</Link><div className="relative z-10 max-w-lg"><div className="eyebrow !text-[#d8bd76]">A private members’ community</div><h1 className="serif mt-5 text-5xl leading-tight">Your club.<br/><i className="text-[#d8bd76]">Your community.</i></h1><p className="mt-5 leading-8 text-white/65">Stay connected to the people, commitments and moments that matter.</p></div><div className="text-xs text-white/45">Secure member access · Built around trust</div><div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full border border-[#d8bd76]/20"/></aside>

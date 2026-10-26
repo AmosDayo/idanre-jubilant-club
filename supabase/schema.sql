@@ -53,6 +53,12 @@ create table if not exists public.event_rsvps (
   unique(event_id,user_id)
 );
 
+create index if not exists profiles_full_name_idx on public.profiles(full_name);
+create index if not exists contributions_user_date_idx on public.contributions(user_id, date desc);
+create index if not exists pending_actions_user_due_date_idx on public.pending_actions(user_id, due_date);
+create index if not exists events_event_date_idx on public.events(event_date);
+create index if not exists event_rsvps_user_id_idx on public.event_rsvps(user_id);
+
 -- Create profile row on Auth signup. Role is deliberately fixed to member here.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
@@ -82,8 +88,11 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if auth.uid() is not null and not public.is_admin() then
+    new.email := old.email;
     new.role := old.role;
     new.membership_status := old.membership_status;
+    new.join_date := old.join_date;
+    new.created_at := old.created_at;
   end if;
   return new;
 end;
@@ -103,8 +112,31 @@ as $$
     where p.id = (select auth.uid()) and p.role = 'admin'
   );
 $$;
+
+-- Members may complete their own action items but cannot rewrite the assigned task.
+create or replace function public.protect_action_fields()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    new.id := old.id;
+    new.user_id := old.user_id;
+    new.task_description := old.task_description;
+    new.due_date := old.due_date;
+    new.created_at := old.created_at;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_action_fields_trigger on public.pending_actions;
+create trigger protect_action_fields_trigger
+before update on public.pending_actions
+for each row execute procedure public.protect_action_fields();
+
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
+revoke all on function public.protect_action_fields() from public;
 
 alter table public.profiles enable row level security;
 alter table public.contributions enable row level security;
@@ -127,8 +159,6 @@ drop policy if exists "profiles_insert_admin_only" on public.profiles;
 create policy "profiles_insert_admin_only" on public.profiles
 for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "profiles_delete_admin_only" on public.profiles;
-create policy "profiles_delete_admin_only" on public.profiles
-for delete to authenticated using ((select public.is_admin()));
 
 -- Contributions: members see own; admin has full access.
 drop policy if exists "contributions_select_own_or_admin" on public.contributions;
@@ -188,7 +218,8 @@ create policy "rsvp_delete_own_or_admin" on public.event_rsvps for delete to aut
 using (user_id = (select auth.uid()) or (select public.is_admin()));
 
 grant usage on schema public to authenticated;
-grant select, update, insert, delete on public.profiles to authenticated;
+revoke delete on public.profiles from authenticated;
+grant select, update, insert on public.profiles to authenticated;
 grant select, update, insert, delete on public.contributions to authenticated;
 grant select, update, insert, delete on public.pending_actions to authenticated;
 grant select, update, insert, delete on public.events to authenticated;

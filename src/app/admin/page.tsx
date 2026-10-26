@@ -6,13 +6,15 @@ import AdminMembers from "@/components/AdminMembers";
 
 export default async function AdminPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role,full_name").eq("id",user.id).single();
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("role,full_name").eq("id",user.id).single();
+ if(profileError){console.error("Unable to load administrator profile.",profileError);throw new Error("Unable to load administrator profile.");}
  if(profile?.role!=="admin")redirect("/dashboard");
- const [{data:members},{data:contributions},{data:actions}]=await Promise.all([
+ const [{data:members,error:membersError},{data:contributions,error:contributionsError},{data:actions,error:actionsError}]=await Promise.all([
   supabase.from("profiles").select("id,full_name,email,phone,role,membership_status,join_date").order("full_name"),
   supabase.from("contributions").select("amount,status,date"),
   supabase.from("pending_actions").select("id,status")
  ]);
+ if(membersError||contributionsError||actionsError){console.error("Unable to load administrator dashboard data.",{membersError,contributionsError,actionsError});throw new Error("Unable to load administrator dashboard data.");}
  const active=(members||[]).filter(m=>m.membership_status==="Active").length;
  const ytd=(contributions||[]).filter(c=>c.status==="Paid"&&c.date&&new Date(c.date).getFullYear()===new Date().getFullYear()).reduce((s,c)=>s+Number(c.amount),0);
  const pending=(actions||[]).filter(a=>a.status==="Pending").length;

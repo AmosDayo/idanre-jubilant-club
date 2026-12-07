@@ -7,11 +7,12 @@ import { ArrowLeft } from "lucide-react";
 
 export default function SignupPage(){
  const [name,setName]=useState("");const [email,setEmail]=useState("");const [phone,setPhone]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState("");const [loading,setLoading]=useState(false);
- const supabase=createClient();const router=useRouter();
+ const router=useRouter();
  async function submit(e:FormEvent){e.preventDefault();setLoading(true);setError("");setMessage("");
   try {
    const confirmationUrl = new URL("/auth/callback", window.location.origin);
    confirmationUrl.searchParams.set("next", "/dashboard");
+   const supabase=createClient();
    const {data,error}=await supabase.auth.signUp({
     email,
     password,

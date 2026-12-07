@@ -8,9 +8,10 @@ import { ShieldCheck, ArrowLeft } from "lucide-react";
 export default function LoginPage() {
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
-  const router=useRouter(); const supabase=createClient();
+  const router=useRouter();
   async function submit(e:FormEvent){e.preventDefault();setError("");setLoading(true);
     try {
+      const supabase=createClient();
       const {data,error}=await supabase.auth.signInWithPassword({email,password});
       if(error){setError("We couldn't sign you in. Check your email and password, then try again.");return;}
       const {data:profile}=await supabase.from("profiles").select("role").eq("id",data.user.id).single();

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import MemberProgressManager, { type ProgressEntry } from "@/components/MemberProgressManager";
 import SignOutButton from "@/components/SignOutButton";
 import ProfileEditor from "@/components/ProfileEditor";
+import MemberNavigation from "@/components/MemberNavigation";
 
 type Profile = {
   id: string;
@@ -44,7 +45,6 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     throw new Error("Unable to verify member access.");
   }
   const isAdmin = viewer.role === "admin";
-  if (!isAdmin && user.id !== id) notFound();
 
   const [{ data: memberData, error: memberError }, { data: progressData, error: progressError }, { data: contributionsData, error: contributionsError }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
@@ -76,7 +76,8 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
 
   return <>
     <a className="skip-link" href="#member-overview">Skip to member overview</a>
-    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href={isAdmin ? "/admin" : "/dashboard"} className="inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>{isAdmin ? "Back to administration" : "Back to my dashboard"}</Link><SignOutButton/></div></header>
+    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href={isAdmin ? "/admin" : "/members"} className="inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>{isAdmin ? "Back to administration" : "Back to member directory"}</Link><SignOutButton/></div></header>
+    {!isAdmin && <MemberNavigation/>}
     <main id="main-content" tabIndex={-1} className="min-h-screen pb-16">
     <div className="mx-auto max-w-7xl px-5 py-8">
       <section id="member-overview" tabIndex={-1} className="relative scroll-mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b3f] via-[#124c46] to-[#075e4b] p-6 text-white shadow-xl sm:p-10">
@@ -86,7 +87,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           <div className="min-w-0 flex-1"><div className="eyebrow !text-[#e0c77f]">{member.role === "admin" ? "Club administrator" : "Member profile"}</div><h1 className="serif mt-2 text-4xl sm:text-5xl">{member.full_name || "Club member"}</h1><p className="mt-2 text-white/65">{member.occupation || "Idanre Jubilant Club"} · Member since {member.join_date}</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white/10 px-3 py-1.5 text-xs">ID {member.membership_number || "Not assigned"}</span><span className="rounded-full bg-[#d8bd76]/20 px-3 py-1.5 text-xs text-[#f2dfaa]">{member.membership_status}</span></div></div>
         </div>
         {member.bio && <p className="relative mt-7 max-w-3xl leading-7 text-white/75">{member.bio}</p>}
-        {!isAdmin && <p className="relative mt-5 text-xs text-white/50">Only you and authorized club administrators can view this profile.</p>}
+        {!isAdmin && <p className="relative mt-5 text-xs text-white/70">Visible to signed-in members of Idanre Jubilant Club.</p>}
       </section>
 
       <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

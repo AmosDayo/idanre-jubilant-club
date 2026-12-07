@@ -349,10 +349,11 @@ alter table public.member_progress enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.gallery_media enable row level security;
 
--- Profiles: member reads/updates own row; admin full access.
+-- Signed-in club members can view each other's full member portals.
 drop policy if exists "profiles_select_own_or_admin" on public.profiles;
-create policy "profiles_select_own_or_admin" on public.profiles
-for select to authenticated using (id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "profiles_select_members" on public.profiles;
+create policy "profiles_select_members" on public.profiles
+for select to authenticated using (true);
 drop policy if exists "profiles_update_own_or_admin" on public.profiles;
 create policy "profiles_update_own_or_admin" on public.profiles
 for update to authenticated using (id = (select auth.uid()) or (select public.is_admin()))
@@ -365,10 +366,11 @@ create policy "profiles_insert_admin_only" on public.profiles
 for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "profiles_delete_admin_only" on public.profiles;
 
--- Contributions: members see own; admin has full access.
+-- Signed-in club members can view each other's contribution history.
 drop policy if exists "contributions_select_own_or_admin" on public.contributions;
-create policy "contributions_select_own_or_admin" on public.contributions for select to authenticated
-using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "contributions_select_members" on public.contributions;
+create policy "contributions_select_members" on public.contributions for select to authenticated
+using (true);
 drop policy if exists "contributions_insert_admin_only" on public.contributions;
 create policy "contributions_insert_admin_only" on public.contributions for insert to authenticated
 with check ((select public.is_admin()));
@@ -424,8 +426,9 @@ create policy "rsvp_delete_own_or_admin" on public.event_rsvps for delete to aut
 using (user_id = (select auth.uid()) or (select public.is_admin()));
 
 drop policy if exists "member_progress_select_own_or_admin" on public.member_progress;
-create policy "member_progress_select_own_or_admin" on public.member_progress
-for select to authenticated using (member_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "member_progress_select_members" on public.member_progress;
+create policy "member_progress_select_members" on public.member_progress
+for select to authenticated using (true);
 drop policy if exists "member_progress_admin_insert" on public.member_progress;
 create policy "member_progress_admin_insert" on public.member_progress
 for insert to authenticated with check ((select public.is_admin()));

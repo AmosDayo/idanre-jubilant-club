@@ -8,7 +8,8 @@ A premium Next.js + TypeScript + Tailwind CSS starter backed by Supabase Auth an
 - Role-aware routing to member dashboard or admin panel.
 - Member dashboard reads only the current user's profile, contributions and tasks.
 - Admin member search/filter, invitation emails, individual member progress pages, role/status management and protected account deletion.
-- Member profiles with avatar upload, editable personal/emergency details and a private dues/activity ledger.
+- Authenticated member directory where members can open each other's full profiles, progress, and contribution history.
+- Member profiles with avatar upload, editable personal/emergency details and a dues/activity ledger.
 - Admin website editor, social link manager, event publisher and gallery media uploader.
 - SQL schema with RLS policies for profiles, contributions, progress, site settings, gallery media, events and RSVP records.
 - Supabase session refresh middleware.
@@ -43,6 +44,7 @@ This is a production-oriented starter, not a security audit or hosted-service co
 
 ## Security model
 - Postgres RLS is the source of truth; client-side route guards are for user experience only.
+- Member profiles, progress records, and contribution history are readable by any authenticated account to support the member directory and shared portals. This includes contact and emergency details and must not be made available to the `anon` role.
 - The `is_admin()` function is `SECURITY DEFINER` to avoid recursive profile policies.
 - Signup trigger hard-codes role to `member`; self-registration cannot grant admin.
 - Members cannot change their own role, email, membership status, join date, or assigned task details through direct database updates. Review any additional profile columns before extending update permissions.

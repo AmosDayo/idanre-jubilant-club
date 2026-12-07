@@ -48,6 +48,7 @@ export default async function AdminOverviewPage() {
       <h2 className="serif text-2xl text-[#102b3f]">Quick management</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <QuickLink href="/admin/members" icon={<Users/>} title="Manage members" description="Invitations, membership roles, and progress"/>
+        <QuickLink href="/members" icon={<Users/>} title="View member directory" description="Browse member profiles and shared progress"/>
         <QuickLink href="/admin/content" icon={<Megaphone/>} title="Edit website content" description="Homepage copy, leadership, values, and links"/>
         <QuickLink href="/admin/media" icon={<Image/>} title="Manage media" description="Hero photography and public gallery"/>
         <QuickLink href="/admin/settings" icon={<span className="font-semibold">⚙</span>} title="Site settings" description="Social profiles and public contact"/>

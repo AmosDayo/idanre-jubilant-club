@@ -33,6 +33,7 @@ alter table public.profiles
   add column if not exists share_occupation boolean not null default false,
   add column if not exists share_join_date boolean not null default false,
   add column if not exists share_progress boolean not null default false,
+  add column if not exists share_financial_activity boolean not null default false,
   add column if not exists email_notifications_enabled boolean not null default true;
 
 alter table public.profiles drop constraint if exists profiles_membership_status_check;
@@ -282,6 +283,19 @@ join public.profiles profile on profile.id = progress.member_id
 where profile.membership_status in ('Active','Dues Paid')
   and profile.share_progress
   and progress.entry_type in ('attendance','meeting','project','community_service');
+
+create or replace view public.member_shared_contributions with (security_invoker = false) as
+select
+  contribution.id,
+  contribution.user_id as member_id,
+  contribution.title,
+  contribution.amount,
+  contribution.status,
+  coalesce(contribution.date, contribution.created_at::date) as date
+from public.contributions contribution
+join public.profiles profile on profile.id = contribution.user_id
+where profile.membership_status in ('Active','Dues Paid')
+  and profile.share_financial_activity;
 
 -- Create profile row on Auth signup. Role is deliberately fixed to member here.
 create or replace function public.handle_new_user()
@@ -694,7 +708,7 @@ create policy "profiles_insert_admin_only" on public.profiles
 for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "profiles_delete_admin_only" on public.profiles;
 
--- Contribution amounts and receipts are private to the member and club administrators.
+-- Direct contribution and receipt access is private; only the opt-in shared view exposes amounts.
 drop policy if exists "contributions_select_own_or_admin" on public.contributions;
 drop policy if exists "contributions_select_members" on public.contributions;
 create policy "contributions_select_own_or_admin" on public.contributions for select to authenticated
@@ -908,7 +922,7 @@ grant select, insert, update, delete on public.announcements to authenticated;
 grant select, insert, update, delete on public.club_resources to authenticated;
 grant select, insert on public.notifications to authenticated;
 grant update (read_at) on public.notifications to authenticated;
-grant select on public.member_directory, public.member_shared_progress to authenticated;
+grant select on public.member_directory, public.member_shared_progress, public.member_shared_contributions to authenticated;
 revoke delete on public.profiles from authenticated;
 grant select on public.events to anon;
 

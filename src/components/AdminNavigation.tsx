@@ -10,18 +10,21 @@ const sections = [
     label: "People",
     icon: Users,
     links: [
-      { href: "/admin/applications", label: "Applications", icon: UserCheck },
-      { href: "/admin/members", label: "Members", icon: Users },
-      { href: "/members", label: "Member directory", icon: Users }
+      { href: "/admin/applications", label: "Review applications", icon: UserCheck },
+      { href: "/admin/members", label: "Manage members", icon: Users },
+      { href: "/members", label: "Browse member directory", icon: Users }
     ]
   },
   {
     label: "Club Operations",
     icon: CalendarDays,
     links: [
-      { href: "/admin/events", label: "Events", icon: CalendarDays },
-      { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
-      { href: "/admin/resources", label: "Resources", icon: BookOpen }
+      { href: "/admin/events", label: "Manage events", icon: CalendarDays },
+      { href: "/events", label: "View published events", icon: CalendarDays },
+      { href: "/admin/announcements", label: "Publish announcements", icon: Megaphone },
+      { href: "/updates", label: "View member updates", icon: Megaphone },
+      { href: "/admin/resources", label: "Manage resources", icon: BookOpen },
+      { href: "/resources", label: "Browse member resources", icon: BookOpen }
     ]
   },
   {

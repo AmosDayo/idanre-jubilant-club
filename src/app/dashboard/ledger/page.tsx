@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CircleDollarSign } from "lucide-react";
+import { CircleDollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
 import MemberNavigation from "@/components/MemberNavigation";
@@ -54,14 +54,13 @@ export default async function MemberLedgerPage() {
     <a className="skip-link" href="#ledger-title">Skip to financial ledger</a>
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/dashboard" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
+        <Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
         <SignOutButton/>
       </div>
     </header>
     <MemberNavigation userId={user.id}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
     <div className="mx-auto max-w-7xl px-5 py-9">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>Back to dashboard</Link>
       <div className="eyebrow">Member finances</div>
       <h1 id="ledger-title" tabIndex={-1} className="serif mt-2 text-4xl text-[#102b3f]">Financial ledger</h1>
       <p className="mt-2 text-slate-500">A private record of contributions linked to your membership.</p>

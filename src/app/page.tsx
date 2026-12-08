@@ -126,13 +126,18 @@ export default async function Home() {
   const titleLines = content.heroTitle.split("\n");
   const primaryCtaHref = validLink(content.primaryCtaUrl) || "/signup";
 
+  const seenNavigationHrefs = new Set<string>();
   const navigationLinks = content.quickLinks.flatMap((item) => {
     const href = validLink(item.href);
     const label = item.label.trim();
-    return href && label ? [{ label, href }] : [];
+    if (!href) return [];
+    const canonicalHref = href.startsWith("/") ? href.replace(/\/+$/, "") || "/" : href;
+    if (!label || seenNavigationHrefs.has(canonicalHref)) return [];
+    seenNavigationHrefs.add(canonicalHref);
+    return [{ label: canonicalHref === "/members" ? "Member directory (sign-in required)" : label, href: canonicalHref }];
   });
-  const publicNavigationLinks = !navigationLinks.some((item) => item.href === "/members")
-    ? [...navigationLinks, { label: "Members", href: "/members" }]
+  const publicNavigationLinks = !seenNavigationHrefs.has("/members")
+    ? [...navigationLinks, { label: "Member directory (sign-in required)", href: "/members" }]
     : navigationLinks;
 
   return <>
@@ -213,10 +218,9 @@ export default async function Home() {
             })}
           </nav>
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-4">
-            {content.quickLinks.map((item, index) => {
-              const href = validLink(item.href);
-              return href ? <a key={`footer-${index}`} href={href} className="hover:text-white">{item.label}</a> : null;
-            })}
+            {publicNavigationLinks.map((item, index) =>
+              <a key={`footer-${index}`} href={item.href} className="hover:text-white">{item.label}</a>
+            )}
             <Link href="/login" className="hover:text-amber-300">Member sign in</Link>
           </nav>
         </div>

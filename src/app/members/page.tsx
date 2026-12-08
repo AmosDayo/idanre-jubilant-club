@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import MemberNavigation from "@/components/MemberNavigation";
+import RoleNavigation from "@/components/RoleNavigation";
 import SignOutButton from "@/components/SignOutButton";
 import { signedAvatarUrls } from "@/lib/supabase/avatars";
 
@@ -58,13 +58,12 @@ export default async function MemberDirectoryPage({ searchParams }: { searchPara
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
         <Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
         <div className="flex items-center gap-3">
-          {viewer.role === "admin" && <Link href="/admin" className="text-sm font-medium text-[#075e4b] hover:underline">Administration</Link>}
           <span className="hidden max-w-52 truncate text-sm text-slate-600 sm:block">{viewer.full_name || user.email}</span>
           <SignOutButton/>
         </div>
       </div>
     </header>
-    <MemberNavigation userId={user.id}/>
+    <RoleNavigation userId={user.id} role={viewer.role}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
       <div className="mx-auto max-w-6xl px-5 py-8 sm:py-10">
         <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#102b3f] px-6 py-8 text-white shadow-xl sm:px-10 sm:py-11">

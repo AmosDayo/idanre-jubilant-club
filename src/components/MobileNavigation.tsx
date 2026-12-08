@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CircleDollarSign, LogOut, Menu, Settings, ShieldCheck, UserRound, X } from "lucide-react";
+import { Bell, CircleDollarSign, LayoutDashboard, LogOut, Menu, Settings, UserRound, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -113,9 +113,9 @@ export default function MobileNavigation({ links, userId, unreadCount, isAdmin =
               </span>
               <span className="min-w-0"><span className="block truncate text-sm font-semibold">{displayName}</span>{email && <span className="block truncate text-xs text-white/70">{email}</span>}</span>
             </div>
-            <nav aria-label="Member account navigation" className="grid gap-1">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">Club</p>
-              <Link href="/dashboard" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><UserRound size={18} aria-hidden="true"/>Dashboard</Link>
+            <nav aria-label={isAdmin ? "Administrator account navigation" : "Member account navigation"} className="grid gap-1">
+              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">{isAdmin ? "Workspace" : "Club"}</p>
+              <Link href={isAdmin ? "/admin" : "/dashboard"} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><LayoutDashboard size={18} aria-hidden="true"/>{isAdmin ? "Admin overview" : "Dashboard"}</Link>
               <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><UserRound size={18} aria-hidden="true"/>My profile</Link>
               <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><CircleDollarSign size={18} aria-hidden="true"/>Financial ledger</Link>
               <div className="my-2 border-t border-white/10"/>
@@ -125,11 +125,6 @@ export default function MobileNavigation({ links, userId, unreadCount, isAdmin =
                 {unreadCount > 0 && <span aria-hidden="true" className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950">{unreadCount > 99 ? "99+" : unreadCount}</span>}
               </Link>
               <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><Settings size={18} aria-hidden="true"/>Settings</Link>
-              {isAdmin && <>
-                <div className="my-2 border-t border-white/10"/>
-                <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">Administration</p>
-                <Link href="/admin" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-amber-300 hover:bg-white/10"><ShieldCheck size={18} aria-hidden="true"/>Admin portal</Link>
-              </>}
             </nav>
             {error && <p role="alert" className="mt-2 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-100">{error}</p>}
             <button type="button" disabled={signingOut} onClick={() => void signOut()} className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"><LogOut size={18} aria-hidden="true"/>{signingOut ? "Signing out…" : "Sign out"}</button>

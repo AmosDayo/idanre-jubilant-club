@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import ProfileEditor from "@/components/ProfileEditor";
 import MemberPreferences from "@/components/MemberPreferences";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import SignOutButton from "@/components/SignOutButton";
-import MemberNavigation from "@/components/MemberNavigation";
+import RoleNavigation from "@/components/RoleNavigation";
 
 export default async function MemberSettingsPage() {
   const supabase = await createClient();
@@ -28,14 +27,13 @@ export default async function MemberSettingsPage() {
     <a className="skip-link" href="#settings-title">Skip to profile settings</a>
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <div className="flex items-center gap-4"><Link href="/dashboard" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>{profile.role === "admin" && <Link href="/admin" className="text-sm font-semibold text-[#075e4b]">Administration</Link>}</div>
+        <Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
         <SignOutButton/>
       </div>
     </header>
-    <MemberNavigation userId={user.id}/>
+    <RoleNavigation userId={user.id} role={profile.role}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
     <div className="mx-auto max-w-4xl px-5 py-9">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>Back to dashboard</Link>
       <div className="eyebrow">Account preferences</div>
       <h1 id="settings-title" tabIndex={-1} className="serif mt-2 text-4xl text-[#102b3f]">Profile settings</h1>
       <p className="mt-2 text-slate-500">Control what fellow members can see and how the club reaches you.</p>

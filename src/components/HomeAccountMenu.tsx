@@ -64,7 +64,7 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
   }
 
   if (!signedIn || !userId) {
-    return <Link className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white hover:!bg-white/10 sm:!px-4 sm:!py-3" href="/login">Member Login</Link>;
+    return <Link className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white hover:!bg-white/10 sm:!px-4 sm:!py-3" href="/login">Member sign in</Link>;
   }
 
   return <div className="relative" ref={menuRef}>

@@ -122,8 +122,8 @@ export default function MobileNavigation({ links, userId, isAdmin = false, name,
             {error && <p role="alert" className="mt-2 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-100">{error}</p>}
             <button type="button" disabled={signingOut} onClick={() => void signOut()} className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"><LogOut size={18} aria-hidden="true"/>{signingOut ? "Signing out…" : "Sign out"}</button>
           </> : <div className="grid gap-3 sm:grid-cols-2">
-            <Link href="/login" onClick={() => setOpen(false)} className="btn min-h-11 border border-white/30 !text-white hover:!bg-white/10">Member login</Link>
-            <Link href="/signup" onClick={() => setOpen(false)} className="btn min-h-11 !bg-amber-400 !text-slate-950 hover:!bg-amber-300">Join the club</Link>
+            <Link href="/login" onClick={() => setOpen(false)} className="btn min-h-11 border border-white/30 !text-white hover:!bg-white/10">Member sign in</Link>
+            <Link href="/signup" onClick={() => setOpen(false)} className="btn min-h-11 !bg-amber-400 !text-slate-950 hover:!bg-amber-300">Apply for membership</Link>
           </div>}
         </section>
       </div>

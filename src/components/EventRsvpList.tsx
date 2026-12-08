@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatClubEventDateTime } from "@/lib/club-event-datetime";
 
 type ClubEvent = { id: string; title: string; description: string | null; event_date: string; venue: string | null };
 type Response = "Attending" | "Maybe" | "Declined";
@@ -45,7 +46,7 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp }: 
         </div>
         <div className="min-w-0">
           <h2 className="serif text-2xl text-[#102b3f]">{event.title}</h2>
-          <p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} aria-hidden="true"/><time dateTime={event.event_date}>{new Date(event.event_date).toLocaleString("en-NG", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lagos" })}</time></p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} aria-hidden="true"/><time dateTime={event.event_date}>{formatClubEventDateTime(event.event_date)}</time></p>
           {event.venue && <p className="mt-1 flex items-center gap-2 text-sm text-slate-600"><MapPin size={16} aria-hidden="true"/>{event.venue}</p>}
           {event.description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{event.description}</p>}
         </div>

@@ -134,10 +134,10 @@ export default async function Home() {
     const canonicalHref = href.startsWith("/") ? href.replace(/\/+$/, "") || "/" : href;
     if (!label || seenNavigationHrefs.has(canonicalHref)) return [];
     seenNavigationHrefs.add(canonicalHref);
-    return [{ label: canonicalHref === "/members" ? "Member directory (sign-in required)" : label, href: canonicalHref }];
+    return [{ label: canonicalHref === "/members" ? "Member directory" : label, href: canonicalHref }];
   });
   const publicNavigationLinks = !seenNavigationHrefs.has("/members")
-    ? [...navigationLinks, { label: "Member directory (sign-in required)", href: "/members" }]
+    ? [...navigationLinks, { label: "Member directory", href: "/members" }]
     : navigationLinks;
 
   return <>

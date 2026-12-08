@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+export function useUnreadNotificationCount(userId?: string): number {
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+    const supabase = createClient();
+
+    async function refreshUnreadCount(targetUserId: string) {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", targetUserId)
+        .is("read_at", null);
+
+      if (error) {
+        console.error("Unable to load unread notification count.", error);
+        return;
+      }
+
+      if (active) setUnreadCount(count ?? 0);
+    }
+
+    async function subscribe() {
+      let targetUserId = userId;
+      if (!targetUserId) {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error) {
+          console.error("Unable to verify member notification access.", error);
+          return;
+        }
+        targetUserId = user?.id;
+      }
+
+      if (!targetUserId || !active) return;
+      channel = supabase
+        .channel(`member-notifications-${targetUserId}`)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${targetUserId}`
+        }, () => {
+          void refreshUnreadCount(targetUserId);
+        })
+        .subscribe((status) => {
+          if (status === "CHANNEL_ERROR") console.error("Live member notifications are unavailable.");
+        });
+      await refreshUnreadCount(targetUserId);
+    }
+
+    setUnreadCount(0);
+    void subscribe();
+
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  return unreadCount;
+}

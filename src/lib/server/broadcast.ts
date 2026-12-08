@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type BroadcastKind = "event" | "event_reminder" | "announcement";
+export type BroadcastKind = "event" | "event_update" | "event_reminder" | "event_cancelled" | "announcement";
 type BroadcastContent = { title: string; body: string; href: string; emailSubject: string };
 type BroadcastResult = {
   notified: number;
@@ -38,12 +38,30 @@ async function loadContent(client: SupabaseClient, kind: BroadcastKind, relatedI
     timeStyle: "short",
     timeZone: "Africa/Lagos"
   });
-  const body = [data.description, `When: ${when}`, `Where: ${data.venue || "Venue to be announced"}`].filter(Boolean).join("\n");
+  const isCancelled = kind === "event_cancelled";
+  const body = [
+    isCancelled ? "This event has been cancelled." : null,
+    data.description,
+    `When: ${when}`,
+    `Where: ${data.venue || "Venue to be announced"}`
+  ].filter(Boolean).join("\n");
   return {
-    title: kind === "event_reminder" ? `Coming up: ${data.title}` : `New club event: ${data.title}`,
+    title: kind === "event_reminder"
+      ? `Coming up: ${data.title}`
+      : kind === "event_update"
+        ? `Event updated: ${data.title}`
+        : isCancelled
+          ? `Event cancelled: ${data.title}`
+          : `New club event: ${data.title}`,
     body,
     href: "/events",
-    emailSubject: kind === "event_reminder" ? `Reminder: ${data.title} is coming up` : `New club event: ${data.title}`
+    emailSubject: kind === "event_reminder"
+      ? `Reminder: ${data.title} is coming up`
+      : kind === "event_update"
+        ? `Event updated: ${data.title}`
+        : isCancelled
+          ? `Cancelled: ${data.title}`
+          : `New club event: ${data.title}`
   };
 }
 
@@ -107,7 +125,7 @@ export async function broadcastClubUpdate(client: SupabaseClient, kind: Broadcas
   }
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
-  const html = `<main style="font-family:Arial,sans-serif;line-height:1.6;color:#102b3f"><h1>${escapeHtml(content.title)}</h1><p>${escapeHtml(content.body).replace(/\n/g, "<br>")}</p><p><a href="${siteUrl}${content.href}">Open the member portal</a></p></main>`;
+  const html = `<main style="font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.6;color:#102b3f"><h1>${escapeHtml(content.title)}</h1><p>${escapeHtml(content.body).replace(/\n/g, "<br>")}</p><p><a href="${siteUrl}${content.href}">Open the member portal</a></p></main>`;
   const emailText = `${content.title}\n\n${content.body}\n\nOpen the member portal: ${siteUrl}${content.href}`;
   let emailSent = 0;
   let hasFailed = false;

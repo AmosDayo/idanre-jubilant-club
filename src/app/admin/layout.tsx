@@ -21,6 +21,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
   if (profile.role !== "admin") redirect("/dashboard");
 
+  const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) {
+    console.error("Unable to verify administrator MFA.", assuranceError);
+    throw new Error("Unable to verify administrator MFA.");
+  }
+  if (assurance.currentLevel !== "aal2") redirect("/admin-security");
+
   return <>
     <a className="skip-link" href="#admin-page-content">Skip to admin page content</a>
     <header className="border-b border-slate-800 bg-slate-950 text-white shadow-lg">

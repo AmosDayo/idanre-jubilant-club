@@ -19,7 +19,7 @@ export default async function DashboardPage() {
     supabase.from("member_progress").select("id,entry_type,title,description,amount,status,occurred_on").eq("member_id", user.id).order("occurred_on", { ascending: false }).limit(5),
     supabase.from("member_progress").select("id", { count: "exact", head: true }).eq("member_id", user.id),
     supabase.from("pending_actions").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "Pending"),
-    supabase.from("events").select("id,title,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date").limit(3)
+    supabase.from("events").select("id,title,event_date,venue").is("cancelled_at", null).gte("event_date", new Date().toISOString()).order("event_date").limit(3)
   ]);
   if (profileError || progressError || activityCountError || actionsError || eventsError) {
     console.error("Unable to load member dashboard overview.", { profileError, progressError, activityCountError, actionsError, eventsError });

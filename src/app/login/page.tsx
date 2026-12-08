@@ -50,7 +50,7 @@ export default function LoginPage() {
 
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("role")
+        .select("role,membership_status")
         .eq("id", data.user.id)
         .single();
       if (profileError || !profile) {
@@ -63,7 +63,11 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace(profile.role === "admin" ? "/admin" : "/dashboard");
+      router.replace(profile.role === "admin"
+        ? "/admin-security"
+        : profile.membership_status === "Rejected"
+          ? "/application-status"
+          : "/dashboard");
       router.refresh();
     } catch (failure) {
       console.error("Unable to sign in.", failure);

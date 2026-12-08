@@ -17,7 +17,31 @@ export async function middleware(request: NextRequest) {
       }
     }
   );
-  await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (!authError && user) {
+    const memberOnlyPaths = ["/dashboard", "/members", "/resources", "/updates", "/notifications"];
+    const isMemberOnlyPath = memberOnlyPaths.some((path) =>
+      request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`)
+    );
+    if (isMemberOnlyPath) {
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role,membership_status")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profileError) {
+        console.error("Unable to verify member access.", profileError);
+        const failure = NextResponse.json({ error: "Unable to verify member access." }, { status: 503 });
+        response.cookies.getAll().forEach(({ name, value, ...options }) => failure.cookies.set(name, value, options));
+        return failure;
+      }
+      if (profile?.role !== "admin" && profile?.membership_status === "Rejected") {
+        const statusPage = NextResponse.redirect(new URL("/application-status", request.url));
+        response.cookies.getAll().forEach(({ name, value, ...options }) => statusPage.cookies.set(name, value, options));
+        return statusPage;
+      }
+    }
+  }
   return response;
 }
 

@@ -1,6 +1,6 @@
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminAal2 } from "@/lib/server/admin-auth";
 
 export async function DELETE(
   request: NextRequest,
@@ -16,24 +16,9 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid member ID." }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (profileError) {
-    console.error("Admin member deletion: failed to verify the caller's role.", profileError);
-    return NextResponse.json({ error: "Unable to verify administrator access." }, { status: 500 });
-  }
-  if (profile.role !== "admin") {
-    return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-  }
+  const authorization = await requireAdminAal2();
+  if (!authorization.ok) return authorization.response;
+  const { user, actorName } = authorization;
   if (user.id === id) {
     return NextResponse.json({ error: "You cannot delete your own account here." }, { status: 400 });
   }
@@ -49,7 +34,7 @@ export async function DELETE(
   });
   const { data: member, error: memberError } = await adminClient
     .from("profiles")
-    .select("role")
+    .select("role,full_name")
     .eq("id", id)
     .maybeSingle();
   if (memberError) {
@@ -69,5 +54,16 @@ export async function DELETE(
     return NextResponse.json({ error: "The member account could not be deleted." }, { status: 500 });
   }
 
-  return new NextResponse(null, { status: 204 });
+  const { error: auditError } = await adminClient.from("admin_audit_log").insert({
+    actor_id: user.id,
+    actor_name: actorName,
+    action: "DELETE",
+    entity_type: "member",
+    entity_id: id,
+    entity_label: member.full_name || id,
+    changed_fields: ["auth_account", "profile", "related_records"]
+  });
+  if (auditError) console.error("Member account was deleted, but the audit entry could not be recorded.", auditError);
+
+  return NextResponse.json({ auditWarning: auditError ? "Account deleted, but its audit entry could not be recorded." : undefined });
 }

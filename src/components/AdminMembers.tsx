@@ -23,6 +23,7 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
+  const [pageNotice, setPageNotice] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -101,7 +102,7 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
       if (!response.ok) throw new Error(result.error || "The invitation could not be sent.");
       const member = result.member as Member;
       setMembers((current) => [member, ...current.filter((entry) => entry.id !== member.id)]);
-      setInviteSuccess(`Invitation sent to ${member.email}. They can use the email link to set up their account.`);
+      setInviteSuccess(`Invitation sent to ${member.email}. They can use the email link to set up their account.${result.auditWarning ? ` ${result.auditWarning}` : ""}`);
       setInviteName("");
       setInviteEmail("");
       setInvitePhone("");
@@ -141,7 +142,9 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
         const body = await response.json().catch(() => null);
         throw new Error(body?.error || "The member account could not be deleted.");
       }
+      const result = await response.json();
       setMembers((current) => current.filter((member) => member.id !== selected.id));
+      if (result.auditWarning) setPageNotice(result.auditWarning);
       setSelected(null);
     } catch (failure) {
       console.error("Unable to delete member account.", failure);
@@ -152,6 +155,7 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
   }
 
   return <>
+    {pageNotice && <p role="status" className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{pageNotice}</p>}
     <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-semibold text-[#102b3f]">Add a member</h3><p className="mt-1 text-sm text-slate-600">Send a secure invitation email so they can activate their account and complete their profile.</p></div>
@@ -169,13 +173,13 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
 
     <div className="mb-5 flex flex-col gap-3 sm:flex-row">
       <div className="relative flex-1"><Search size={17} aria-hidden="true" className="absolute left-3 top-3.5 text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" className="field pl-10" placeholder="Search by name, email or phone…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
-      <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>
+      <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option><option>Rejected</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>
     </div>
     <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1 text-xs text-slate-500">{member.role}</div></td><td className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{member.membership_status || "Pending"}</span></td><td className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
 
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102b3f]/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div ref={dialogRef} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="manage-member-title" tabIndex={-1}>
       <div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 id="manage-member-title" className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name || "Member"}</h3><p className="mt-1 text-sm text-slate-600">{selected.email}</p></div><button type="button" className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={() => setSelected(null)} aria-label="Close dialog">✕</button></div>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option></select></label><label className="text-sm font-medium">Account role<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option><option>Rejected</option></select></label><label className="text-sm font-medium">Account role<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
       <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their Auth account and related club records.</p></div>
       {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
       <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={deleting || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => void deleteMember()}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>

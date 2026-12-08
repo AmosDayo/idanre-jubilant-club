@@ -46,6 +46,12 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     console.error("Unable to verify access to member detail.", viewerError);
     throw new Error("Unable to verify member access.");
   }
+  const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) {
+    console.error("Unable to verify member profile access level.", assuranceError);
+    throw new Error("Unable to verify member profile access.");
+  }
+  if (viewer.role === "admin" && assurance.currentLevel !== "aal2") redirect("/admin-security");
   const isAdmin = viewer.role === "admin";
   const canViewPrivate = isAdmin || id === user.id;
 

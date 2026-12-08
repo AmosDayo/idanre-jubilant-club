@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Image, Megaphone, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Image, Megaphone, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminOverviewPage() {
@@ -47,7 +47,9 @@ export default async function AdminOverviewPage() {
     <section className="mt-8">
       <h2 className="serif text-2xl text-[#102b3f]">Quick management</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickLink href="/admin/applications" icon={<UserCheck/>} title="Review applications" description="Approve or decline pending member accounts"/>
         <QuickLink href="/admin/members" icon={<Users/>} title="Manage members" description="Invitations, membership roles, and progress"/>
+        <QuickLink href="/admin/audit-log" icon={<ShieldCheck/>} title="Review audit history" description="See recent administrator changes"/>
         <QuickLink href="/members" icon={<Users/>} title="View member directory" description="Browse member profiles and shared progress"/>
         <QuickLink href="/admin/content" icon={<Megaphone/>} title="Edit website content" description="Homepage copy, leadership, values, and links"/>
         <QuickLink href="/admin/media" icon={<Image/>} title="Manage media" description="Hero photography and public gallery"/>

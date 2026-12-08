@@ -103,7 +103,7 @@ export default async function Home() {
   const [{ data: settingsRow, error: settingsError }, { data: galleryData, error: galleryError }, { data: eventsData, error: eventsError }, { data: { user }, error: authError }] = await Promise.all([
     supabase.from("site_settings").select("content").eq("id", "main").maybeSingle(),
     supabase.from("gallery_media").select("id,title,caption,media_url,media_type").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
-    supabase.from("events").select("id,title,description,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date").limit(3),
+    supabase.from("events").select("id,title,description,event_date,venue").is("cancelled_at", null).gte("event_date", new Date().toISOString()).order("event_date").limit(3),
     supabase.auth.getUser()
   ]);
   if (settingsError || galleryError || eventsError || authError) console.error("Some homepage content or account details could not be loaded.", { settingsError, galleryError, eventsError, authError });

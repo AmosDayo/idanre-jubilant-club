@@ -7,7 +7,7 @@ create table if not exists public.profiles (
   email text not null default '',
   phone text,
   role text not null default 'member' check (role in ('member','admin')),
-  membership_status text not null default 'Pending' check (membership_status in ('Active','Pending','Suspended')),
+  membership_status text not null default 'Pending' check (membership_status in ('Active','Pending','Dues Paid','Suspended','Rejected')),
   join_date date not null default current_date,
   avatar_url text,
   created_at timestamptz not null default now()
@@ -37,7 +37,7 @@ alter table public.profiles
 
 alter table public.profiles drop constraint if exists profiles_membership_status_check;
 alter table public.profiles add constraint profiles_membership_status_check
-  check (membership_status in ('Active','Pending','Dues Paid','Suspended'));
+  check (membership_status in ('Active','Pending','Dues Paid','Suspended','Rejected'));
 
 update public.profiles
 set membership_number = 'IJC-' || upper(substr(replace(id::text, '-', ''), 1, 8))
@@ -153,7 +153,8 @@ create table if not exists public.events (
 );
 
 alter table public.events
-  add column if not exists reminder_sent_at timestamptz;
+  add column if not exists reminder_sent_at timestamptz,
+  add column if not exists cancelled_at timestamptz;
 
 -- Optional event registration table so RSVP is persisted, not just displayed.
 create table if not exists public.event_rsvps (
@@ -163,6 +164,15 @@ create table if not exists public.event_rsvps (
   response text not null default 'Attending' check (response in ('Attending','Maybe','Declined')),
   created_at timestamptz not null default now(),
   unique(event_id,user_id)
+);
+
+create table if not exists public.event_attendance (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  member_id uuid not null references public.profiles(id) on delete cascade,
+  checked_in_at timestamptz not null default now(),
+  checked_in_by uuid references public.profiles(id) on delete set null,
+  unique(event_id,member_id)
 );
 
 create table if not exists public.announcements (
@@ -187,7 +197,7 @@ create table if not exists public.club_resources (
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  type text not null check (type in ('event','event_reminder','announcement')),
+  type text not null check (type in ('event','event_update','event_reminder','event_cancelled','event_rsvp','announcement')),
   related_id uuid not null,
   title text not null,
   body text not null,
@@ -198,18 +208,34 @@ create table if not exists public.notifications (
   unique(user_id,type,related_id)
 );
 
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check
+  check (type in ('event','event_update','event_reminder','event_cancelled','event_rsvp','announcement'));
+
 create or replace function public.delete_club_content_notifications()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if tg_table_name = 'events' then
-    delete from public.notifications where related_id = old.id and type in ('event','event_reminder');
+    delete from public.notifications where related_id = old.id and type in ('event','event_update','event_reminder','event_cancelled');
   else
     delete from public.notifications where related_id = old.id and type = 'announcement';
   end if;
   return old;
 end;
 $$;
+
+create or replace function public.delete_rsvp_change_notification()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from public.notifications where related_id = old.id and type = 'event_rsvp';
+  return old;
+end;
+$$;
+drop trigger if exists delete_rsvp_change_notification on public.event_rsvps;
+create trigger delete_rsvp_change_notification after delete on public.event_rsvps
+for each row execute procedure public.delete_rsvp_change_notification();
 
 drop trigger if exists delete_event_notifications on public.events;
 create trigger delete_event_notifications after delete on public.events
@@ -223,6 +249,7 @@ create index if not exists contributions_user_date_idx on public.contributions(u
 create index if not exists pending_actions_user_due_date_idx on public.pending_actions(user_id, due_date);
 
 create index if not exists event_rsvps_user_id_idx on public.event_rsvps(user_id);
+create index if not exists event_attendance_event_id_idx on public.event_attendance(event_id);
 create index if not exists member_progress_member_date_idx on public.member_progress(member_id, occurred_on desc);
 create index if not exists gallery_media_published_date_idx on public.gallery_media(is_published, created_at desc);
 create index if not exists events_event_date_idx on public.events(event_date);
@@ -308,11 +335,172 @@ for each row execute procedure public.protect_profile_privileges();
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = ''
 as $$
-  select exists (
+  select coalesce((auth.jwt() ->> 'aal') = 'aal2', false) and exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'admin'
   );
 $$;
+
+create or replace function public.is_active_member()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select public.is_admin() or exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.membership_status in ('Active','Dues Paid')
+  );
+$$;
+
+create table if not exists public.admin_audit_log (
+  id bigint generated always as identity primary key,
+  actor_id uuid not null,
+  actor_name text not null,
+  action text not null,
+  entity_type text not null,
+  entity_id uuid,
+  entity_label text,
+  changed_fields text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists admin_audit_log_created_at_idx
+  on public.admin_audit_log(created_at desc);
+create index if not exists admin_audit_log_entity_idx
+  on public.admin_audit_log(entity_type, entity_id);
+alter table public.admin_audit_log enable row level security;
+drop policy if exists "admin_audit_log_select_admin" on public.admin_audit_log;
+create policy "admin_audit_log_select_admin" on public.admin_audit_log
+for select to authenticated using ((select public.is_admin()));
+revoke all on public.admin_audit_log from anon, authenticated;
+grant select on public.admin_audit_log to authenticated;
+grant insert, select on public.admin_audit_log to service_role;
+grant usage, select on sequence public.admin_audit_log_id_seq to service_role;
+
+create or replace function public.audit_admin_table_change()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  old_row jsonb := '{}'::jsonb;
+  new_row jsonb := '{}'::jsonb;
+  current_row jsonb;
+  changed text[];
+  actor_name text;
+begin
+  if not public.is_admin() then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+
+  if tg_op <> 'INSERT' then old_row := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then new_row := to_jsonb(new); end if;
+  current_row := case when tg_op = 'DELETE' then old_row else new_row end;
+
+  select coalesce(array_agg(item.key order by item.key), array[]::text[])
+  into changed
+  from jsonb_object_keys(current_row) as item(key)
+  where tg_op <> 'UPDATE' or (old_row -> item.key) is distinct from (new_row -> item.key);
+
+  select coalesce(nullif(p.full_name, ''), nullif(p.email, ''), 'Administrator')
+  into actor_name
+  from public.profiles p
+  where p.id = auth.uid();
+
+  insert into public.admin_audit_log (
+    actor_id, actor_name, action, entity_type, entity_id, entity_label, changed_fields
+  )
+  values (
+    auth.uid(),
+    coalesce(actor_name, 'Administrator'),
+    tg_op,
+    initcap(replace(tg_table_name, '_', ' ')),
+    case
+      when current_row ->> 'id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        then (current_row ->> 'id')::uuid
+      else null
+    end,
+    case
+      when tg_table_name = 'profiles' then coalesce(nullif(current_row ->> 'full_name', ''), current_row ->> 'id')
+      when tg_table_name in ('events', 'announcements', 'club_resources', 'gallery_media')
+        then coalesce(nullif(current_row ->> 'title', ''), current_row ->> 'id')
+      else current_row ->> 'id'
+    end,
+    changed
+  );
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$$;
+
+create or replace function public.notify_admins_of_rsvp_change()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  event_title text;
+  member_name text;
+begin
+  if tg_op = 'UPDATE' and old.response = new.response then
+    return new;
+  end if;
+
+  select e.title into event_title from public.events e where e.id = new.event_id;
+  select p.full_name into member_name from public.profiles p where p.id = new.user_id;
+
+  insert into public.notifications (user_id, type, related_id, title, body, href)
+  select
+    p.id,
+    'event_rsvp',
+    new.id,
+    'Event RSVP updated',
+    coalesce(nullif(member_name, ''), 'A member') || ' responded "' || new.response || '" to ' || coalesce(event_title, 'a club event') || '.',
+    '/admin/events'
+  from public.profiles p
+  where p.role = 'admin'
+  on conflict (user_id, type, related_id) do update
+  set title = excluded.title,
+      body = excluded.body,
+      href = excluded.href,
+      read_at = null,
+      created_at = now();
+
+  return new;
+end;
+$$;
+drop trigger if exists notify_admins_of_rsvp_change on public.event_rsvps;
+create trigger notify_admins_of_rsvp_change after insert or update on public.event_rsvps
+for each row execute procedure public.notify_admins_of_rsvp_change();
+
+drop trigger if exists admin_audit_profiles on public.profiles;
+create trigger admin_audit_profiles after insert or update or delete on public.profiles
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_contributions on public.contributions;
+create trigger admin_audit_contributions after insert or update or delete on public.contributions
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_pending_actions on public.pending_actions;
+create trigger admin_audit_pending_actions after insert or update or delete on public.pending_actions
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_events on public.events;
+create trigger admin_audit_events after insert or update or delete on public.events
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_event_rsvps on public.event_rsvps;
+create trigger admin_audit_event_rsvps after insert or update or delete on public.event_rsvps
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_member_progress on public.member_progress;
+create trigger admin_audit_member_progress after insert or update or delete on public.member_progress
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_announcements on public.announcements;
+create trigger admin_audit_announcements after insert or update or delete on public.announcements
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_club_resources on public.club_resources;
+create trigger admin_audit_club_resources after insert or update or delete on public.club_resources
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_gallery_media on public.gallery_media;
+create trigger admin_audit_gallery_media after insert or update or delete on public.gallery_media
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_site_settings on public.site_settings;
+create trigger admin_audit_site_settings after insert or update or delete on public.site_settings
+for each row execute procedure public.audit_admin_table_change();
+drop trigger if exists admin_audit_event_attendance on public.event_attendance;
+create trigger admin_audit_event_attendance after insert or update or delete on public.event_attendance
+for each row execute procedure public.audit_admin_table_change();
 
 create or replace function public.mark_notifications_emailed(p_notification_ids uuid[])
 returns integer language plpgsql security definer set search_path = ''
@@ -482,6 +670,8 @@ alter table public.contributions enable row level security;
 alter table public.pending_actions enable row level security;
 alter table public.events enable row level security;
 alter table public.event_rsvps enable row level security;
+alter table public.event_attendance enable row level security;
+revoke all on public.event_attendance from anon, authenticated;
 alter table public.member_progress enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.gallery_media enable row level security;
@@ -553,17 +743,27 @@ create policy "events_admin_delete" on public.events for delete to authenticated
 -- RSVP: each member manages only their own RSVP; admins can manage all.
 drop policy if exists "rsvp_select_own_or_admin" on public.event_rsvps;
 create policy "rsvp_select_own_or_admin" on public.event_rsvps for select to authenticated
-using (user_id = (select auth.uid()) or (select public.is_admin()));
+using ((user_id = (select auth.uid()) and (select public.is_active_member())) or (select public.is_admin()));
 drop policy if exists "rsvp_insert_own_or_admin" on public.event_rsvps;
 create policy "rsvp_insert_own_or_admin" on public.event_rsvps for insert to authenticated
-with check (user_id = (select auth.uid()) or (select public.is_admin()));
+with check ((user_id = (select auth.uid()) and (select public.is_active_member())) or (select public.is_admin()));
 drop policy if exists "rsvp_update_own_or_admin" on public.event_rsvps;
 create policy "rsvp_update_own_or_admin" on public.event_rsvps for update to authenticated
-using (user_id = (select auth.uid()) or (select public.is_admin()))
-with check (user_id = (select auth.uid()) or (select public.is_admin()));
+using ((user_id = (select auth.uid()) and (select public.is_active_member())) or (select public.is_admin()))
+with check ((user_id = (select auth.uid()) and (select public.is_active_member())) or (select public.is_admin()));
 drop policy if exists "rsvp_delete_own_or_admin" on public.event_rsvps;
 create policy "rsvp_delete_own_or_admin" on public.event_rsvps for delete to authenticated
-using (user_id = (select auth.uid()) or (select public.is_admin()));
+using ((user_id = (select auth.uid()) and (select public.is_active_member())) or (select public.is_admin()));
+
+drop policy if exists "event_attendance_admin_select" on public.event_attendance;
+create policy "event_attendance_admin_select" on public.event_attendance for select to authenticated
+using ((select public.is_admin()));
+drop policy if exists "event_attendance_admin_insert" on public.event_attendance;
+create policy "event_attendance_admin_insert" on public.event_attendance for insert to authenticated
+with check ((select public.is_admin()));
+drop policy if exists "event_attendance_admin_delete" on public.event_attendance;
+create policy "event_attendance_admin_delete" on public.event_attendance for delete to authenticated
+using ((select public.is_admin()));
 
 drop policy if exists "member_progress_select_own_or_admin" on public.member_progress;
 drop policy if exists "member_progress_select_members" on public.member_progress;
@@ -604,7 +804,7 @@ create policy "gallery_admin_delete" on public.gallery_media for delete to authe
 
 drop policy if exists "announcements_select_published" on public.announcements;
 create policy "announcements_select_published" on public.announcements for select to authenticated
-using (published_at <= now());
+using (published_at <= now() and (select public.is_active_member()));
 drop policy if exists "announcements_admin_insert" on public.announcements;
 create policy "announcements_admin_insert" on public.announcements for insert to authenticated
 with check ((select public.is_admin()));
@@ -617,7 +817,7 @@ using ((select public.is_admin()));
 
 drop policy if exists "club_resources_select_authenticated" on public.club_resources;
 create policy "club_resources_select_authenticated" on public.club_resources for select to authenticated
-using (true);
+using ((select public.is_active_member()));
 drop policy if exists "club_resources_admin_insert" on public.club_resources;
 create policy "club_resources_admin_insert" on public.club_resources for insert to authenticated
 with check ((select public.is_admin()));
@@ -702,6 +902,7 @@ grant select, update, insert, delete on public.contributions to authenticated;
 grant select, update, insert, delete on public.pending_actions to authenticated;
 grant select, update, insert, delete on public.events to authenticated;
 grant select, update, insert, delete on public.event_rsvps to authenticated;
+grant select, insert, delete on public.event_attendance to authenticated;
 grant select, insert, update, delete on public.member_progress to authenticated;
 grant select, insert, update on public.site_settings to authenticated;
 grant select, insert, update, delete on public.gallery_media to authenticated;

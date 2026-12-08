@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   const { data: events, error: eventsError } = await supabase
     .from("events")
     .select("id")
+    .is("cancelled_at", null)
     .gt("event_date", now.toISOString())
     .lte("event_date", reminderWindowEnd.toISOString())
     .is("reminder_sent_at", null);

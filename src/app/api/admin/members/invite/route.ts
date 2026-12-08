@@ -1,6 +1,6 @@
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminAal2 } from "@/lib/server/admin-auth";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -8,24 +8,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (profileError) {
-    console.error("Member invitation: failed to verify the caller's role.", profileError);
-    return NextResponse.json({ error: "Unable to verify administrator access." }, { status: 500 });
-  }
-  if (profile.role !== "admin") {
-    return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-  }
+  const authorization = await requireAdminAal2();
+  if (!authorization.ok) return authorization.response;
+  const { user, actorName } = authorization;
 
   let body: { email?: unknown; fullName?: unknown; phone?: unknown };
   try {
@@ -70,7 +55,19 @@ export async function POST(request: NextRequest) {
     }, { status });
   }
 
+  const { error: auditError } = await adminClient.from("admin_audit_log").insert({
+    actor_id: user.id,
+    actor_name: actorName,
+    action: "INVITE",
+    entity_type: "member",
+    entity_id: data.user.id,
+    entity_label: fullName,
+    changed_fields: ["full_name", "email", "phone", "membership_status"]
+  });
+  if (auditError) console.error("Member was invited, but the audit entry could not be recorded.", auditError);
+
   return NextResponse.json({
-    member: { id: data.user.id, full_name: fullName, email, phone: phone || null, role: "member", membership_status: "Pending", join_date: new Date().toISOString().slice(0, 10) }
+    member: { id: data.user.id, full_name: fullName, email, phone: phone || null, role: "member", membership_status: "Pending", join_date: new Date().toISOString().slice(0, 10) },
+    auditWarning: auditError ? "Invitation sent, but its audit entry could not be recorded." : undefined
   }, { status: 201 });
 }

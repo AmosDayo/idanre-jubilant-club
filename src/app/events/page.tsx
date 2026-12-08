@@ -11,7 +11,7 @@ export default async function EventsPage() {
   const supabase = await createClient();
   const [{ data: { user } }, { data: events, error: eventsError }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("events").select("id,title,description,event_date,venue").gte("event_date", new Date().toISOString()).order("event_date")
+    supabase.from("events").select("id,title,description,event_date,venue").is("cancelled_at", null).gte("event_date", new Date().toISOString()).order("event_date")
   ]);
   if (eventsError) {
     console.error("Unable to load club events.", eventsError);
@@ -19,6 +19,15 @@ export default async function EventsPage() {
   }
 
   let rsvps: Record<string, EventRsvp["response"]> = {};
+  let canRsvp = false;
+  if (user) {
+    const { data: profile, error } = await supabase.from("profiles").select("membership_status").eq("id", user.id).single();
+    if (error) {
+      console.error("Unable to verify event RSVP membership status.", error);
+      throw new Error("Unable to verify event RSVP access.");
+    }
+    canRsvp = profile.membership_status === "Active" || profile.membership_status === "Dues Paid";
+  }
   if (user && events?.length) {
     const { data, error } = await supabase.from("event_rsvps").select("event_id,response").eq("user_id", user.id).in("event_id", events.map((event) => event.id));
     if (error) {
@@ -35,7 +44,7 @@ export default async function EventsPage() {
       <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <h1 className="serif text-4xl text-[#102b3f] sm:text-5xl">Club events</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">See what’s coming up and let the club know whether you’ll be there.</p>
-        <section className="panel mt-8 p-5 sm:p-8"><EventRsvpList events={(events || []) as ClubEvent[]} responses={rsvps} signedIn={Boolean(user)}/></section>
+        <section className="panel mt-8 p-5 sm:p-8"><EventRsvpList events={(events || []) as ClubEvent[]} responses={rsvps} signedIn={Boolean(user)} canRsvp={canRsvp}/></section>
       </div>
     </main>
   </>;

@@ -38,7 +38,7 @@ where email = 'your-approved-admin-email@example.com';
 Only run that statement for an email you have verified and intend to authorize as a club administrator. Use MFA for administrator accounts and keep the Supabase service-role key out of browser code.
 
 ## Supabase Auth settings
-- Configure the Supabase Site URL and redirect URLs for local development and the production domain. Allow the exact callback URL `https://your-domain.example/auth/callback` (and `http://localhost:3000/auth/callback` for local development) under Supabase Auth → URL Configuration → Redirect URLs. Both self-signup confirmation and admin invitations redirect to this callback; confirmation links fail with “requested path is invalid” if the callback URL is not allowed.
+- Configure the Supabase Site URL and redirect URLs for local development and the production domain. Allow the exact callback URL `https://your-domain.example/auth/callback` (and `http://localhost:3000/auth/callback` for local development) under Supabase Auth → URL Configuration → Redirect URLs. Signup confirmation, password recovery, and admin invitations use this callback; email links fail with “requested path is invalid” if it is not allowed.
 - Decide whether email confirmation is required.
 - Set password and rate-limit policies appropriate to your membership.
 - Restrict public signups or add an invitation/approval process if the club requires approved membership only.

@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useEffect, useState } from "react";
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function ResetPasswordPage() {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [hasSession, setHasSession] = useState(false);
+  const [error, setError] = useState("");
+  const [updated, setUpdated] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) console.error("Unable to check the password reset session.", sessionError);
+      setHasSession(Boolean(data.session) && !sessionError);
+      setCheckingSession(false);
+    }).catch((failure) => {
+      if (!active) return;
+      console.error("Unable to check the password reset session.", failure);
+      setHasSession(false);
+      setCheckingSession(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (password !== confirmation) {
+      setError("The passwords don’t match. Check both fields and try again.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      setUpdated(true);
+    } catch (failure) {
+      console.error("Unable to update the member password.", failure);
+      setError("This reset link may have expired. Request a new one and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f2] px-5 py-12">
+    <section className="panel w-full max-w-md p-7 md:p-10">
+      <Link href="/login" className="mb-10 inline-flex items-center gap-2 text-sm text-slate-500"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
+      <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e5efe9] text-[#075e4b]"><ShieldCheck aria-hidden="true"/></div>
+      <div className="eyebrow">Account recovery</div>
+      <h1 className="serif mt-2 text-4xl text-[#102b3f]">Choose a new password</h1>
+      {checkingSession ? <p role="status" className="mt-4 text-sm text-slate-600">Verifying your reset link…</p>
+        : updated ? <div className="mt-5 space-y-5">
+          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">Your password has been updated.</p>
+          <Link href="/dashboard" className="btn btn-primary w-full">Continue to your dashboard</Link>
+        </div>
+        : !hasSession ? <div className="mt-5 space-y-5">
+          <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">This reset link is invalid or has expired. Request a new link to continue.</p>
+          <Link href="/forgot-password" className="btn btn-primary w-full">Request a new reset link</Link>
+        </div>
+        : <form onSubmit={submit} className="mt-6 space-y-5" aria-busy={saving}>
+          <p className="text-sm leading-6 text-slate-600">Choose a password with at least 8 characters.</p>
+          <div>
+            <label htmlFor="new-password" className="block text-sm font-medium">New password</label>
+            <div className="relative mt-2">
+              <input id="new-password" className="field pr-12" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)}/>
+              <button type="button" aria-label={showPassword ? "Hide passwords" : "Show passwords"} aria-pressed={showPassword} onClick={() => setShowPassword((shown) => !shown)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-[#075e4b] focus-visible:outline">
+                {showPassword ? <EyeOff size={18} aria-hidden="true"/> : <Eye size={18} aria-hidden="true"/>}
+              </button>
+            </div>
+          </div>
+          <label htmlFor="confirm-password" className="block text-sm font-medium">Confirm new password
+            <input id="confirm-password" className="field mt-2" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={confirmation} onChange={(event) => setConfirmation(event.target.value)}/>
+          </label>
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
+          <button disabled={saving} className="btn btn-primary w-full !py-3 disabled:opacity-60">{saving ? "Updating password…" : "Update password"}</button>
+        </form>}
+    </section>
+  </main>;
+}

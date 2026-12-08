@@ -119,7 +119,7 @@ export default function MobileNavigation({ links, userId, unreadCount, isAdmin =
               <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><UserRound size={18} aria-hidden="true"/>My profile</Link>
               <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><CircleDollarSign size={18} aria-hidden="true"/>Financial ledger</Link>
               <div className="my-2 border-t border-white/10"/>
-              <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">Account</p>
+              <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">My Account</p>
               <Link href="/dashboard/notifications" onClick={() => setOpen(false)} aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : undefined} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10">
                 <Bell size={18} aria-hidden="true"/>Notifications
                 {unreadCount > 0 && <span aria-hidden="true" className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950">{unreadCount > 99 ? "99+" : unreadCount}</span>}

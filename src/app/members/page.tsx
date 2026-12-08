@@ -64,7 +64,7 @@ export default async function MemberDirectoryPage({ searchParams }: { searchPara
         </div>
       </div>
     </header>
-    <MemberNavigation/>
+    <MemberNavigation userId={user.id}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
       <div className="mx-auto max-w-6xl px-5 py-8 sm:py-10">
         <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#102b3f] px-6 py-8 text-white shadow-xl sm:px-10 sm:py-11">

@@ -108,7 +108,7 @@ export default function HomeAccountMenu({ userId, unreadCount, isAdmin = false, 
           </Link>
         </div>
         <div className="my-1 border-t border-slate-100"/>
-        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Account</p>
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">My Account</p>
         <div>
           <Link href="/dashboard/notifications" onClick={() => setOpen(false)} aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : undefined} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
             <Bell size={17} aria-hidden="true" className="text-slate-500"/>Notifications

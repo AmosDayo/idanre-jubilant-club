@@ -39,7 +39,7 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-4"><span className="hidden max-w-52 truncate text-sm text-slate-600 sm:block">{profile.full_name || user.email}</span><SignOutButton/></div>
       </div>
     </header>
-    <MemberNavigation/>
+    <MemberNavigation userId={user.id}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
       <div className="mx-auto max-w-7xl px-5 py-9">
         <section id="member-overview" tabIndex={-1}>

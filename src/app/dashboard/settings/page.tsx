@@ -32,7 +32,7 @@ export default async function MemberSettingsPage() {
         <SignOutButton/>
       </div>
     </header>
-    <MemberNavigation/>
+    <MemberNavigation userId={user.id}/>
     <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
     <div className="mx-auto max-w-4xl px-5 py-9">
       <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>Back to dashboard</Link>

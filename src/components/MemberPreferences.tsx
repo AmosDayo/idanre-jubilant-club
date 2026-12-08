@@ -5,7 +5,6 @@ import { Save } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Preferences = {
-  directory_visible: boolean;
   share_avatar: boolean;
   share_bio: boolean;
   share_occupation: boolean;
@@ -15,7 +14,6 @@ type Preferences = {
 };
 
 const preferenceFields: Array<{ key: keyof Preferences; label: string; description: string }> = [
-  { key: "directory_visible", label: "Show my name in the member directory", description: "When off, only you and administrators can open your member profile." },
   { key: "share_avatar", label: "Show my profile photo", description: "Your name remains visible while your photo stays private." },
   { key: "share_bio", label: "Share my introduction", description: "Let other members read the short introduction on your profile." },
   { key: "share_occupation", label: "Share my occupation", description: "Show your occupation in the directory and member profile." },

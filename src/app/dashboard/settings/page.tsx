@@ -41,7 +41,6 @@ export default async function MemberSettingsPage() {
         <h2 className="serif text-2xl text-[#102b3f]">Privacy and notifications</h2>
         <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">Contact, emergency, demographic, and financial details are private to you and club administrators.</p>
         <MemberPreferences memberId={user.id} initial={{
-          directory_visible: profile.directory_visible ?? true,
           share_avatar: profile.share_avatar ?? true,
           share_bio: profile.share_bio ?? false,
           share_occupation: profile.share_occupation ?? false,

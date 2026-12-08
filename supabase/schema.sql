@@ -267,8 +267,7 @@ select
   case when p.share_join_date then p.join_date else null end as join_date,
   p.role
 from public.profiles p
-where p.directory_visible
-  and p.membership_status in ('Active','Dues Paid');
+where p.membership_status in ('Active','Dues Paid');
 
 create or replace view public.member_shared_progress with (security_invoker = false) as
 select
@@ -280,8 +279,7 @@ select
   progress.occurred_on
 from public.member_progress progress
 join public.profiles profile on profile.id = progress.member_id
-where profile.directory_visible
-  and profile.membership_status in ('Active','Dues Paid')
+where profile.membership_status in ('Active','Dues Paid')
   and profile.share_progress
   and progress.entry_type in ('attendance','meeting','project','community_service');
 

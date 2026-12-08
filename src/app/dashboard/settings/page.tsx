@@ -39,13 +39,14 @@ export default async function MemberSettingsPage() {
       <p className="mt-2 text-slate-500">Control what fellow members can see and how the club reaches you.</p>
       <section className="panel mt-6 p-6 sm:p-8">
         <h2 className="serif text-2xl text-[#102b3f]">Privacy and notifications</h2>
-        <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">Contact, emergency, demographic, and financial details are private to you and club administrators.</p>
+        <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">Contact, emergency, and demographic details stay private. You can separately choose whether other members see your contribution activity and amounts; receipt references always stay private.</p>
         <MemberPreferences memberId={user.id} initial={{
           share_avatar: profile.share_avatar ?? true,
           share_bio: profile.share_bio ?? false,
           share_occupation: profile.share_occupation ?? false,
           share_join_date: profile.share_join_date ?? false,
           share_progress: profile.share_progress ?? false,
+          share_financial_activity: profile.share_financial_activity ?? false,
           email_notifications_enabled: profile.email_notifications_enabled ?? true
         }}/>
       </section>

@@ -34,6 +34,7 @@ type Profile = {
 };
 type Contribution = { id: string; title: string; amount: number; status: string; date: string | null; receipt_ref: string | null };
 type SharedActivity = { id: string; entry_type: string; title: string; description: string | null; occurred_on: string };
+type SharedContribution = { id: string; title: string; amount: number; status: string; date: string | null };
 
 export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,6 +59,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   let member: Profile;
   let progress: ProgressEntry[] = [];
   let sharedActivity: SharedActivity[] = [];
+  let sharedContributions: SharedContribution[] = [];
   let contributions: Contribution[] = [];
 
   if (canViewPrivate) {
@@ -75,12 +77,17 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     progress = (progressData || []) as ProgressEntry[];
     contributions = (contributionsData || []) as Contribution[];
   } else {
-    const [{ data: memberData, error: memberError }, { data: activityData, error: activityError }] = await Promise.all([
+    const [
+      { data: memberData, error: memberError },
+      { data: activityData, error: activityError },
+      { data: contributionData, error: contributionError }
+    ] = await Promise.all([
       supabase.from("member_directory").select("id,full_name,avatar_url,bio,occupation,join_date,role").eq("id", id).maybeSingle(),
-      supabase.from("member_shared_progress").select("id,entry_type,title,description,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false })
+      supabase.from("member_shared_progress").select("id,entry_type,title,description,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false }),
+      supabase.from("member_shared_contributions").select("id,title,amount,status,date").eq("member_id", id).order("date", { ascending: false })
     ]);
-    if (memberError || activityError) {
-      console.error("Unable to load shared member details.", { memberError, activityError });
+    if (memberError || activityError || contributionError) {
+      console.error("Unable to load shared member details.", { memberError, activityError, contributionError });
       throw new Error("Unable to load this member profile.");
     }
     if (!memberData) notFound();
@@ -101,6 +108,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       emergency_contact_phone: null
     };
     sharedActivity = (activityData || []) as SharedActivity[];
+    sharedContributions = (contributionData || []) as SharedContribution[];
   }
 
   const paidTotal = progress.filter((entry) => entry.amount !== null && entry.status === "Paid").reduce((total, entry) => total + Number(entry.amount), 0);
@@ -131,7 +139,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           <div className="min-w-0 flex-1"><p className="text-sm font-medium text-[#e0c77f]">{member.role === "admin" ? "Club administrator" : "Club member"}</p><h1 className="serif mt-2 text-4xl sm:text-5xl">{member.full_name || "Club member"}</h1><p className="mt-2 text-white/85">{member.occupation || "Idanre Jubilant Club"}{member.join_date ? ` · Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}` : ""}</p></div>
         </div>
         {member.bio && <p className="relative mt-7 max-w-3xl leading-7 text-white/90">{member.bio}</p>}
-        {!canViewPrivate && <p className="relative mt-5 text-sm text-white/85">Only profile details and activities this member chose to share are shown here.</p>}
+        {!canViewPrivate && <p className="relative mt-5 text-sm text-white/85">Only profile details, club activities, and contribution information this member chose to share are shown here.</p>}
       </section>
 
       {canViewPrivate && <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -145,6 +153,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
         <a href="#member-overview" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Overview</a>
         {canViewPrivate && <><a href="#member-details" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Member details</a><a href="#financial-ledger" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Financial ledger</a></>}
         <a href="#member-progress" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">{canViewPrivate ? "Activity" : "Shared activity"}</a>
+        {!canViewPrivate && sharedContributions.length > 0 && <a href="#shared-contributions" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Contributions</a>}
       </nav>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[.7fr_1.3fr]">
@@ -161,7 +170,18 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
             ? <MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/>
             : <SharedActivityList entries={sharedActivity}/>}</div>
         </section>
-        {canViewPrivate && <section id="financial-ledger" tabIndex={-1} className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-600">Only you and club administrators can see these amounts and receipts.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-600">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-600">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-600">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>}
+        {!canViewPrivate && sharedContributions.length > 0 && <section id="shared-contributions" aria-labelledby="shared-contributions-title" className="panel scroll-mt-24 p-6 lg:col-span-2">
+          <div className="eyebrow">Shared financial activity</div>
+          <h2 id="shared-contributions-title" className="serif mt-2 text-2xl text-[#102b3f]">Contributions</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">This member chose to share contribution dates, statuses, and amounts. Receipt references are not shown.</p>
+          <ol aria-label="Shared contributions" className="mt-4 divide-y divide-slate-100">
+            {sharedContributions.map((entry) => <li key={entry.id} className="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
+              <span><span className="block font-semibold text-[#102b3f]">{entry.title}</span><span className="mt-1 block text-sm text-slate-600">{entry.date ? new Date(`${entry.date}T00:00:00`).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }) : "Date not recorded"} · {entry.status}</span></span>
+              <span className="font-semibold tabular-nums text-[#102b3f]">{currency.format(Number(entry.amount))}</span>
+            </li>)}
+          </ol>
+        </section>}
+        {canViewPrivate && <section id="financial-ledger" tabIndex={-1} className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-600">Receipt references are private. If you enable sharing, other members can see contribution titles, dates, statuses, and amounts.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-600">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-600">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-600">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>}
       </div>
     </div>
     </main>

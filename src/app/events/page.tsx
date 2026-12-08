@@ -39,7 +39,7 @@ export default async function EventsPage() {
 
   return <>
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>{user ? <SignOutButton/> : <Link href="/login" className="text-sm font-semibold text-[#075e4b]">Member sign in</Link>}</div></header>
-    {user && <MemberNavigation/>}
+    {user && <MemberNavigation userId={user.id}/>}
     <main className="min-h-screen bg-[#f7f7f2]">
       <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <h1 className="serif text-4xl text-[#102b3f] sm:text-5xl">Club events</h1>

@@ -121,7 +121,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   return <>
     <a className="skip-link" href="#member-overview">Skip to member overview</a>
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href={isAdmin ? "/admin" : "/members"} className="inline-flex items-center gap-2 text-sm text-[#075e4b]"><ArrowLeft size={16}/>{isAdmin ? "Back to administration" : "Back to member directory"}</Link><SignOutButton/></div></header>
-    {!isAdmin && <MemberNavigation/>}
+    {!isAdmin && <MemberNavigation userId={user.id}/>}
     <main id="main-content" tabIndex={-1} className="min-h-screen pb-16">
     <div className="mx-auto max-w-7xl px-5 py-8">
       <section id="member-overview" tabIndex={-1} className="relative scroll-mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b3f] via-[#124c46] to-[#075e4b] p-6 text-white shadow-xl sm:p-10">

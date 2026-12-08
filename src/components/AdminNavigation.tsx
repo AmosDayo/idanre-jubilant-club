@@ -9,7 +9,9 @@ const links = [
   { href: "/members", label: "Member directory" },
   { href: "/admin/content", label: "Website content" },
   { href: "/admin/media", label: "Media" },
-  { href: "/admin/events", label: "Events & announcements" },
+  { href: "/admin/events", label: "Events" },
+  { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/resources", label: "Resources" },
   { href: "/admin/settings", label: "Settings" }
 ];
 

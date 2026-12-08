@@ -26,7 +26,14 @@ alter table public.profiles
   add column if not exists state_of_origin text,
   add column if not exists local_government text,
   add column if not exists emergency_contact_name text,
-  add column if not exists emergency_contact_phone text;
+  add column if not exists emergency_contact_phone text,
+  add column if not exists directory_visible boolean not null default true,
+  add column if not exists share_avatar boolean not null default true,
+  add column if not exists share_bio boolean not null default false,
+  add column if not exists share_occupation boolean not null default false,
+  add column if not exists share_join_date boolean not null default false,
+  add column if not exists share_progress boolean not null default false,
+  add column if not exists email_notifications_enabled boolean not null default true;
 
 alter table public.profiles drop constraint if exists profiles_membership_status_check;
 alter table public.profiles add constraint profiles_membership_status_check
@@ -145,6 +152,9 @@ create table if not exists public.events (
   created_at timestamptz not null default now()
 );
 
+alter table public.events
+  add column if not exists reminder_sent_at timestamptz;
+
 -- Optional event registration table so RSVP is persisted, not just displayed.
 create table if not exists public.event_rsvps (
   id uuid primary key default gen_random_uuid(),
@@ -155,6 +165,59 @@ create table if not exists public.event_rsvps (
   unique(event_id,user_id)
 );
 
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  published_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.club_resources (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text not null default '',
+  category text not null default 'General',
+  url text not null,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  type text not null check (type in ('event','event_reminder','announcement')),
+  related_id uuid not null,
+  title text not null,
+  body text not null,
+  href text not null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  email_sent_at timestamptz,
+  unique(user_id,type,related_id)
+);
+
+create or replace function public.delete_club_content_notifications()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_table_name = 'events' then
+    delete from public.notifications where related_id = old.id and type in ('event','event_reminder');
+  else
+    delete from public.notifications where related_id = old.id and type = 'announcement';
+  end if;
+  return old;
+end;
+$$;
+
+drop trigger if exists delete_event_notifications on public.events;
+create trigger delete_event_notifications after delete on public.events
+for each row execute procedure public.delete_club_content_notifications();
+drop trigger if exists delete_announcement_notifications on public.announcements;
+create trigger delete_announcement_notifications after delete on public.announcements
+for each row execute procedure public.delete_club_content_notifications();
+
 create index if not exists profiles_full_name_idx on public.profiles(full_name);
 create index if not exists contributions_user_date_idx on public.contributions(user_id, date desc);
 create index if not exists pending_actions_user_due_date_idx on public.pending_actions(user_id, due_date);
@@ -163,6 +226,37 @@ create index if not exists event_rsvps_user_id_idx on public.event_rsvps(user_id
 create index if not exists member_progress_member_date_idx on public.member_progress(member_id, occurred_on desc);
 create index if not exists gallery_media_published_date_idx on public.gallery_media(is_published, created_at desc);
 create index if not exists events_event_date_idx on public.events(event_date);
+create index if not exists announcements_published_at_idx on public.announcements(published_at desc);
+create index if not exists club_resources_category_idx on public.club_resources(category, title);
+create index if not exists notifications_user_created_idx on public.notifications(user_id, created_at desc);
+
+create or replace view public.member_directory with (security_invoker = false) as
+select
+  p.id,
+  p.full_name,
+  case when p.share_avatar then p.avatar_url else null end as avatar_url,
+  case when p.share_bio then p.bio else null end as bio,
+  case when p.share_occupation then p.occupation else null end as occupation,
+  case when p.share_join_date then p.join_date else null end as join_date,
+  p.role
+from public.profiles p
+where p.directory_visible
+  and p.membership_status in ('Active','Dues Paid');
+
+create or replace view public.member_shared_progress with (security_invoker = false) as
+select
+  progress.id,
+  progress.member_id,
+  progress.entry_type,
+  progress.title,
+  progress.description,
+  progress.occurred_on
+from public.member_progress progress
+join public.profiles profile on profile.id = progress.member_id
+where profile.directory_visible
+  and profile.membership_status in ('Active','Dues Paid')
+  and profile.share_progress
+  and progress.entry_type in ('attendance','meeting','project','community_service');
 
 -- Create profile row on Auth signup. Role is deliberately fixed to member here.
 create or replace function public.handle_new_user()
@@ -218,6 +312,44 @@ as $$
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'admin'
   );
+$$;
+
+create or replace function public.mark_notifications_emailed(p_notification_ids uuid[])
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  updated_count integer;
+begin
+  if auth.role() <> 'service_role' and not public.is_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  update public.notifications
+  set email_sent_at = now()
+  where id = any(coalesce(p_notification_ids, array[]::uuid[]));
+
+  get diagnostics updated_count = row_count;
+  return updated_count;
+end;
+$$;
+
+create or replace function public.reset_club_notification(p_type text, p_related_id uuid, p_title text, p_body text, p_href text)
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  updated_count integer;
+begin
+  if auth.role() <> 'service_role' and not public.is_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  update public.notifications
+  set title = p_title, body = p_body, href = p_href, read_at = null, email_sent_at = null, created_at = now()
+  where type = p_type and related_id = p_related_id;
+
+  get diagnostics updated_count = row_count;
+  return updated_count;
+end;
 $$;
 
 create or replace function public.record_member_progress(
@@ -339,6 +471,11 @@ for each row execute procedure public.protect_action_fields();
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
 revoke all on function public.protect_action_fields() from public;
+revoke all on function public.mark_notifications_emailed(uuid[]) from public;
+grant execute on function public.mark_notifications_emailed(uuid[]) to authenticated, service_role;
+revoke all on function public.reset_club_notification(text, uuid, text, text, text) from public;
+grant execute on function public.reset_club_notification(text, uuid, text, text, text) to authenticated, service_role;
+revoke all on function public.delete_club_content_notifications() from public;
 
 alter table public.profiles enable row level security;
 alter table public.contributions enable row level security;
@@ -348,12 +485,15 @@ alter table public.event_rsvps enable row level security;
 alter table public.member_progress enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.gallery_media enable row level security;
+alter table public.announcements enable row level security;
+alter table public.club_resources enable row level security;
+alter table public.notifications enable row level security;
 
--- Signed-in club members can view each other's full member portals.
+-- Private profile columns are available only to the member and club administrators.
 drop policy if exists "profiles_select_own_or_admin" on public.profiles;
 drop policy if exists "profiles_select_members" on public.profiles;
-create policy "profiles_select_members" on public.profiles
-for select to authenticated using (true);
+create policy "profiles_select_own_or_admin" on public.profiles
+for select to authenticated using (id = (select auth.uid()) or (select public.is_admin()));
 drop policy if exists "profiles_update_own_or_admin" on public.profiles;
 create policy "profiles_update_own_or_admin" on public.profiles
 for update to authenticated using (id = (select auth.uid()) or (select public.is_admin()))
@@ -366,11 +506,11 @@ create policy "profiles_insert_admin_only" on public.profiles
 for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "profiles_delete_admin_only" on public.profiles;
 
--- Signed-in club members can view each other's contribution history.
+-- Contribution amounts and receipts are private to the member and club administrators.
 drop policy if exists "contributions_select_own_or_admin" on public.contributions;
 drop policy if exists "contributions_select_members" on public.contributions;
-create policy "contributions_select_members" on public.contributions for select to authenticated
-using (true);
+create policy "contributions_select_own_or_admin" on public.contributions for select to authenticated
+using (user_id = (select auth.uid()) or (select public.is_admin()));
 drop policy if exists "contributions_insert_admin_only" on public.contributions;
 create policy "contributions_insert_admin_only" on public.contributions for insert to authenticated
 with check ((select public.is_admin()));
@@ -427,8 +567,9 @@ using (user_id = (select auth.uid()) or (select public.is_admin()));
 
 drop policy if exists "member_progress_select_own_or_admin" on public.member_progress;
 drop policy if exists "member_progress_select_members" on public.member_progress;
-create policy "member_progress_select_members" on public.member_progress
-for select to authenticated using (true);
+create policy "member_progress_select_own_or_admin" on public.member_progress
+for select to authenticated
+using (member_id = (select auth.uid()) or (select public.is_admin()));
 drop policy if exists "member_progress_admin_insert" on public.member_progress;
 create policy "member_progress_admin_insert" on public.member_progress
 for insert to authenticated with check ((select public.is_admin()));
@@ -461,6 +602,43 @@ using ((select public.is_admin())) with check ((select public.is_admin()));
 drop policy if exists "gallery_admin_delete" on public.gallery_media;
 create policy "gallery_admin_delete" on public.gallery_media for delete to authenticated using ((select public.is_admin()));
 
+drop policy if exists "announcements_select_published" on public.announcements;
+create policy "announcements_select_published" on public.announcements for select to authenticated
+using (published_at <= now());
+drop policy if exists "announcements_admin_insert" on public.announcements;
+create policy "announcements_admin_insert" on public.announcements for insert to authenticated
+with check ((select public.is_admin()));
+drop policy if exists "announcements_admin_update" on public.announcements;
+create policy "announcements_admin_update" on public.announcements for update to authenticated
+using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "announcements_admin_delete" on public.announcements;
+create policy "announcements_admin_delete" on public.announcements for delete to authenticated
+using ((select public.is_admin()));
+
+drop policy if exists "club_resources_select_authenticated" on public.club_resources;
+create policy "club_resources_select_authenticated" on public.club_resources for select to authenticated
+using (true);
+drop policy if exists "club_resources_admin_insert" on public.club_resources;
+create policy "club_resources_admin_insert" on public.club_resources for insert to authenticated
+with check ((select public.is_admin()));
+drop policy if exists "club_resources_admin_update" on public.club_resources;
+create policy "club_resources_admin_update" on public.club_resources for update to authenticated
+using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "club_resources_admin_delete" on public.club_resources;
+create policy "club_resources_admin_delete" on public.club_resources for delete to authenticated
+using ((select public.is_admin()));
+
+drop policy if exists "notifications_select_own_or_admin" on public.notifications;
+create policy "notifications_select_own_or_admin" on public.notifications for select to authenticated
+using (user_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "notifications_insert_admin" on public.notifications;
+create policy "notifications_insert_admin" on public.notifications for insert to authenticated
+with check ((select public.is_admin()));
+drop policy if exists "notifications_update_own_read_at" on public.notifications;
+create policy "notifications_update_own_read_at" on public.notifications for update to authenticated
+using (user_id = (select auth.uid()) or (select public.is_admin()))
+with check (user_id = (select auth.uid()) or (select public.is_admin()));
+
 -- Public media is viewable without a session; only club admins may write to the bucket.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -473,7 +651,7 @@ on conflict (id) do update set
   allowed_mime_types = excluded.allowed_mime_types;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('member-avatars', 'member-avatars', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif'])
+values ('member-avatars', 'member-avatars', false, 5242880, array['image/jpeg','image/png','image/webp','image/avif'])
 on conflict (id) do update set
   public = excluded.public,
   file_size_limit = excluded.file_size_limit,
@@ -502,6 +680,20 @@ with check (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (se
 drop policy if exists "member_avatar_owner_delete" on storage.objects;
 create policy "member_avatar_owner_delete" on storage.objects for delete to authenticated
 using (bucket_id = 'member-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "member_avatar_select_owner_admin_or_shared" on storage.objects;
+create policy "member_avatar_select_owner_admin_or_shared" on storage.objects for select to authenticated
+using (
+  bucket_id = 'member-avatars'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or (select public.is_admin())
+    or exists (
+      select 1 from public.member_directory directory
+      where directory.id::text = (storage.foldername(name))[1]
+        and directory.avatar_url is not null
+    )
+  )
+);
 
 grant usage on schema public to anon, authenticated;
 grant select on public.site_settings, public.gallery_media to anon;
@@ -513,5 +705,23 @@ grant select, update, insert, delete on public.event_rsvps to authenticated;
 grant select, insert, update, delete on public.member_progress to authenticated;
 grant select, insert, update on public.site_settings to authenticated;
 grant select, insert, update, delete on public.gallery_media to authenticated;
+grant select, insert, update, delete on public.announcements to authenticated;
+grant select, insert, update, delete on public.club_resources to authenticated;
+grant select, insert on public.notifications to authenticated;
+grant update (read_at) on public.notifications to authenticated;
+grant select on public.member_directory, public.member_shared_progress to authenticated;
 revoke delete on public.profiles from authenticated;
 grant select on public.events to anon;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'notifications'
+  ) then
+    alter publication supabase_realtime add table public.notifications;
+  end if;
+end;
+$$;

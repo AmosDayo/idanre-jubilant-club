@@ -8,6 +8,7 @@ import MemberProgressManager, { type ProgressEntry } from "@/components/MemberPr
 import SignOutButton from "@/components/SignOutButton";
 import ProfileEditor from "@/components/ProfileEditor";
 import MemberNavigation from "@/components/MemberNavigation";
+import { signedAvatarUrl } from "@/lib/supabase/avatars";
 
 type Profile = {
   id: string;
@@ -17,7 +18,7 @@ type Profile = {
   role: string;
   membership_status: string;
   membership_number: string | null;
-  join_date: string;
+  join_date: string | null;
   avatar_url: string | null;
   bio: string | null;
   occupation: string | null;
@@ -32,6 +33,7 @@ type Profile = {
   emergency_contact_phone: string | null;
 };
 type Contribution = { id: string; title: string; amount: number; status: string; date: string | null; receipt_ref: string | null };
+type SharedActivity = { id: string; entry_type: string; title: string; description: string | null; occurred_on: string };
 
 export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -45,25 +47,61 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     throw new Error("Unable to verify member access.");
   }
   const isAdmin = viewer.role === "admin";
+  const canViewPrivate = isAdmin || id === user.id;
 
-  const [{ data: memberData, error: memberError }, { data: progressData, error: progressError }, { data: contributionsData, error: contributionsError }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
-    supabase.from("member_progress").select("id,entry_type,title,description,amount,status,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false }),
-    supabase.from("contributions").select("id,title,amount,status,date,receipt_ref").eq("user_id", id).order("date", { ascending: false })
-  ]);
-  if (memberError || progressError || contributionsError) {
-    console.error("Unable to load member detail.", { memberError, progressError, contributionsError });
-    throw new Error("Unable to load this member profile.");
+  let member: Profile;
+  let progress: ProgressEntry[] = [];
+  let sharedActivity: SharedActivity[] = [];
+  let contributions: Contribution[] = [];
+
+  if (canViewPrivate) {
+    const [{ data: memberData, error: memberError }, { data: progressData, error: progressError }, { data: contributionsData, error: contributionsError }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+      supabase.from("member_progress").select("id,entry_type,title,description,amount,status,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false }),
+      supabase.from("contributions").select("id,title,amount,status,date,receipt_ref").eq("user_id", id).order("date", { ascending: false })
+    ]);
+    if (memberError || progressError || contributionsError) {
+      console.error("Unable to load private member records.", { memberError, progressError, contributionsError });
+      throw new Error("Unable to load this member profile.");
+    }
+    if (!memberData) notFound();
+    member = memberData as Profile;
+    progress = (progressData || []) as ProgressEntry[];
+    contributions = (contributionsData || []) as Contribution[];
+  } else {
+    const [{ data: memberData, error: memberError }, { data: activityData, error: activityError }] = await Promise.all([
+      supabase.from("member_directory").select("id,full_name,avatar_url,bio,occupation,join_date,role").eq("id", id).maybeSingle(),
+      supabase.from("member_shared_progress").select("id,entry_type,title,description,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false })
+    ]);
+    if (memberError || activityError) {
+      console.error("Unable to load shared member details.", { memberError, activityError });
+      throw new Error("Unable to load this member profile.");
+    }
+    if (!memberData) notFound();
+    member = {
+      ...(memberData as Omit<Profile, "email" | "phone" | "membership_status" | "membership_number" | "home_address" | "date_of_birth" | "gender" | "marital_status" | "nationality" | "state_of_origin" | "local_government" | "emergency_contact_name" | "emergency_contact_phone">),
+      email: "",
+      phone: null,
+      membership_status: "",
+      membership_number: null,
+      home_address: null,
+      date_of_birth: null,
+      gender: null,
+      marital_status: null,
+      nationality: null,
+      state_of_origin: null,
+      local_government: null,
+      emergency_contact_name: null,
+      emergency_contact_phone: null
+    };
+    sharedActivity = (activityData || []) as SharedActivity[];
   }
-  if (!memberData) notFound();
 
-  const member = memberData as Profile;
-  const progress = (progressData || []) as ProgressEntry[];
-  const contributions = (contributionsData || []) as Contribution[];
   const paidTotal = progress.filter((entry) => entry.amount !== null && entry.status === "Paid").reduce((total, entry) => total + Number(entry.amount), 0);
   const attendance = progress.filter((entry) => ["attendance", "meeting", "community_service"].includes(entry.entry_type)).length;
   const completed = progress.filter((entry) => ["Paid", "Completed", "Recorded"].includes(entry.status)).length;
   const progressScore = progress.length ? Math.min(100, Math.round(completed / progress.length * 100)) : 0;
+  const avatarPreviewUrl = await signedAvatarUrl(supabase, member.avatar_url);
   const currency = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
   const memberDetails: Array<[string, string | null]> = [
     ["Email", member.email], ["Phone", member.phone], ["Date of birth", member.date_of_birth],
@@ -83,43 +121,57 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       <section id="member-overview" tabIndex={-1} className="relative scroll-mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b3f] via-[#124c46] to-[#075e4b] p-6 text-white shadow-xl sm:p-10">
         <div className="absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10"/>
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#d8bd76] bg-white/10 text-3xl text-[#e4cf98]">{member.avatar_url ? <Image src={member.avatar_url} alt={`${member.full_name}'s profile`} fill sizes="96px" className="object-cover"/> : member.full_name.slice(0, 1).toUpperCase()}</div>
-          <div className="min-w-0 flex-1"><div className="eyebrow !text-[#e0c77f]">{member.role === "admin" ? "Club administrator" : "Member profile"}</div><h1 className="serif mt-2 text-4xl sm:text-5xl">{member.full_name || "Club member"}</h1><p className="mt-2 text-white/65">{member.occupation || "Idanre Jubilant Club"} · Member since {member.join_date}</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white/10 px-3 py-1.5 text-xs">ID {member.membership_number || "Not assigned"}</span><span className="rounded-full bg-[#d8bd76]/20 px-3 py-1.5 text-xs text-[#f2dfaa]">{member.membership_status}</span></div></div>
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#d8bd76] bg-white/10 text-3xl text-[#e4cf98]">{avatarPreviewUrl ? <Image src={avatarPreviewUrl} alt={`${member.full_name}'s profile`} fill sizes="96px" className="object-cover"/> : member.full_name.slice(0, 1).toUpperCase()}</div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium text-[#e0c77f]">{member.role === "admin" ? "Club administrator" : "Club member"}</p><h1 className="serif mt-2 text-4xl sm:text-5xl">{member.full_name || "Club member"}</h1><p className="mt-2 text-white/85">{member.occupation || "Idanre Jubilant Club"}{member.join_date ? ` · Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}` : ""}</p></div>
         </div>
-        {member.bio && <p className="relative mt-7 max-w-3xl leading-7 text-white/75">{member.bio}</p>}
-        {!isAdmin && <p className="relative mt-5 text-xs text-white/70">Visible to signed-in members of Idanre Jubilant Club.</p>}
+        {member.bio && <p className="relative mt-7 max-w-3xl leading-7 text-white/90">{member.bio}</p>}
+        {!canViewPrivate && <p className="relative mt-5 text-sm text-white/85">Only profile details and activities this member chose to share are shown here.</p>}
       </section>
 
-      <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {canViewPrivate && <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Summary icon={<ShieldCheck/>} label="Membership standing" value={member.membership_status}/>
         <Summary icon={<Wallet/>} label="Recorded payments" value={currency.format(paidTotal)}/>
         <Summary icon={<Handshake/>} label="Club participation" value={`${attendance} activities`}/>
         <Summary icon={<CalendarDays/>} label="Years in the club" value={String(Math.max(1, new Date().getFullYear() - new Date(`${member.join_date}T00:00:00`).getFullYear() + 1))}/>
-      </section>
+      </section>}
 
-      <nav aria-label="Member profile sections" className="sticky top-0 z-20 mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
-        {[["#member-overview", "Overview"], ["#member-details", "Member details"], ["#member-progress", "Activity"], ["#financial-ledger", "Financial ledger"]].map(([href, label]) => <a key={href} href={href} className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-900 hover:text-white">{label}</a>)}
+      <nav aria-label="Member profile sections" className="sticky top-0 z-20 mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+        <a href="#member-overview" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Overview</a>
+        {canViewPrivate && <><a href="#member-details" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Member details</a><a href="#financial-ledger" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Financial ledger</a></>}
+        <a href="#member-progress" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">{canViewPrivate ? "Activity" : "Shared activity"}</a>
       </nav>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[.7fr_1.3fr]">
-        <section id="member-details" tabIndex={-1} className="panel scroll-mt-24 p-6">
+        {canViewPrivate && <section id="member-details" tabIndex={-1} className="panel scroll-mt-24 p-6">
           <div className="eyebrow">Your journey</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Engagement milestones</h2>
           <div className="mt-6 flex items-center justify-between text-sm"><span>Progress recorded</span><span className="font-semibold text-[#075e4b]">{progressScore}%</span></div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#075e4b] to-[#c6a45b] transition-all" style={{ width: `${progressScore}%` }}/></div>
-          <p className="mt-3 text-xs leading-5 text-slate-500">Based on recorded dues, events, meetings and community activities.</p>
-          {user.id === member.id && isAdmin && <div id="profile-settings" className="scroll-mt-6 border-t border-slate-100 pt-5"><div className="eyebrow">Account settings</div><h3 className="serif mt-1 text-xl text-[#102b3f]">Update your profile</h3><div className="mt-3"><ProfileEditor memberId={member.id} initial={{ full_name: member.full_name, phone: member.phone, bio: member.bio, occupation: member.occupation, home_address: member.home_address, avatar_url: member.avatar_url, date_of_birth: member.date_of_birth, gender: member.gender, marital_status: member.marital_status, nationality: member.nationality, state_of_origin: member.state_of_origin, local_government: member.local_government, emergency_contact_name: member.emergency_contact_name, emergency_contact_phone: member.emergency_contact_phone }}/></div></div>}
-          <div className="mt-7 border-t border-slate-100 pt-5"><h3 className="text-sm font-semibold text-[#102b3f]">Member information</h3><dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">{memberDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-slate-400">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not provided"}</dd></div>)}</dl></div>
+          <p className="mt-3 text-xs leading-5 text-slate-600">Based on your recorded dues, events, meetings and community activities.</p>
+          {user.id === member.id && isAdmin && <div id="profile-settings" className="scroll-mt-6 border-t border-slate-100 pt-5"><div className="eyebrow">Account settings</div><h3 className="serif mt-1 text-xl text-[#102b3f]">Update your profile</h3><div className="mt-3"><ProfileEditor memberId={member.id} initialAvatarPreviewUrl={avatarPreviewUrl} initial={{ full_name: member.full_name, phone: member.phone, bio: member.bio, occupation: member.occupation, home_address: member.home_address, avatar_url: member.avatar_url, date_of_birth: member.date_of_birth, gender: member.gender, marital_status: member.marital_status, nationality: member.nationality, state_of_origin: member.state_of_origin, local_government: member.local_government, emergency_contact_name: member.emergency_contact_name, emergency_contact_phone: member.emergency_contact_phone }}/></div></div>}
+          <div className="mt-7 border-t border-slate-100 pt-5"><h3 className="text-sm font-semibold text-[#102b3f]">Private member information</h3><dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">{memberDetails.map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-words font-medium text-slate-900">{value || "Not provided"}</dd></div>)}</dl></div>
+        </section>}
+        <section id="member-progress" tabIndex={-1} className={`panel scroll-mt-6 p-6 ${canViewPrivate ? "" : "lg:col-span-2"}`}><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow">{canViewPrivate ? "Member activity" : "Shared member activity"}</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">{canViewPrivate ? "Dues, attendance & milestones" : "Club milestones"}</h2></div>{isAdmin && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Administrator view</span>}</div>
+          <div className="mt-5">{canViewPrivate
+            ? <MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/>
+            : <SharedActivityList entries={sharedActivity}/>}</div>
         </section>
-        <section id="member-progress" tabIndex={-1} className="panel scroll-mt-6 p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="eyebrow">Member activity</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Dues, attendance & milestones</h2></div>{isAdmin && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Administrator view</span>}</div>
-          <div className="mt-5"><MemberProgressManager memberId={member.id} initialEntries={progress} readOnly={!isAdmin}/></div>
-        </section>
-        <section id="financial-ledger" tabIndex={-1} className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-500">Recorded contributions for this membership account.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-500">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-500">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>
+        {canViewPrivate && <section id="financial-ledger" tabIndex={-1} className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"><div className="eyebrow">Financial history</div><h2 className="serif mt-2 text-2xl text-[#102b3f]">Contribution ledger</h2><p className="mt-1 text-sm text-slate-600">Only you and club administrators can see these amounts and receipts.</p><div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-4 py-3">Contribution</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Receipt</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{contributions.map((entry) => <tr key={entry.id} className="border-t border-slate-100"><td className="px-4 py-3 font-medium">{entry.title}</td><td className="px-4 py-3 text-slate-600">{entry.date || "—"}</td><td className="px-4 py-3 text-slate-600">{entry.receipt_ref || "—"}</td><td className="px-4 py-3">{currency.format(Number(entry.amount))}</td><td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span></td></tr>)}{contributions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-600">No contribution payments have been recorded.</td></tr>}</tbody></table></div></section>}
       </div>
     </div>
     </main>
   </>;
 }
 
+function SharedActivityList({ entries }: { entries: SharedActivity[] }) {
+  return <ol aria-label="Shared member activity" className="space-y-3">
+    {entries.map((entry) => <li key={entry.id} className="flex flex-col gap-2 border-b border-slate-100 py-4 last:border-0 sm:flex-row sm:items-start sm:justify-between">
+      <div><h3 className="font-semibold text-[#102b3f]">{entry.title}</h3><p className="mt-1 text-sm capitalize text-slate-600">{entry.entry_type.replaceAll("_", " ")}{entry.description ? ` · ${entry.description}` : ""}</p></div>
+      <time dateTime={entry.occurred_on} className="shrink-0 text-sm text-slate-600">{new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" })}</time>
+    </li>)}
+    {entries.length === 0 && <li className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">This member has not shared any activity milestones.</li>}
+  </ol>;
+}
+
 function Summary({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>{label}</span><span className="text-[#075e4b]">{icon}</span></div><div className="serif mt-4 text-2xl text-[#102b3f]">{value}</div></div>;
+  return <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-600"><span>{label}</span><span className="text-[#075e4b]">{icon}</span></div><div className="serif mt-4 text-2xl text-[#102b3f]">{value}</div></div>;
 }

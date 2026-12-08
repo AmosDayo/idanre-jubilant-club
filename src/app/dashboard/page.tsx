@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
 import MemberNavigation from "@/components/MemberNavigation";
 import MemberProgressManager, { type ProgressEntry } from "@/components/MemberProgressManager";
+import { signedAvatarUrl } from "@/lib/supabase/avatars";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -25,6 +26,7 @@ export default async function DashboardPage() {
     throw new Error("Unable to load the member dashboard.");
   }
   if (profile.role === "admin") redirect("/admin");
+  const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
 
   const progress = (recentProgress || []) as ProgressEntry[];
   const profileComplete = Boolean(profile.full_name && profile.phone && profile.home_address && profile.occupation);
@@ -56,7 +58,7 @@ export default async function DashboardPage() {
 
         <section aria-labelledby="profile-card-title" className="panel mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
           <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl font-semibold text-[#075e4b]">
-            {profile.avatar_url ? <Image src={profile.avatar_url} alt="" fill sizes="80px" className="object-cover"/> : (profile.full_name || "M").slice(0, 1).toUpperCase()}
+            {avatarPreviewUrl ? <Image src={avatarPreviewUrl} alt="" fill sizes="80px" className="object-cover"/> : (profile.full_name || "M").slice(0, 1).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="eyebrow">Personal membership profile</div>
@@ -82,7 +84,7 @@ export default async function DashboardPage() {
           </section>
 
           <section aria-labelledby="upcoming-events-title" className="panel min-w-0 p-5 md:p-7">
-            <div className="flex items-end justify-between gap-3"><div><div className="eyebrow">Stay connected</div><h2 id="upcoming-events-title" className="serif mt-2 text-2xl text-[#102b3f]">Upcoming events</h2></div><Link href="/#events" className="text-sm font-semibold text-[#075e4b] hover:underline">All events</Link></div>
+            <div className="flex items-end justify-between gap-3"><div><div className="eyebrow">Stay connected</div><h2 id="upcoming-events-title" className="serif mt-2 text-2xl text-[#102b3f]">Upcoming events</h2></div><Link href="/events" className="text-sm font-semibold text-[#075e4b] hover:underline">All events</Link></div>
             <div className="mt-4 space-y-3">{(events || []).map((event) => <article key={event.id} className="flex min-w-0 gap-4 rounded-xl bg-slate-50 p-4">
               <div className="w-14 shrink-0 rounded-lg bg-white p-2 text-center"><div className="text-xs uppercase text-[#075e4b]">{new Date(event.event_date).toLocaleString("en", { month: "short" })}</div><div className="serif text-2xl">{new Date(event.event_date).getDate()}</div></div>
               <div className="min-w-0"><h3 className="font-semibold text-[#102b3f]">{event.title}</h3><p className="mt-1 break-words text-sm text-slate-600">{event.venue || "Venue to be confirmed"}</p><time dateTime={event.event_date} className="mt-1 block text-xs text-slate-600">{new Date(event.event_date).toLocaleString("en", { hour: "numeric", minute: "2-digit" })}</time></div>

@@ -22,7 +22,7 @@ type MemberProfile = {
   emergency_contact_phone: string | null;
 };
 
-type Props = { memberId: string; initial: MemberProfile };
+type Props = { memberId: string; initial: MemberProfile; initialAvatarPreviewUrl?: string | null };
 
 const emptyProfile: MemberProfile = {
   full_name: "",
@@ -41,9 +41,10 @@ const emptyProfile: MemberProfile = {
   emergency_contact_phone: null
 };
 
-export default function ProfileEditor({ memberId, initial }: Props) {
+export default function ProfileEditor({ memberId, initial, initialAvatarPreviewUrl = null }: Props) {
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<MemberProfile>({ ...emptyProfile, ...initial });
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(initialAvatarPreviewUrl);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -137,8 +138,10 @@ export default function ProfileEditor({ memberId, initial }: Props) {
     try {
       const { error: uploadError } = await supabase.storage.from("member-avatars").upload(path, file, { upsert: true, contentType: file.type });
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from("member-avatars").getPublicUrl(path);
-      update("avatar_url", `${data.publicUrl}?v=${Date.now()}`);
+      const { data, error: signedUrlError } = await supabase.storage.from("member-avatars").createSignedUrl(path, 60 * 60);
+      if (signedUrlError) throw signedUrlError;
+      update("avatar_url", path);
+      setAvatarPreviewUrl(data.signedUrl);
     } catch (failure) {
       console.error("Unable to upload member avatar.", failure);
       setError("The profile photo could not be uploaded.");
@@ -155,7 +158,7 @@ export default function ProfileEditor({ memberId, initial }: Props) {
     {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102b3f]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
       <form ref={dialogRef} onKeyDown={handleDialogKeyDown} onSubmit={save} className="max-h-[92vh] w-full max-w-3xl space-y-6 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-start justify-between gap-4"><div><div className="eyebrow">Your membership</div><h2 id="profile-editor-title" className="serif mt-2 text-3xl text-[#102b3f]">Personal profile details</h2><p className="mt-2 text-sm text-slate-500">Your contact and emergency details are visible only to you and club administrators.</p></div>        <button type="button" onClick={closeEditor} aria-label="Close profile editor" className="rounded-xl p-2 hover:bg-slate-100"><X size={20}/></button></div>
-        <div className="flex items-center gap-4"><div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl text-[#075e4b]">{profile.avatar_url ? <Image src={profile.avatar_url} alt="Your profile photo" fill sizes="80px" className="object-cover"/> : "IJ"}</div><label className="btn btn-outline cursor-pointer"><Camera size={16}/>Change photo<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label></div>
+        <div className="flex items-center gap-4"><div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl text-[#075e4b]">{avatarPreviewUrl ? <Image src={avatarPreviewUrl} alt="Your profile photo" fill sizes="80px" className="object-cover"/> : "IJ"}</div><label className="btn btn-outline cursor-pointer"><Camera size={16}/>Change photo<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label></div>
         <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Personal information</legend><div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={profile.full_name} onChange={(event) => update("full_name", event.target.value)}/></label>
           <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" required maxLength={40} value={profile.phone || ""} onChange={(event) => update("phone", event.target.value)}/></label>

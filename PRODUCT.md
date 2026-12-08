@@ -12,7 +12,7 @@ Idanre Jubilant Club members use the portal to manage their membership and view 
 
 ## Product Purpose
 
-The portal is the club's digital home for membership records, club activity, events, and community updates. Members can track their own membership and, after signing in, view the full member portals and progress of other club members.
+The portal is the club's digital home for membership records, club activity, events, and community updates. Members can manage their own membership, RSVP to events, follow club updates, and choose which non-sensitive profile details and activity milestones to share with fellow members.
 
 ## Operating Context
 
@@ -20,7 +20,9 @@ Members sign in to view their dashboard, maintain their profile, review their fi
 
 ## Capabilities and Constraints
 
-- The member directory and member portals require authentication; member records are not public to anonymous visitors.
-- The confirmed member-sharing experience exposes each member's full portal to other signed-in members, including profile details, emergency contacts, activity records, and contribution history.
+- The member directory, updates, resources, notifications, and member portals require authentication; private member records are not public to anonymous visitors.
+- Member-to-member profiles are opt-in and limited to name, selected profile fields, and non-financial activity milestones. Contact, emergency, demographic, and financial details are private to the member and administrators.
+- Club events may be publicly listed; only signed-in members can RSVP. Announcements and resources are member-only.
+- In-app notifications are available to active members. Email delivery and scheduled reminders require server-side Resend and Vercel Cron configuration.
 - Database row-level security must enforce the same access boundary as the application routes.
 - Only administrators manage membership roles and statuses or create and update club progress records.

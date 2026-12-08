@@ -106,7 +106,7 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
         <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
           <CircleDollarSign size={17} aria-hidden="true" className="text-slate-500"/>Financial Ledger
         </Link>
-        <Link href={isAdmin ? `/members/${userId}#profile-settings` : "/dashboard/settings"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+        <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
           <Settings size={17} aria-hidden="true" className="text-slate-500"/>Settings
         </Link>
       </nav>

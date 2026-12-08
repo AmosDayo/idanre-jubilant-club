@@ -6,6 +6,21 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
+function getMemberReturnPath(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next) return "/dashboard";
+
+  const destination = new URL(next, window.location.origin);
+  const allowedRoots = ["/dashboard", "/members", "/resources", "/updates"];
+  const isAllowed = allowedRoots.some((root) =>
+    destination.pathname === root || destination.pathname.startsWith(`${root}/`)
+  );
+
+  return destination.origin === window.location.origin && isAllowed
+    ? `${destination.pathname}${destination.search}${destination.hash}`
+    : "/dashboard";
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,7 +82,7 @@ export default function LoginPage() {
         ? "/admin-security"
         : profile.membership_status === "Rejected"
           ? "/application-status"
-          : "/dashboard");
+          : getMemberReturnPath());
       router.refresh();
     } catch (failure) {
       console.error("Unable to sign in.", failure);

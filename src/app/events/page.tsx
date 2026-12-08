@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import MemberNavigation from "@/components/MemberNavigation";
+import RoleNavigation from "@/components/RoleNavigation";
 import EventRsvpList from "@/components/EventRsvpList";
 import SignOutButton from "@/components/SignOutButton";
 
@@ -20,12 +20,14 @@ export default async function EventsPage() {
 
   let rsvps: Record<string, EventRsvp["response"]> = {};
   let canRsvp = false;
+  let role = "";
   if (user) {
-    const { data: profile, error } = await supabase.from("profiles").select("membership_status").eq("id", user.id).single();
+    const { data: profile, error } = await supabase.from("profiles").select("role,membership_status").eq("id", user.id).single();
     if (error) {
       console.error("Unable to verify event RSVP membership status.", error);
       throw new Error("Unable to verify event RSVP access.");
     }
+    role = profile.role;
     canRsvp = profile.membership_status === "Active" || profile.membership_status === "Dues Paid";
   }
   if (user && events?.length) {
@@ -39,7 +41,7 @@ export default async function EventsPage() {
 
   return <>
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>{user ? <SignOutButton/> : <Link href="/login" className="text-sm font-semibold text-[#075e4b]">Member sign in</Link>}</div></header>
-    {user && <MemberNavigation userId={user.id}/>}
+    {user && <RoleNavigation userId={user.id} role={role}/>}
     <main className="min-h-screen bg-[#f7f7f2]">
       <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <h1 className="serif text-4xl text-[#102b3f] sm:text-5xl">Club events</h1>

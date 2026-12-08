@@ -32,8 +32,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <a className="skip-link" href="#admin-page-content">Skip to admin page content</a>
     <header className="border-b border-slate-800 bg-slate-950 text-white shadow-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
-        <div><Link href="/admin" className="serif text-xl">Idanre Jubilant Club <span className="ml-2 font-sans text-xs text-amber-400">ADMIN</span></Link><p className="mt-1 hidden text-xs text-slate-400 sm:block">Club management workspace</p></div>
-        <div className="flex items-center gap-3"><Link href="/" className="btn border border-white/20 !bg-white/5 !px-3 !py-2 text-xs !text-white hover:!bg-white/10 sm:!px-4 sm:text-sm">Back to Main Website</Link><span className="hidden text-sm text-slate-300 lg:block">{profile.full_name || user.email}</span><SignOutButton/></div>
+        <div><Link href="/" className="serif text-xl">Idanre Jubilant Club <span className="ml-2 font-sans text-xs text-amber-400">ADMIN</span></Link><p className="mt-1 hidden text-xs text-slate-400 sm:block">Club management workspace</p></div>
+        <div className="flex items-center gap-3"><span className="hidden text-sm text-slate-300 lg:block">{profile.full_name || user.email}</span><SignOutButton/></div>
       </div>
     </header>
     <AdminNavigation/>

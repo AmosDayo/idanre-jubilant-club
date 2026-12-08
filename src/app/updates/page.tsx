@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import MemberNavigation from "@/components/MemberNavigation";
+import RoleNavigation from "@/components/RoleNavigation";
 import SignOutButton from "@/components/SignOutButton";
 
 type Announcement = { id: string; title: string; body: string; published_at: string };
@@ -10,15 +10,18 @@ export default async function MemberUpdatesPage() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  const { data: announcements, error } = await supabase.from("announcements").select("id,title,body,published_at").order("published_at", { ascending: false }).limit(100);
-  if (error) {
-    console.error("Unable to load member announcements.", error);
+  const [{ data: profile, error: profileError }, { data: announcements, error: announcementsError }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).single(),
+    supabase.from("announcements").select("id,title,body,published_at").order("published_at", { ascending: false }).limit(100)
+  ]);
+  if (profileError || announcementsError) {
+    console.error("Unable to load member announcements.", { profileError, announcementsError });
     throw new Error("Unable to load club updates.");
   }
 
   return <>
-    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href="/dashboard" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link><SignOutButton/></div></header>
-    <MemberNavigation userId={user.id}/>
+    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4"><Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link><SignOutButton/></div></header>
+    <RoleNavigation userId={user.id} role={profile.role}/>
     <main className="min-h-screen bg-[#f7f7f2]"><div className="mx-auto max-w-4xl px-5 py-10">
       <h1 className="serif text-4xl text-[#102b3f]">Club updates</h1>
       <p className="mt-2 text-slate-600">Announcements and important notes from the club.</p>

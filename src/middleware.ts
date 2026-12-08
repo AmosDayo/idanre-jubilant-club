@@ -18,11 +18,18 @@ export async function middleware(request: NextRequest) {
     }
   );
   const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const memberOnlyPaths = ["/dashboard", "/members", "/resources", "/updates", "/notifications"];
+  const isMemberOnlyPath = memberOnlyPaths.some((path) =>
+    request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`)
+  );
+  if ((!user || authError) && isMemberOnlyPath) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    const loginResponse = NextResponse.redirect(loginUrl);
+    response.cookies.getAll().forEach(({ name, value, ...options }) => loginResponse.cookies.set(name, value, options));
+    return loginResponse;
+  }
   if (!authError && user) {
-    const memberOnlyPaths = ["/dashboard", "/members", "/resources", "/updates", "/notifications"];
-    const isMemberOnlyPath = memberOnlyPaths.some((path) =>
-      request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`)
-    );
     if (isMemberOnlyPath) {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")

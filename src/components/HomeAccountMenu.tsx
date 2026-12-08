@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, CircleDollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, ChevronDown, CircleDollarSign, LayoutDashboard, LogOut, Settings, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -85,7 +85,7 @@ export default function HomeAccountMenu({ userId, unreadCount, isAdmin = false, 
       </span>
       <span className="min-w-0">
         <span className="block truncate text-xs font-semibold sm:text-sm">{displayName}</span>
-        <span className="hidden text-[10px] text-white/85 sm:block">Member portal</span>
+        <span className="hidden text-[10px] text-white/85 sm:block">{isAdmin ? "Admin workspace" : "Member portal"}</span>
       </span>
       <ChevronDown size={15} aria-hidden="true" className={`shrink-0 text-amber-300 transition-transform ${open ? "rotate-180" : ""}`}/>
     </button>
@@ -95,10 +95,10 @@ export default function HomeAccountMenu({ userId, unreadCount, isAdmin = false, 
         {email && <p className="mt-0.5 truncate text-xs text-slate-500">{email}</p>}
       </div>
       <nav aria-label="Account options" className="py-1">
-        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Club</p>
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{isAdmin ? "Workspace" : "Club"}</p>
         <div>
-          <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-            <LayoutDashboard size={17} aria-hidden="true" className="text-slate-500"/>Dashboard
+          <Link href={isAdmin ? "/admin" : "/dashboard"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <LayoutDashboard size={17} aria-hidden="true" className="text-slate-500"/>{isAdmin ? "Admin overview" : "Dashboard"}
           </Link>
           <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
             <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Profile
@@ -118,13 +118,6 @@ export default function HomeAccountMenu({ userId, unreadCount, isAdmin = false, 
             <Settings size={17} aria-hidden="true" className="text-slate-500"/>Settings
           </Link>
         </div>
-        {isAdmin && <>
-          <div className="my-1 border-t border-slate-100"/>
-          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Administration</p>
-          <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-[#075e4b] hover:bg-slate-50">
-            <ShieldCheck size={17} aria-hidden="true" className="text-slate-500"/>Admin portal
-          </Link>
-        </>}
       </nav>
       {error && <p role="alert" className="mx-3 my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
       <div className="mt-1 border-t border-slate-100 pt-1">

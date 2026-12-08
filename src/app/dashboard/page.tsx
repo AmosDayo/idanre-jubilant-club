@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, CheckCircle2, CircleDollarSign, Settings, ShieldCheck } from "lucide-react";
+import { CalendarDays, CheckCircle2, Settings, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
 import MemberNavigation from "@/components/MemberNavigation";
@@ -71,7 +71,7 @@ export default async function DashboardPage() {
             <p className="mt-2 text-sm text-slate-600">{profile.bio || "Add a short introduction to complete your member profile."}</p>
             {!profileComplete && <p className="mt-2 text-sm font-medium text-amber-800">Complete your contact and profile details to keep your membership record up to date.</p>}
           </div>
-          <Link href="/dashboard/settings" className="btn btn-outline min-h-11 shrink-0"><Settings size={16} aria-hidden="true"/>Update profile</Link>
+          {!profileComplete && <Link href="/dashboard/settings" className="btn btn-outline min-h-11 shrink-0"><Settings size={16} aria-hidden="true"/>Complete profile</Link>}
         </section>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
@@ -92,14 +92,6 @@ export default async function DashboardPage() {
           </section>
         </div>
 
-        <section aria-label="Member shortcuts" className="mt-6 grid gap-4 sm:grid-cols-2">
-          <Link href="/dashboard/ledger" className="panel group flex min-h-24 items-center justify-between gap-4 p-5 transition hover:border-amber-400">
-            <div><div className="eyebrow">Financial records</div><h2 className="mt-2 font-semibold text-[#102b3f]">Open your contribution ledger</h2><p className="mt-1 text-sm text-slate-600">Review dues, levies, and payment history.</p></div><CircleDollarSign aria-hidden="true" className="shrink-0 text-[#075e4b]"/>
-          </Link>
-          <Link href="/dashboard/settings" className="panel group flex min-h-24 items-center justify-between gap-4 p-5 transition hover:border-amber-400">
-            <div><div className="eyebrow">Account preferences</div><h2 className="mt-2 font-semibold text-[#102b3f]">Manage profile settings</h2><p className="mt-1 text-sm text-slate-600">Update your contact and emergency details.</p></div><Settings aria-hidden="true" className="shrink-0 text-[#075e4b]"/>
-          </Link>
-        </section>
       </div>
     </main>
   </>;

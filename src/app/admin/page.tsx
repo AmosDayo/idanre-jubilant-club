@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Image, Megaphone, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminOverviewPage() {
@@ -43,26 +43,9 @@ export default async function AdminOverviewPage() {
         <div className="mt-5 divide-y divide-slate-100">{(recentEvents || []).map((event) => <div key={event.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate font-medium text-slate-800">{event.title}</p><p className="text-xs text-slate-500">Event</p></div><time className="shrink-0 text-xs text-slate-400">{new Date(event.event_date).toLocaleDateString()}</time></div>)}{recentEvents?.length === 0 && <p className="py-5 text-sm text-slate-500">No events have been added.</p>}</div>
       </div>
     </section>
-
-    <section className="mt-8">
-      <h2 className="serif text-2xl text-[#102b3f]">Quick management</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <QuickLink href="/admin/applications" icon={<UserCheck/>} title="Review applications" description="Approve or decline pending member accounts"/>
-        <QuickLink href="/admin/members" icon={<Users/>} title="Manage members" description="Invitations, membership roles, and progress"/>
-        <QuickLink href="/admin/audit-log" icon={<ShieldCheck/>} title="Review audit history" description="See recent administrator changes"/>
-        <QuickLink href="/members" icon={<Users/>} title="View member directory" description="Browse member profiles and shared progress"/>
-        <QuickLink href="/admin/content" icon={<Megaphone/>} title="Edit website content" description="Homepage copy, leadership, values, and links"/>
-        <QuickLink href="/admin/media" icon={<Image/>} title="Manage media" description="Hero photography and public gallery"/>
-        <QuickLink href="/admin/settings" icon={<span className="font-semibold">⚙</span>} title="Site settings" description="Social profiles and public contact"/>
-      </div>
-    </section>
   </div>;
 }
 
 function Stat({ icon, title, value, note }: { icon: ReactNode; title: string; value: string; note: string }) {
   return <article className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>{title}</span><span className="text-[#075e4b]">{icon}</span></div><p className="serif mt-4 text-3xl text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-400">{note}</p></article>;
-}
-
-function QuickLink({ href, icon, title, description }: { href: string; icon: ReactNode; title: string; description: string }) {
-  return <Link href={href} className="panel group p-5 transition hover:-translate-y-0.5 hover:border-amber-300"><span className="text-[#075e4b]">{icon}</span><h3 className="mt-4 font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Link>;
 }

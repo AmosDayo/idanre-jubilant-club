@@ -129,6 +129,9 @@ export default async function Home() {
     const label = item.label.trim();
     return href && label ? [{ label, href }] : [];
   });
+  const publicNavigationLinks = !navigationLinks.some((item) => item.href === "/members")
+    ? [...navigationLinks, { label: "Members", href: "/members" }]
+    : navigationLinks;
 
   return <>
     <a className="skip-link" href="#homepage-title">Skip to main content</a>
@@ -138,9 +141,9 @@ export default async function Home() {
           <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">IJ</div>
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/85">Together in purpose</div></div>
         </Link>
-        <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white md:flex">{navigationLinks.map((item)=><a key={`${item.label}-${item.href}`} href={item.href} className="rounded-sm hover:text-amber-300">{item.label}</a>)}</nav>
+        <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white md:flex">{publicNavigationLinks.map((item)=><a key={`${item.label}-${item.href}`} href={item.href} className="rounded-sm hover:text-amber-300">{item.label}</a>)}</nav>
         <div className="hidden items-center gap-2 md:flex"><HomeAccountMenu userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/>{!user && <Link className="btn !bg-[#d4b66e] !px-4 !py-3 !text-sm !text-[#142d37]" href="/signup">Membership inquiry<ArrowRight size={16}/></Link>}</div>
-        <div className="md:hidden"><MobileNavigation links={navigationLinks} userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/></div>
+        <div className="md:hidden"><MobileNavigation links={publicNavigationLinks} userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountProfile?.avatar_url}/></div>
       </div>
     </header>
 

@@ -2,9 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ShieldCheck, Users, Handshake, Landmark, Play, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import HomeAccountMenu from "@/components/HomeAccountMenu";
+import ResponsiveAccountNavigation from "@/components/ResponsiveAccountNavigation";
 import SocialBrandIcon from "@/components/SocialBrandIcon";
-import MobileNavigation from "@/components/MobileNavigation";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import { formatClubEventDateTime } from "@/lib/club-event-datetime";
 
@@ -145,8 +144,7 @@ export default async function Home() {
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/85">Together in purpose</div></div>
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white md:flex">{publicNavigationLinks.map((item)=><a key={`${item.label}-${item.href}`} href={item.href} className="rounded-sm hover:text-amber-300">{item.label}</a>)}</nav>
-        <div className="hidden items-center gap-2 md:flex"><HomeAccountMenu userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountAvatarUrl}/>{!user && <Link className="btn !bg-[#d4b66e] !px-4 !py-3 !text-sm !text-[#142d37]" href="/signup">Apply for membership<ArrowRight size={16}/></Link>}</div>
-        <div className="md:hidden"><MobileNavigation links={publicNavigationLinks} userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountAvatarUrl}/></div>
+        <ResponsiveAccountNavigation links={publicNavigationLinks} userId={user?.id} isAdmin={accountProfile?.role === "admin"} name={accountProfile?.full_name || user?.user_metadata?.full_name} email={user?.email} avatarUrl={accountAvatarUrl}/>
       </div>
     </header>
 

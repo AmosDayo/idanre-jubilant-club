@@ -4,18 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, CircleDollarSign, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, ChevronDown, CircleDollarSign, LayoutDashboard, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
   userId?: string;
+  unreadCount: number;
   isAdmin?: boolean;
   name?: string | null;
   email?: string | null;
   avatarUrl?: string | null;
 };
 
-export default function HomeAccountMenu({ userId, isAdmin = false, name, email, avatarUrl }: Props) {
+export default function HomeAccountMenu({ userId, unreadCount, isAdmin = false, name, email, avatarUrl }: Props) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -93,22 +94,37 @@ export default function HomeAccountMenu({ userId, isAdmin = false, name, email, 
         <p className="truncate text-sm font-semibold">{displayName}</p>
         {email && <p className="mt-0.5 truncate text-xs text-slate-500">{email}</p>}
       </div>
-      <nav aria-label="Account options">
-        {isAdmin && <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-[#075e4b] hover:bg-slate-50">
-          <ShieldCheck size={17} aria-hidden="true" className="text-slate-500"/>Admin portal
-        </Link>}
-        <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-          <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Dashboard
-        </Link>
-        <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-          <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Profile
-        </Link>
-        <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-          <CircleDollarSign size={17} aria-hidden="true" className="text-slate-500"/>Financial Ledger
-        </Link>
-        <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
-          <Settings size={17} aria-hidden="true" className="text-slate-500"/>Settings
-        </Link>
+      <nav aria-label="Account options" className="py-1">
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Club</p>
+        <div>
+          <Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <LayoutDashboard size={17} aria-hidden="true" className="text-slate-500"/>Dashboard
+          </Link>
+          <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <UserRound size={17} aria-hidden="true" className="text-slate-500"/>My Profile
+          </Link>
+          <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <CircleDollarSign size={17} aria-hidden="true" className="text-slate-500"/>Financial Ledger
+          </Link>
+        </div>
+        <div className="my-1 border-t border-slate-100"/>
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Account</p>
+        <div>
+          <Link href="/dashboard/notifications" onClick={() => setOpen(false)} aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : undefined} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <Bell size={17} aria-hidden="true" className="text-slate-500"/>Notifications
+            {unreadCount > 0 && <span aria-hidden="true" className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          </Link>
+          <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50">
+            <Settings size={17} aria-hidden="true" className="text-slate-500"/>Settings
+          </Link>
+        </div>
+        {isAdmin && <>
+          <div className="my-1 border-t border-slate-100"/>
+          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Administration</p>
+          <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-[#075e4b] hover:bg-slate-50">
+            <ShieldCheck size={17} aria-hidden="true" className="text-slate-500"/>Admin portal
+          </Link>
+        </>}
       </nav>
       {error && <p role="alert" className="mx-3 my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
       <div className="mt-1 border-t border-slate-100 pt-1">

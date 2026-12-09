@@ -266,7 +266,20 @@ select
   case when p.share_bio then p.bio else null end as bio,
   case when p.share_occupation then p.occupation else null end as occupation,
   case when p.share_join_date then p.join_date else null end as join_date,
-  p.role
+  p.role,
+  p.membership_status,
+  case when p.share_financial_activity then (
+    select coalesce(sum(contribution.amount), 0)
+    from public.contributions contribution
+    where contribution.user_id = p.id and contribution.status = 'Paid'
+  ) else null end as recorded_payment,
+  case when p.share_progress then (
+    select count(*)
+    from public.member_progress progress
+    where progress.member_id = p.id
+      and progress.entry_type in ('attendance','meeting','project','community_service')
+  ) else null end as club_participation,
+  greatest(1, extract(year from current_date)::integer - extract(year from p.join_date)::integer + 1) as years_in_club
 from public.profiles p
 where p.membership_status in ('Active','Dues Paid');
 

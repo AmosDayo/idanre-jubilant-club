@@ -21,7 +21,7 @@ Members sign in to view their dashboard, maintain their profile, review their fi
 ## Capabilities and Constraints
 
 - The member directory, updates, resources, notifications, and member portals require authentication; private member records are not public to anonymous visitors.
-- Member-to-member profiles are limited to name and selected profile fields. Members can separately opt in to share non-financial activity milestones and contribution titles, dates, statuses, and amounts. Receipt references, contact, emergency, and demographic details remain private to the member and administrators.
+- Member-to-member profiles show membership standing and years in the club, plus selected profile fields. Members can separately opt in to share non-financial activity milestones and contribution titles, dates, statuses, and amounts. Receipt references, contact, emergency, and demographic details remain private to the member and administrators.
 - Club events may be publicly listed; only signed-in members can RSVP. Announcements and resources are member-only.
 - In-app notifications are available to active members. Email delivery and scheduled reminders require server-side Resend and Vercel Cron configuration.
 - Database row-level security must enforce the same access boundary as the application routes.

@@ -35,6 +35,7 @@ type Profile = {
 type Contribution = { id: string; title: string; amount: number; status: string; date: string | null; receipt_ref: string | null };
 type SharedActivity = { id: string; entry_type: string; title: string; description: string | null; occurred_on: string };
 type SharedContribution = { id: string; title: string; amount: number; status: string; date: string | null };
+type SharedSummary = { membership_status: string; recorded_payment: number | null; club_participation: number | null; years_in_club: number };
 
 export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,6 +61,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   let progress: ProgressEntry[] = [];
   let sharedActivity: SharedActivity[] = [];
   let sharedContributions: SharedContribution[] = [];
+  let sharedSummary: SharedSummary | null = null;
   let contributions: Contribution[] = [];
 
   if (canViewPrivate) {
@@ -82,7 +84,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       { data: activityData, error: activityError },
       { data: contributionData, error: contributionError }
     ] = await Promise.all([
-      supabase.from("member_directory").select("id,full_name,avatar_url,bio,occupation,join_date,role").eq("id", id).maybeSingle(),
+      supabase.from("member_directory").select("id,full_name,avatar_url,bio,occupation,join_date,role,membership_status,recorded_payment,club_participation,years_in_club").eq("id", id).maybeSingle(),
       supabase.from("member_shared_progress").select("id,entry_type,title,description,occurred_on").eq("member_id", id).order("occurred_on", { ascending: false }),
       supabase.from("member_shared_contributions").select("id,title,amount,status,date").eq("member_id", id).order("date", { ascending: false })
     ]);
@@ -91,11 +93,12 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       throw new Error("Unable to load this member profile.");
     }
     if (!memberData) notFound();
+    sharedSummary = memberData as SharedSummary;
     member = {
-      ...(memberData as Omit<Profile, "email" | "phone" | "membership_status" | "membership_number" | "home_address" | "date_of_birth" | "gender" | "marital_status" | "nationality" | "state_of_origin" | "local_government" | "emergency_contact_name" | "emergency_contact_phone">),
+      ...(memberData as Omit<Profile, "email" | "phone" | "membership_status" | "membership_number" | "home_address" | "date_of_birth" | "gender" | "marital_status" | "nationality" | "state_of_origin" | "local_government" | "emergency_contact_name" | "emergency_contact_phone"> & { membership_status: string }),
       email: "",
       phone: null,
-      membership_status: "",
+      membership_status: sharedSummary.membership_status,
       membership_number: null,
       home_address: null,
       date_of_birth: null,
@@ -115,6 +118,9 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const attendance = progress.filter((entry) => ["attendance", "meeting", "community_service"].includes(entry.entry_type)).length;
   const completed = progress.filter((entry) => ["Paid", "Completed", "Recorded"].includes(entry.status)).length;
   const progressScore = progress.length ? Math.min(100, Math.round(completed / progress.length * 100)) : 0;
+  const yearsInClub = member.join_date
+    ? Math.max(1, new Date().getFullYear() - new Date(`${member.join_date}T00:00:00`).getFullYear() + 1)
+    : sharedSummary?.years_in_club ?? 1;
   const avatarPreviewUrl = await signedAvatarUrl(supabase, member.avatar_url);
   const currency = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
   const memberDetails: Array<[string, string | null]> = [
@@ -142,12 +148,12 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
         {!canViewPrivate && <p className="relative mt-5 text-sm text-white/85">Only profile details, club activities, and contribution information this member chose to share are shown here.</p>}
       </section>
 
-      {canViewPrivate && <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Member engagement summary" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Summary icon={<ShieldCheck/>} label="Membership standing" value={member.membership_status}/>
-        <Summary icon={<Wallet/>} label="Recorded payments" value={currency.format(paidTotal)}/>
-        <Summary icon={<Handshake/>} label="Club participation" value={`${attendance} activities`}/>
-        <Summary icon={<CalendarDays/>} label="Years in the club" value={String(Math.max(1, new Date().getFullYear() - new Date(`${member.join_date}T00:00:00`).getFullYear() + 1))}/>
-      </section>}
+        <Summary icon={<Wallet/>} label="Recorded payments" value={canViewPrivate ? currency.format(paidTotal) : sharedSummary?.recorded_payment != null ? currency.format(Number(sharedSummary.recorded_payment)) : "Not shared"}/>
+        <Summary icon={<Handshake/>} label="Club participation" value={canViewPrivate ? `${attendance} ${attendance === 1 ? "activity" : "activities"}` : sharedSummary?.club_participation != null ? `${sharedSummary.club_participation} ${sharedSummary.club_participation === 1 ? "activity" : "activities"}` : "Not shared"}/>
+        <Summary icon={<CalendarDays/>} label="Years in the club" value={String(yearsInClub)}/>
+      </section>
 
       <nav aria-label="Member profile sections" className="sticky top-0 z-20 mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <a href="#member-overview" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white">Overview</a>

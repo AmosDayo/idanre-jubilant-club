@@ -11,7 +11,7 @@ function getMemberReturnPath(): string {
   if (!next) return "/dashboard";
 
   const destination = new URL(next, window.location.origin);
-  const allowedRoots = ["/dashboard", "/members", "/resources", "/updates"];
+  const allowedRoots = ["/events","/dashboard", "/members", "/resources", "/updates"];
   const isAllowed = allowedRoots.some((root) =>
     destination.pathname === root || destination.pathname.startsWith(`${root}/`)
   );
@@ -159,3 +159,4 @@ export default function LoginPage() {
     </section>
   </main>;
 }
+

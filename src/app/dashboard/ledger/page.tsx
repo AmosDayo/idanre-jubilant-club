@@ -1,3 +1,4 @@
+import {ledger,money as ngn,value} from "../finance/ledger";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
@@ -17,7 +18,7 @@ type Contribution = {
 const money = (amount: number) => new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
-  maximumFractionDigits: 0
+  maximumFractionDigits: 2
 }).format(amount || 0);
 
 export default async function MemberLedgerPage() {
@@ -46,7 +47,11 @@ export default async function MemberLedgerPage() {
     throw new Error("Unable to load the financial ledger.");
   }
 
-  const entries = (contributions || []) as Contribution[];
+  const {data}=await supabase.rpc('finance_read')
+ const model=data?ledger(data):null
+ const bills=model?.bills.filter(b=>b.id===user.id)||[]
+ const payments=model?.live.filter(e=>e.member===user.id&&e.kind==='Payment')||[]
+ const entries = (contributions || []) as Contribution[];
   const paidTotal = entries.filter((entry) => entry.status === "Paid").reduce((total, entry) => total + Number(entry.amount), 0);
   const pendingTotal = entries.filter((entry) => entry.status === "Pending").reduce((total, entry) => total + Number(entry.amount), 0);
 
@@ -63,10 +68,14 @@ export default async function MemberLedgerPage() {
     <div className="mx-auto max-w-7xl px-5 py-9">
       <div className="eyebrow">Member finances</div>
       <h1 id="ledger-title" tabIndex={-1} className="serif mt-2 text-4xl text-[#102b3f]">Financial ledger</h1>
-      <p className="mt-2 text-slate-500">A private record of contributions linked to your membership.</p>
+      <p className="mt-2 text-slate-500">Current charges and payments come from Club finances. <Link className="underline" href="/dashboard/office">Dispute an entry</Link></p>
+ {model?<><div className="my-5 grid gap-3 sm:grid-cols-2">{bills.map(b=><article key={b.month} className="panel p-5"><h2 className="font-semibold">{b.month}</h2><p>Billed {ngn(b.due)} · Paid {ngn(b.paid)} · Due {ngn(b.due-b.paid)}</p></article>)}</div>
+ {!bills.length&&<p>No charges in the shared ledger yet.</p>}
+ {payments.map(e=><Link key={e.seq} className="my-2 block rounded-xl bg-[#102b3f] p-4 text-white" href={'/dashboard/ledger/'+e.seq}>Receipt IJC-{e.seq} · {e.day} · {ngn(value(e))} →</Link>)}</>:<p>Shared statement unavailable. Active membership required.</p>}
+ <h2 className="mt-10 text-xl font-semibold">Private archive</h2><p>Historical records only. Do not add these totals to the current ledger. Reconciled payments may also appear above.</p>
       <section aria-label="Contribution totals" className="mt-7 grid gap-4 sm:grid-cols-2">
-        <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>Total paid</span><CircleDollarSign className="text-emerald-700" size={20}/></div><p className="serif mt-3 text-3xl text-[#102b3f]">{money(paidTotal)}</p></div>
-        <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>Pending amount</span><CircleDollarSign className="text-amber-600" size={20}/></div><p className="serif mt-3 text-3xl text-[#102b3f]">{money(pendingTotal)}</p></div>
+        <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>Archive paid</span><CircleDollarSign className="text-emerald-700" size={20}/></div><p className="serif mt-3 text-3xl text-[#102b3f]">{money(paidTotal)}</p></div>
+        <div className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>Archive pending</span><CircleDollarSign className="text-amber-600" size={20}/></div><p className="serif mt-3 text-3xl text-[#102b3f]">{money(pendingTotal)}</p></div>
       </section>
       <section className="panel mt-6 overflow-hidden">
         <div className="border-b border-slate-100 p-6"><h2 className="serif text-2xl text-[#102b3f]">{profile.full_name || "Your"} contributions</h2><p className="mt-1 text-sm text-slate-500">Contact a club administrator if a payment record needs correction.</p></div>
@@ -81,3 +90,4 @@ export default async function MemberLedgerPage() {
     </main>
   </>;
 }
+

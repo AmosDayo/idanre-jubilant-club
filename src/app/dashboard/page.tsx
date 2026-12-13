@@ -1,3 +1,5 @@
+import MemberCard from "@/components/MemberCard";
+import {ledger,money,today} from "./finance/ledger";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,7 +28,13 @@ export default async function DashboardPage() {
     throw new Error("Unable to load the member dashboard.");
   }
   if (profile.role === "admin") redirect("/admin");
-  const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
+  const active=['Active','Dues Paid'].includes(profile.membership_status)
+ const finance=active?await supabase.rpc('finance_read'):null
+ const mine=finance?.data?ledger(finance.data).bills.filter(b=>b.id===user.id):[]
+ const annual=mine.filter(b=>b.month.startsWith(today().slice(0,4)))
+ const due=annual.reduce((a,b)=>a+b.due,0),paid=annual.reduce((a,b)=>a+b.paid,0)
+ const {count:attendance}=await supabase.from("event_attendance").select("id",{head:true,count:"exact"}).eq("member_id",user.id)
+ const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
 
   const progress = (recentProgress || []) as ProgressEntry[];
   const profileComplete = Boolean(profile.full_name && profile.phone && profile.home_address && profile.occupation);
@@ -52,11 +60,14 @@ export default async function DashboardPage() {
             <Stat title="Membership status" value={profile.membership_status || "Pending"} icon={<ShieldCheck/>} note="Your current club standing"/>
             <Stat title="Recorded activities" value={String(activityCount || 0)} icon={<CheckCircle2/>} note="Dues, attendance and service"/>
             <Stat title="Open action items" value={String(openActionCount || 0)} icon={<CalendarDays/>} note="Tasks assigned to you"/>
-            <Stat title="Upcoming events" value={String(events?.length || 0)} icon={<CalendarDays/>} note="Next published club events"/>
+            <Stat title="Upcoming events shown" value={String(events?.length || 0)} icon={<CalendarDays/>} note="Next published club events"/>
           </section>
         </section>
 
-        <section aria-labelledby="profile-card-title" className="panel mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
+        {active&&<section className="mt-5 rounded-3xl bg-[#102b3f] p-6 text-white"><p className="text-amber-200">Member {profile.membership_number} · Joined {profile.join_date}</p>
+ <MemberCard id={user.id} name={profile.full_name} number={profile.membership_number}/> {finance?.data?<div className="my-5 grid grid-cols-2 gap-4 sm:grid-cols-4">{[['Billed this year',money(due)],['Paid toward this year',money(paid)],['All outstanding',money(mine.reduce((a,b)=>a+b.due-b.paid,0))],['Events attended',attendance??'—']].map(([label,v])=><div key={label}><p className="text-sm text-white/75">{label}</p><strong className="text-xl">{v}</strong></div>)}</div>:<p>Ledger temporarily unavailable</p>}
+ <div className="flex flex-wrap gap-4 text-sm font-semibold underline"><Link href="/dashboard/ledger">My statement & receipts</Link><Link href="/dashboard/finance">Club finances</Link><Link href="/dashboard/office">Club office & requests</Link></div></section>}
+ <section aria-labelledby="profile-card-title" className="panel mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
           <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl font-semibold text-[#075e4b]">
             {avatarPreviewUrl ? <Image src={avatarPreviewUrl} alt="" fill sizes="80px" className="object-cover"/> : (profile.full_name || "M").slice(0, 1).toUpperCase()}
           </div>
@@ -100,3 +111,4 @@ export default async function DashboardPage() {
 function Stat({ title, value, icon, note }: { title: string; value: string; icon: ReactNode; note: string }) {
   return <article className="panel min-w-0 p-5"><div className="flex items-center justify-between gap-3"><span className="text-sm text-slate-600">{title}</span><span className="shrink-0 text-[#075e4b]">{icon}</span></div><div className="serif mt-4 break-words text-3xl text-[#102b3f]">{value}</div><p className="mt-1 text-xs text-slate-600">{note}</p></article>;
 }
+

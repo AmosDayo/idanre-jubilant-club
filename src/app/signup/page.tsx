@@ -68,7 +68,7 @@ export default function SignupPage() {
       <h1 className="serif mt-2 text-4xl text-[#102b3f]">Apply for membership</h1>
       <p className="mt-3 leading-7 text-slate-600">Request a member account for Idanre Jubilant Club. New requests start as Pending while club administrators review them.</p>
 
-      <form onSubmit={submit} className="mt-7 grid gap-4 sm:grid-cols-2" aria-busy={loading}>
+      <p className="mt-4 text-sm">Approved members can see one another’s dues, payments and outstanding balances. <Link className="underline" href="/privacy">Read the membership and privacy notice</Link>.</p><form onSubmit={submit} className="mt-7 grid gap-4 sm:grid-cols-2" aria-busy={loading}>
         <label htmlFor="signup-name" className="text-sm font-medium sm:col-span-2">
           Full name
           <input id="signup-name" className="field mt-2" required value={name} onChange={(event) => setName(event.target.value)} autoComplete="name"/>
@@ -110,3 +110,4 @@ export default function SignupPage() {
     </div>
   </main>;
 }
+

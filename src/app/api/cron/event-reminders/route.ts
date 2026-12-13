@@ -13,7 +13,9 @@ export async function GET(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return NextResponse.json({ error: "Supabase server credentials are not configured." }, { status: 500 });
   const supabase = createSupabaseClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const now = new Date();
+  const {error:billingError}=await supabase.rpc("club_daily");
+ if(billingError)console.error("Scheduled dues unavailable",billingError.code);
+ const now = new Date();
   const reminderWindowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const { data: events, error: eventsError } = await supabase
     .from("events")
@@ -39,5 +41,6 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "An event reminder could not be completed." }, { status: 500 });
     }
   }
-  return NextResponse.json({ reminded });
+  return NextResponse.json({ reminded, billing:billingError?"failed":"ok" },{status:billingError?500:200});
 }
+

@@ -20,3 +20,16 @@ button,input,textarea,select { font: inherit; }
 .btn-primary:hover { background: #1e293b; transform: translateY(-1px); }
 .btn-outline { border: 1px solid #cdd8d1; color: var(--navy); background: white; }
 .eyebrow { color: #b45309; text-transform: uppercase; letter-spacing: .18em; font-size: 11px; font-weight: 700; }
+
+.office :is(form,article,details){background:white;padding:1.25rem;border:1px solid #dde5ec;border-radius:18px;overflow-wrap:anywhere}
+.office :is(h2,summary){font-weight:650;font-size:1.15rem;color:#102b3f}
+.office summary{cursor:pointer}
+.office :is(p,small){color:#415669}
+.office header p{color:#f2d693}
+.office :is(input,select,textarea){display:block;width:100%;max-width:100%;background:#f7f9fc;border:1px solid #cedae3;border-radius:10px;padding:11px;margin-top:6px;font-size:16px}
+.office label{display:block;margin:14px 0}
+.office button{background:#102b3f;color:white;border-radius:10px;padding:12px 18px;margin:8px 0;cursor:pointer}
+.office button:disabled{opacity:.55}
+.office nav a{font-weight:600;color:#144e5d}
+@media print{.receipt-hide{display:none!important}}
+

@@ -54,7 +54,7 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp }: 
           {signedIn && canRsvp ? <label className="block text-sm font-medium text-[#102b3f]">Your RSVP<select disabled={savingId === event.id} className="field mt-2 min-h-11 disabled:opacity-60" value={response || ""} onChange={(change) => void respond(event.id, change.target.value as Response)}><option value="" disabled>Choose a response</option><option value="Attending">I’ll attend</option><option value="Maybe">Maybe</option><option value="Declined">Can’t attend</option></select></label>
             : signedIn
               ? <p className="max-w-52 text-sm leading-6 text-slate-600">RSVPs are available after your membership is approved.</p>
-              : <Link href="/login" className="btn btn-outline min-h-11">Sign in to RSVP</Link>}
+              : <Link href="/login?next=%2Fevents" className="btn btn-outline min-h-11">Sign in to RSVP</Link>}
           {response && <p className="mt-2 text-xs text-[#075e4b]" role="status">Your response: {response}</p>}
         </div>
         <a href={`/api/events/${event.id}/calendar`} download className="text-sm font-semibold text-[#075e4b] underline-offset-2 hover:underline sm:col-start-2">Add to calendar</a>
@@ -63,3 +63,4 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp }: 
     {!events.length && <p className="rounded-xl border border-dashed border-slate-300 px-5 py-12 text-center text-sm text-slate-600">There are no upcoming events right now.</p>}
   </div>;
 }
+

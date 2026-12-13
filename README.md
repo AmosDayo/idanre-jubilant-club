@@ -60,3 +60,10 @@ This is a production-oriented starter, not a security audit or hosted-service co
 - Public site settings, published gallery media and event listings can be read anonymously. Announcements and resources require sign-in. Only administrators can manage these records; members can edit only their own approved profile and privacy preferences and RSVP for themselves.
 - Member avatar storage is private. Signed avatar URLs are issued only to the owner, administrators, and members allowed to view that profile photo.
 - Admin policies grant club-wide access only to users promoted to `admin` by a trusted operator.
+
+## Club finances
+Apply supabase/finance.sql once after schema.sql on new projects. Skip it if the club_finance_ledger migration is already present. No sample data is loaded.
+From Admin overview open Club finances → Manage. Assign an active non-admin member. The secretary opens Club finances → Manage, verifies an authenticator and posts entries. To change officers, replace the assignment. Verify the member number first.
+All active members see the posted names, notes, amounts and audit history. Never enter account numbers, credentials or personal contact details. Review club disclosure rules before import. Legacy contributions are separate. Use one cutover date and avoid double-counting opening cash, investments and historical payments.
+Charge dues or levies by billing month before recording payments. Payment counts as cash income. Investment principal transfers change cash but are excluded from income and expenses. Projections use simple actual/365 interest. Record interest and returned principal separately. Reconcile compares the statement to end-of-day ledger cash. Reverse errors before closing a period. Close is irreversible. Export filtered reports as CSV or print to PDF.
+For isolated database tests install @electric-sql/pglite temporarily and run node tests/finance.mjs from the project root. Before rollout test with two signed-in browsers, verify updates and check the Supabase backup and recovery plan.

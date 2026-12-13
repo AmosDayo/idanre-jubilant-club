@@ -140,6 +140,7 @@ export default function PortalNav({
     ],
     Membership: [
       ["Members directory", "/members"],
+      ["Accountability", "/dashboard/accountability"],
       ["Executive committee", "/club/leadership"],
       ["Membership status", "/dashboard/community"],
       ["Birthdays & celebrations", "/dashboard/community#birthdays"],

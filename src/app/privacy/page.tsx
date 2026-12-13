@@ -21,8 +21,14 @@ export default async function Privacy() {
         Approved members and verified administrators can read and export shared
         ledger entries, including member names, membership numbers, charges,
         payments, balances and transaction notes. Directory preferences do not
-        hide those records. Historical private contributions remain separate
-        until reviewed. Posted entries are retained for audit. Corrections use
+        hide those records. All active members and verified administrators can
+        see membership numbers, joining dates, attendance, club service, dues,
+        historical contributions and outstanding balances. Personal sharing
+        choices do not hide official records. Historical receipts are displayed
+        separately from ledger payments. Receipt references, private documents,
+        emergency contacts, medical information and ballot choices are excluded
+        from shared profiles. Only the day and month of a birthday are shown
+        after opt-in. Posted entries are retained for audit. Corrections use
         reversals.
       </p>
       <h2 className="text-xl font-semibold">Help and corrections</h2>

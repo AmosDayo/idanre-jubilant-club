@@ -103,7 +103,7 @@ const sections: Record<string, [string, string, string]> = {
   billing: [
     "Billing & reconciliation",
     "",
-    "Manage monthly charges and review private contributions.",
+    "Manage monthly charges and review historical contributions.",
   ],
   audit: [
     "Officer activity",
@@ -536,7 +536,7 @@ export default function OfficePage({ section }: { section: string }) {
           </details>
           <details>
             <summary>
-              Private contributions awaiting review ({o.archive.length})
+              Historical contributions awaiting review ({o.archive.length})
             </summary>
             <p>
               Check the original payment and opening balance first. Dues and

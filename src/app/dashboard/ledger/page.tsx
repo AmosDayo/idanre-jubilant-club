@@ -126,7 +126,9 @@ export default async function MemberLedgerPage() {
           ) : (
             <p>Shared statement unavailable. Active membership required.</p>
           )}
-          <h2 className="mt-10 text-xl font-semibold">Private archive</h2>
+          <h2 className="mt-10 text-xl font-semibold">
+            Historical contributions
+          </h2>
           <p>
             Historical records only. Do not add these totals to the current
             ledger. Reconciled payments may also appear above.

@@ -1,3 +1,4 @@
+import {ledger,sum,cash,money as ngn} from "@/app/dashboard/finance/ledger";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Users } from "lucide-react";
@@ -8,7 +9,7 @@ export default async function AdminOverviewPage() {
   const currentYear = new Date().getFullYear();
   const [{ count: memberCount, error: membersError }, { data: contributions, error: contributionsError }, { count: pendingTasks, error: actionsError }, { data: recentMembers, error: recentMembersError }, { data: recentEvents, error: recentEventsError }, { count: activeCount, error: activeError }] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase.from("contributions").select("amount,date").eq("status", "Paid").gte("date", `${currentYear}-01-01`).lt("date", `${currentYear + 1}-01-01`),
+    supabase.rpc("finance_read"),
     supabase.from("pending_actions").select("id", { count: "exact", head: true }).eq("status", "Pending"),
     supabase.from("profiles").select("id,full_name,created_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("events").select("id,title,event_date").order("created_at", { ascending: false }).limit(5),
@@ -19,18 +20,21 @@ export default async function AdminOverviewPage() {
     throw new Error("Unable to load the administrator overview.");
   }
 
-  const duesCollected = (contributions || []).reduce((sum, entry) => sum + Number(entry.amount), 0);
-  const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+  const model=ledger(contributions);
+ const duesCollected=sum(model.live.filter(e=>e.kind==='Payment'&&e.day.startsWith(String(currentYear))))/100;
+ const {data:statuses}=await supabase.from('profiles').select('membership_status');
+  const money = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 });
 
   return <div className="mx-auto max-w-7xl px-5 py-9">
     <div className="eyebrow">Club administration</div>
     <h1 className="serif mt-2 text-4xl text-slate-900">Overview dashboard</h1>
-    <Link className="inline-block py-3 font-semibold text-emerald-800 underline" href="/dashboard/finance">Club finances & secretary access</Link>
+    <Link className="inline-block py-3 font-semibold text-emerald-800 underline" href="/dashboard/finance">Club finances & secretary access</Link><Link className="ml-4 font-semibold text-emerald-800 underline" href="/dashboard/office">Club office & appointments</Link>
+ <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[['Cash balance',ngn(sum(model.live,cash))],['Outstanding',ngn(Object.values(model.years).reduce((a,b)=>a+b,0))],...['Pending','Suspended'].map(s=>[s,statuses?.filter(p=>p.membership_status===s).length??'—'])].map(([label,v])=><article key={label} className="rounded-2xl bg-[#102b3f] p-5 text-white"><p className="text-sm text-amber-200">{label}</p><strong className="text-xl">{v}</strong></article>)}</section>
     <p className="mt-2 text-slate-500">A quick view of membership, finances, and recent club activity.</p>
     <section aria-label="Club metrics" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Stat icon={<Users/>} title="Total members" value={String(memberCount || 0)} note="Registered club accounts"/>
       <Stat icon={<Users/>} title="Active members" value={String(activeCount || 0)} note="Active or dues-paid standing"/>
-      <Stat icon={<span className="font-semibold">₦</span>} title="Dues collected" value={money.format(duesCollected)} note={`Paid contributions in ${currentYear}`}/>
+      <Stat icon={<span className="font-semibold">₦</span>} title="Dues & levies paid" value={money.format(duesCollected)} note={`Shared ledger in ${currentYear}`}/>
       <Stat icon={<CalendarDays/>} title="Pending tasks" value={String(pendingTasks || 0)} note="Action items awaiting completion"/>
     </section>
 
@@ -50,3 +54,4 @@ export default async function AdminOverviewPage() {
 function Stat({ icon, title, value, note }: { icon: ReactNode; title: string; value: string; note: string }) {
   return <article className="panel p-5"><div className="flex items-center justify-between text-sm text-slate-500"><span>{title}</span><span className="text-[#075e4b]">{icon}</span></div><p className="serif mt-4 text-3xl text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-400">{note}</p></article>;
 }
+

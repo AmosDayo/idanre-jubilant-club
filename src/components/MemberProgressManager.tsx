@@ -7,18 +7,17 @@ import { createClient } from "@/lib/supabase/client";
 export type ProgressEntry = { id: string; entry_type: string; title: string; description: string | null; amount: number | null; status: string; occurred_on: string };
 
 const entryTypes = [
-  ["annual_dues", "Annual dues"], ["event_levy", "Event levy"], ["donation", "Donation"],
   ["attendance", "Attendance"], ["meeting", "Meeting"], ["project", "Project"], ["community_service", "Community service"]
 ];
 const financialEntryTypes = new Set(["annual_dues", "event_levy", "donation"]);
 
 export default function MemberProgressManager({ memberId, initialEntries, readOnly = false }: { memberId: string; initialEntries: ProgressEntry[]; readOnly?: boolean }) {
   const [entries, setEntries] = useState(initialEntries);
-  const [type, setType] = useState("annual_dues");
+  const [type, setType] = useState("attendance");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [status, setStatus] = useState("Paid");
+  const [status, setStatus] = useState("Recorded");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -86,9 +85,10 @@ export default function MemberProgressManager({ memberId, initialEntries, readOn
       {entries.map((entry) => <li key={entry.id} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[8rem_1fr_auto] sm:items-center">
         <time dateTime={entry.occurred_on} className="text-sm font-medium text-slate-500">{new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" })}</time>
         <div className="min-w-0"><p className="font-semibold text-[#102b3f]">{entry.title}</p><p className="mt-1 text-xs capitalize text-slate-500">{entry.entry_type.replaceAll("_", " ")}{entry.description ? ` · ${entry.description}` : ""}</p>{entry.amount !== null && <p className="mt-2 text-sm font-medium text-slate-700">{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(entry.amount)}</p>}</div>
-        <div>{readOnly ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span> : <select aria-label={`Change ${entry.title} status`} className="field !w-auto !py-2" value={entry.status} onChange={(event) => void updateStatus(entry, event.target.value)}>{["Paid","Pending","Overdue","Completed","Recorded"].map((value) => <option key={value}>{value}</option>)}</select>}</div>
+        <div>{readOnly || financialEntryTypes.has(entry.entry_type) ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">{entry.status}</span> : <select aria-label={`Change ${entry.title} status`} className="field !w-auto !py-2" value={entry.status} onChange={(event) => void updateStatus(entry, event.target.value)}>{["Paid","Pending","Overdue","Completed","Recorded"].map((value) => <option key={value}>{value}</option>)}</select>}</div>
       </li>)}
       {entries.length === 0 && <li className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500">There are no recorded progress entries yet.</li>}
     </ol>
   </div>;
 }
+

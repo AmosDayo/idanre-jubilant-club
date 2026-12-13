@@ -20,7 +20,7 @@ const sharingFields: Array<{ key: keyof Omit<Preferences, "email_notifications_e
   { key: "share_occupation", label: "Share my occupation", description: "Show your occupation in the directory and member profile." },
   { key: "share_join_date", label: "Share when I joined", description: "Show your membership start date to other members." },
   { key: "share_progress", label: "Share club activity milestones", description: "Share attendance, meetings, projects, and community service. Contribution sharing is controlled separately." },
-  { key: "share_financial_activity", label: "Share contribution activity and amounts", description: "Other members can see contribution titles, dates, status, and amounts. Receipt references remain private." }
+  { key: "share_financial_activity", label: "Share historical contributions in the directory", description: "This controls the older archive only. All active members can already view and export the shared club ledger, including names, payments and balances." }
 ];
 const notificationFields: Array<{ key: "email_notifications_enabled"; label: string; description: string }> = [
   { key: "email_notifications_enabled", label: "Email me club updates", description: "Receive event and announcement emails. In-app notifications stay on." }
@@ -79,3 +79,4 @@ export default function MemberPreferences({ memberId, initial }: { memberId: str
     <button disabled={saving} className="btn btn-primary disabled:opacity-60"><Save size={16}/>{saving ? "Saving…" : "Save preferences"}</button>
   </form>;
 }
+

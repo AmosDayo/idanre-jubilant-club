@@ -19,7 +19,7 @@ const sections = [
     label: "Club Operations",
     icon: CalendarDays,
     links: [
-      { href: "/admin/events", label: "Manage events", icon: CalendarDays },
+      {href:"/dashboard/office",label:"Club office",icon:ShieldCheck},{href:"/dashboard/finance",label:"Club finances",icon:BookOpen},{ href: "/admin/events", label: "Manage events", icon: CalendarDays },
       { href: "/events", label: "View published events", icon: CalendarDays },
       { href: "/admin/announcements", label: "Publish announcements", icon: Megaphone },
       { href: "/updates", label: "View member updates", icon: Megaphone },
@@ -82,3 +82,4 @@ export default function AdminNavigation() {
     </div>
   </nav>;
 }
+

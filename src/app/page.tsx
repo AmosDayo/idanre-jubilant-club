@@ -123,6 +123,8 @@ export default async function Home() {
   };
   const gallery = (galleryData || []) as GalleryItem[];
   const events = (eventsData || []) as EventItem[];
+  const {data: identity}=await supabase.from("club_identity").select("info").maybeSingle();
+  const info:Record<string,string>=identity?.info||{};
   const titleLines = content.heroTitle.split("\n");
   const primaryCtaHref = validLink(content.primaryCtaUrl) || "/signup";
 
@@ -130,7 +132,7 @@ export default async function Home() {
   const navigationLinks = content.quickLinks.flatMap((item) => {
     const href = validLink(item.href);
     const label = item.label.trim();
-    if (!href) return [];
+    if (!href || (href==="#gallery" && !gallery.length)) return [];
     const canonicalHref = href.startsWith("/") ? href.replace(/\/+$/, "") || "/" : href;
     if (!label || seenNavigationHrefs.has(canonicalHref)) return [];
     seenNavigationHrefs.add(canonicalHref);
@@ -145,7 +147,7 @@ export default async function Home() {
     <header className="absolute z-10 w-full border-b border-white/15 text-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">IJ</div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">{info.crest?.startsWith('https://')?<Image alt="Club crest" src={info.crest} width={44} height={44} unoptimized/>:'IJ'}</div>
           <div><div className="serif text-lg leading-tight">Idanre Jubilant Club</div><div className="text-[10px] uppercase tracking-[.24em] text-white/85">Together in purpose</div></div>
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-white md:flex">{publicNavigationLinks.map((item)=><a key={`${item.label}-${item.href}`} href={item.href} className="rounded-sm hover:text-amber-300">{item.label}</a>)}</nav>
@@ -154,7 +156,7 @@ export default async function Home() {
     </header>
 
     <main id="main-content" tabIndex={-1} className="min-h-screen">
-    <section aria-labelledby="homepage-title" className="relative isolate flex min-h-[760px] w-full items-center overflow-hidden bg-slate-950 px-6 pb-20 pt-56 text-white sm:pt-40 md:min-h-[850px]">
+    <section aria-labelledby="homepage-title" className="relative isolate flex min-h-[620px] w-full items-center overflow-hidden bg-slate-950 px-6 pb-20 pt-40 text-white sm:pt-40 md:min-h-[700px]">
       <Image src={content.heroImageUrl || fallbackContent.heroImageUrl} alt="" aria-hidden fill priority unoptimized sizes="100vw" className="object-cover object-center"/>
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-950/30"/>
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/35"/>
@@ -169,12 +171,13 @@ export default async function Home() {
       </div>
     </section>
 
+    {(info.welcome||info.history)&&<section className="mx-auto grid max-w-7xl gap-8 px-6 pt-14 md:grid-cols-2">{[["President’s welcome",info.welcome],["Club history",info.history]].map(([title,body])=>body&&<div key={title}><h2 className="serif mb-3 text-3xl">{title}</h2><p className="whitespace-pre-line">{body}</p></div>)}</section>}
     <section id="heritage" tabIndex={-1} className="mx-auto grid max-w-7xl gap-12 px-6 py-24 md:grid-cols-2 md:items-center">
       <div><div className="eyebrow">Who we are</div><h2 className="serif mt-4 text-4xl leading-tight text-[#102b3f] md:text-5xl">{content.aboutTitle}</h2></div>
       <div>{content.aboutImageUrl && <div className="relative mb-6 h-64 overflow-hidden rounded-3xl">{/* Uploaded by a trusted administrator. */}<Image src={content.aboutImageUrl} alt="Idanre Jubilant Club community" fill unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-cover"/></div>}<p className="text-lg leading-8 text-slate-600">{content.aboutText}</p></div>
     </section>
 
-    <section className="relative isolate overflow-hidden bg-slate-900 px-6 py-20 text-white">{content.impactImageUrl && <Image src={content.impactImageUrl} alt="" aria-hidden fill unoptimized sizes="100vw" className="object-cover opacity-25"/>}<div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 to-slate-900/65"/><div className="relative mx-auto grid max-w-7xl gap-10 md:grid-cols-2 md:items-center"><div><div className="eyebrow !text-amber-300">Our impact</div><h2 className="serif mt-4 text-4xl md:text-5xl">{content.impactTitle}</h2></div><p className="text-lg leading-8 text-white/80">{content.impactText}</p></div></section>
+    <section className="relative isolate overflow-hidden bg-slate-900 px-6 py-20 text-white">{content.impactImageUrl && <Image src={content.impactImageUrl} alt="" aria-hidden fill unoptimized sizes="100vw" className="object-cover opacity-25"/>}<div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 to-slate-900/65"/><div className="relative mx-auto grid max-w-7xl gap-10 md:grid-cols-2 md:items-center"><div><div className="eyebrow !text-amber-300">Our impact</div><h2 className="serif mt-4 text-4xl md:text-5xl">{content.impactTitle}</h2></div><p className="text-lg leading-8 text-white/80">{info.impact||content.impactText}</p></div></section>
 
     {content.executives.length > 0 && <section className="mx-auto max-w-7xl px-6 py-20"><div className="text-center"><div className="eyebrow">Leadership</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.executivesTitle}</h2></div><div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{content.executives.map((person, index) => <article key={`${person.name}-${index}`} className="panel overflow-hidden">{person.imageUrl ? <div className="relative h-56"><Image src={person.imageUrl} alt={person.name} fill unoptimized sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover"/></div> : <div className="flex h-40 items-center justify-center bg-[#e8f1ec] text-5xl text-[#075e4b]">{person.name.slice(0, 1)}</div>}<div className="p-5"><div className="font-semibold text-[#102b3f]">{person.name}</div><div className="mt-1 text-sm text-[#075e4b]">{person.title}</div>{person.bio && <p className="mt-3 text-sm leading-6 text-slate-500">{person.bio}</p>}</div></article>)}</div></section>}
 
@@ -198,14 +201,15 @@ export default async function Home() {
       </div>}
       <div className="mt-6"><Link href="/events" className="btn btn-outline min-h-11">See events and RSVP<ArrowRight size={16}/></Link></div>
     </section>
-    <section id="gallery" tabIndex={-1} className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Life together</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.galleryTitle}</h2></div><p className="max-w-md text-slate-500">{content.galleryDescription}</p></div>{gallery.length ? <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{gallery.map((item) => <article key={item.id} className="group overflow-hidden rounded-2xl bg-[#102b3f]"><div className="relative aspect-[4/3]">{item.media_type === "video" ? <video className="h-full w-full object-cover" src={item.media_url} controls preload="metadata" aria-label={item.title}/> : <Image src={item.media_url} alt={item.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105"/>}{item.media_type === "video" && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white"><Play size={16}/></span>}</div><div className="p-4 text-white"><h3 className="font-semibold">{item.title}</h3>{item.caption && <p className="mt-1 text-sm text-white/60">{item.caption}</p>}</div></article>)}</div> : <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">Club photos and videos will appear here.</div>}</div></section>
-    <section aria-labelledby="social-title" className="bg-[#f7f7f2] px-6 py-14"><div className="mx-auto max-w-7xl text-center"><div className="eyebrow">Stay in touch</div><h2 id="social-title" className="serif mt-2 text-3xl text-[#102b3f]">Connect with our community</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">Follow Idanre Jubilant Club for community news, events and updates.</p><nav aria-label="Follow Idanre Jubilant Club" className="mt-7 flex flex-wrap items-center justify-center gap-3">{socialLinks.map(({ label, key }) => { const href = content.socialLinks?.[key]; return href && /^https:\/\//i.test(href) ? <a key={key} aria-label={`Follow us on ${label}`} title={label} href={href} target="_blank" rel="noopener noreferrer" className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-[#102b3f] shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:text-[#075e4b]"><SocialBrandIcon brand={key} className="h-5 w-5"/></a> : null; })}</nav></div></section>
+    {gallery.length>0 && <section id="gallery" tabIndex={-1} className="bg-white px-6 py-20"><div className="mx-auto max-w-7xl"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow">Life together</div><h2 className="serif mt-3 text-4xl text-[#102b3f]">{content.galleryTitle}</h2></div><p className="max-w-md text-slate-500">{content.galleryDescription}</p></div>{gallery.length ? <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{gallery.map((item) => <article key={item.id} className="group overflow-hidden rounded-2xl bg-[#102b3f]"><div className="relative aspect-[4/3]">{item.media_type === "video" ? <video className="h-full w-full object-cover" src={item.media_url} controls preload="metadata" aria-label={item.title}/> : <Image src={item.media_url} alt={item.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105"/>}{item.media_type === "video" && <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white"><Play size={16}/></span>}</div><div className="p-4 text-white"><h3 className="font-semibold">{item.title}</h3>{item.caption && <p className="mt-1 text-sm text-white/60">{item.caption}</p>}</div></article>)}</div> : <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">Club photos and videos will appear here.</div>}</div></section>}
+    {Object.values(content.socialLinks).some(v=>v?.startsWith('https://')) && <section aria-labelledby="social-title" className="bg-[#f7f7f2] px-6 py-14"><div className="mx-auto max-w-7xl text-center"><div className="eyebrow">Stay in touch</div><h2 id="social-title" className="serif mt-2 text-3xl text-[#102b3f]">Connect with our community</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">Follow Idanre Jubilant Club for community news, events and updates.</p><nav aria-label="Follow Idanre Jubilant Club" className="mt-7 flex flex-wrap items-center justify-center gap-3">{socialLinks.map(({ label, key }) => { const href = content.socialLinks?.[key]; return href && /^https:\/\//i.test(href) ? <a key={key} aria-label={`Follow us on ${label}`} title={label} href={href} target="_blank" rel="noopener noreferrer" className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-[#102b3f] shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:text-[#075e4b]"><SocialBrandIcon brand={key} className="h-5 w-5"/></a> : null; })}</nav></div></section>}
+    <section className="mx-auto max-w-7xl px-6 py-16" id="membership"><div className="eyebrow">Membership</div><h2 className="serif my-4 text-4xl">Join the club</h2><p className="max-w-2xl whitespace-pre-line">{info.rules||'Apply with your name and email. The club reviews applications before granting full access. Approved members can RSVP to events, follow projects and review the shared financial ledger.'}</p><div className="mt-5 flex flex-wrap gap-5"><Link className="btn btn-primary" href="/signup">Apply for membership</Link><Link className="btn btn-outline" href="/privacy">Privacy & membership</Link>{info.email&&<a className="btn btn-outline" href={'mailto:'+info.email}>{info.email}</a>}</div></section>
     </main>
     <footer className="bg-slate-950 px-6 py-8 text-white/65">
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center">
         <div>
           <span className="serif text-white">Idanre Jubilant Club</span>
-          <p className="mt-1 text-xs">Private membership information. Shared purpose.</p>
+          <p className="mt-1 text-xs">Member portal · Events · Club finances</p>
           {content.contactEmail && <a className="mt-2 inline-block text-xs hover:text-white" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -229,3 +233,4 @@ export default async function Home() {
     </footer>
   </>;
 }
+

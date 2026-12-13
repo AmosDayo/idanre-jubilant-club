@@ -19,7 +19,7 @@ export default function MemberNavigation({ userId }: { userId: string }) {
     return pathname === path || pathname.startsWith(`${path}/`);
   }
 
-  const clubActive = ["/dashboard/finance", "/members", "/events", "/updates", "/resources"].some(isActive);
+  const clubActive = ["/dashboard/office","/dashboard/finance", "/members", "/events", "/updates", "/resources"].some(isActive);
   const accountActive = [
     "/dashboard/notifications",
     `${profilePath}#member-overview`,
@@ -45,7 +45,7 @@ export default function MemberNavigation({ userId }: { userId: string }) {
         </summary>
         <div className="mt-1 grid w-full gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg sm:absolute sm:left-0 sm:top-full sm:z-50 sm:mt-2 sm:w-64">
           <Link href="/members" aria-current={isActive("/members") ? "page" : undefined} className={linkClass(isActive("/members"))}><Users size={17} aria-hidden="true"/>Members</Link>
-          <Link href="/dashboard/finance" className={linkClass(isActive("/dashboard/finance"))}><CircleDollarSign size={17}/>Club finances</Link>
+          <Link href="/dashboard/office" className={linkClass(isActive("/dashboard/office"))}><BookOpen size={17}/>Club office</Link><Link href="/dashboard/finance" className={linkClass(isActive("/dashboard/finance"))}><CircleDollarSign size={17}/>Club finances</Link>
           <Link href="/events" aria-current={isActive("/events") ? "page" : undefined} className={linkClass(isActive("/events"))}><CalendarDays size={17} aria-hidden="true"/>Events</Link>
           <Link href="/updates" aria-current={isActive("/updates") ? "page" : undefined} className={linkClass(isActive("/updates"))}><Megaphone size={17} aria-hidden="true"/>Updates</Link>
           <Link href="/resources" aria-current={isActive("/resources") ? "page" : undefined} className={linkClass(isActive("/resources"))}><BookOpen size={17} aria-hidden="true"/>Resources</Link>
@@ -70,3 +70,4 @@ export default function MemberNavigation({ userId }: { userId: string }) {
     </div>
   </nav>;
 }
+

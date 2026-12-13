@@ -22,7 +22,6 @@ const kinds = [
   "Dues",
   "Levy",
   "Income",
-  "Expense",
   "Investment",
   "Interest",
   "Redemption",
@@ -54,6 +53,9 @@ const dateTime = (s: string) =>
   }) + " WAT";
 export default function Finance() {
   const db = useMemo(() => createClient(), []);
+  const [budgets, setBudgets] = useState<
+    { day: string; amount: number; kind: string }[]
+  >([]);
   const [data, set] = useState<Snapshot | null>(null),
     [error, fail] = useState(""),
     [live, online] = useState(false),
@@ -70,9 +72,17 @@ export default function Finance() {
     token = useRef("");
   const refresh = useCallback(async () => {
     const id = ++version.current;
-    const { data, error } = await db.rpc("finance_read");
+    const [{ data, error }, office] = await Promise.all([
+      db.rpc("finance_read"),
+      db.rpc("club_overview"),
+    ]);
     if (id !== version.current) return;
     set(error ? null : data);
+    setBudgets(
+      office.data?.cases?.filter(
+        (c: { kind: string }) => c.kind === "Budget",
+      ) || [],
+    );
     fail(
       error
         ? "Finance unavailable. Check your connection and active membership. Administrators must verify through the admin panel."
@@ -164,6 +174,15 @@ export default function Finance() {
     const rows = entries.filter((e) => e.day.startsWith(month));
     return { month, income: flow(rows, 1), expense: flow(rows, -1) };
   });
+  const year = Number(today().slice(0, 4));
+  const budget = budgets
+    .filter((b) => b.day.startsWith(String(year)))
+    .reduce((s, b) => s + Math.round(b.amount * 100), 0);
+  const start = period.length === 4 ? period + "-01-01" : period + "-01";
+  const opening = sum(
+    entries.filter((e) => e.day < start),
+    cash,
+  );
   const peak = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
   const report =
     tab === "Dues"
@@ -268,10 +287,16 @@ export default function Finance() {
         return;
       }
       const file = fields.get("file");
-      let items;
+      let items: Record<string, FormDataEntryValue | boolean>[];
       if (file instanceof File) {
         if (file.size > 500000) throw Error("Maximum file size is 500 KB.");
-        items = parseCSV(await file.text());
+        items = parseCSV(await file.text()).map((row) => ({
+          ...row,
+          kind: row.kind,
+          imported: true,
+        }));
+        if (items.some((item) => item.kind === "Expense"))
+          throw Error("Submit expenses in Club office for review.");
       } else {
         const row = Object.fromEntries(fields);
         if (row.period) row.period += "-01";
@@ -316,6 +341,7 @@ export default function Finance() {
       <div className="wrap">
         <header>
           <Link href={data.admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
+          <Link href="/dashboard/office">Club office & expenses →</Link>
           <button onClick={refresh}>
             <RefreshCw size={15} />
             {live ? "Live" : "Updates every 30s"}
@@ -377,6 +403,45 @@ export default function Finance() {
                 </article>
               ))}
             </div>
+            <article>
+              <h3>Annual income and expenses</h3>
+              {[year, year - 1].map((y) => {
+                const rows = entries.filter((e) => e.day.startsWith(String(y)));
+                return (
+                  <p key={y}>
+                    {y} · Income {money(flow(rows, 1))} · Expenses{" "}
+                    {money(flow(rows, -1))}
+                    {y === year && budget > 0
+                      ? " · Budget remaining " + money(budget - flow(rows, -1))
+                      : ""}
+                  </p>
+                );
+              })}
+            </article>
+            <article>
+              <h3>Outstanding by billing month</h3>
+              {["Current and future", "1–2 months ago", "3+ months ago"].map(
+                (label, i) => (
+                  <p key={label}>
+                    {label} ·{" "}
+                    {money(
+                      bills.reduce((s, b) => {
+                        const age =
+                          (year - Number(b.month.slice(0, 4))) * 12 +
+                          Number(today().slice(5, 7)) -
+                          Number(b.month.slice(5, 7));
+                        return (
+                          s +
+                          ((age <= 0 ? 0 : age <= 2 ? 1 : 2) === i
+                            ? b.due - b.paid
+                            : 0)
+                        );
+                      }, 0),
+                    )}
+                  </p>
+                ),
+              )}
+            </article>
             <article>
               <h3>Bank reconciliation</h3>
               {bank ? (
@@ -477,6 +542,12 @@ export default function Finance() {
             </div>
             {tab === "Transactions" && (
               <article>
+                {!mine && !q && /^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period) && (
+                  <p>
+                    {period} · Opening cash {money(opening)} · Closing cash{" "}
+                    {money(opening + sum(list, cash))}
+                  </p>
+                )}
                 Income {money(flow(list, 1))} · Expenses {money(flow(list, -1))}{" "}
                 · Net cash movement {money(sum(list, cash))}
               </article>
@@ -524,7 +595,7 @@ export default function Finance() {
                     {report.slice(1).map((r, i) => (
                       <tr key={i}>
                         {r.map((c, j) => (
-                          <td key={j}>
+                          <td key={j} data-label={report[0][j]}>
                             {typeof c === "number" && j > 0 && j !== 8
                               ? money(Math.round(c * 100))
                               : c}
@@ -609,6 +680,9 @@ export default function Finance() {
                     </select>
                   </label>
                   <p>{hints[kind]}</p>
+                  <Link href="/dashboard/office" className="underline">
+                    Submit an expense, review older payments or bill all members
+                  </Link>
                   {kind === "Import" ? (
                     <>
                       <p>

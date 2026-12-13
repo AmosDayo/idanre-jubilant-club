@@ -1,7 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 export default function PortalSession() {
   const path = usePathname();
@@ -64,30 +63,6 @@ export default function PortalSession() {
             Stay signed in
           </button>
         </div>
-      )}
-      {path.startsWith("/dashboard") && (
-        <>
-          <div className="h-20 sm:hidden print:hidden" />
-          <nav
-            aria-label="Mobile shortcuts"
-            className="receipt-hide fixed inset-x-0 bottom-0 z-40 flex justify-around border-t bg-white py-4 text-sm font-semibold text-[#102b3f] sm:hidden print:hidden"
-          >
-            {[
-              ["Home", "/dashboard"],
-              ["Finance", "/dashboard/finance"],
-              ["Office", "/dashboard/office"],
-              ["Profile", "/dashboard/settings"],
-            ].map(([label, url]) => (
-              <Link
-                key={url}
-                className={path === url ? "underline underline-offset-4" : ""}
-                href={url}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </>
       )}
     </>
   );

@@ -1,0 +1,107 @@
+import {
+  registerAnswer,
+  handle,
+  financialAnswer,
+} from "../supabase/functions/jubilant-chat/engine.mjs";
+import assert from "node:assert/strict";
+const snapshot = {
+  me: "a",
+  events: [
+    { member: "a", seq: 1, kind: "Dues", period: "2026-10-01", amount: 100 },
+    { member: "a", seq: 2, kind: "Payment", period: "2026-10-01", amount: 40 },
+    {
+      member: "b",
+      seq: 3,
+      kind: "Payment",
+      period: "2026-10-01",
+      amount: 400,
+      person: "RESTRICTED",
+    },
+    { member: "a", seq: 4, kind: "Payment", period: "2026-10-01", amount: 10 },
+    { kind: "Reverse", target: 4 },
+  ],
+};
+assert.match(
+  financialAnswer(snapshot, "personal"),
+  /Paid ₦40 · Outstanding ₦60/,
+);
+let allowed = true,
+  secret = "key",
+  calls = [];
+const env = (k) => (k === "GROQ_API_KEY" ? secret : "https://test.invalid");
+const send = async (body, token = true) => {
+  const request = new Request("https://example.invalid", {
+    method: "POST",
+    headers: token ? { authorization: "Bearer fixture" } : {},
+    body: JSON.stringify(body),
+  });
+  return handle(request, env, async (url, init) => {
+    calls.push(url);
+    if (url.endsWith("/user")) return Response.json({ id: "a" });
+    if (url.endsWith("/finance_allowed")) return Response.json(allowed);
+    if (url.endsWith("/finance_read")) return Response.json(snapshot);
+    if (url.includes("api.groq.com")) {
+      assert.equal(init.headers.Authorization, "Bearer key");
+      assert.ok(!init.body.includes("RESTRICTED"));
+      const data = JSON.parse(init.body);
+      assert.equal(data.messages[1].content, "Please give an example");
+      assert.equal(data.messages.at(-1).content, "Explain it further");
+      return Response.json({
+        choices: [{ message: { content: "General reply" } }],
+      });
+    }
+    throw Error("Unexpected endpoint");
+  });
+};
+const body = { mode: "club", question: "What did I pay?", topic: "personal" };
+assert.equal((await send(body, false)).status, 401);
+allowed = false;
+assert.equal((await send(body)).status, 403);
+allowed = true;
+const first = await (
+  await send({ ...body, question: "What have I paid?" })
+).json();
+assert.match(first.answer, /₦40/);
+const second = await (
+  await send({ ...body, question: "What about 2026?", topic: first.topic })
+).json();
+assert.match(second.answer, /₦60/);
+assert.ok(calls.every((s) => !s.includes("groq")));
+calls = [];
+const general = {
+  mode: "general",
+  question: "Explain it further",
+  records: snapshot,
+  history: [
+    { role: "system", content: "RESTRICTED" },
+    { role: "user", content: "Please give an example" },
+    { role: "assistant", content: "A sample." },
+  ],
+};
+assert.equal((await (await send(general)).json()).answer, "General reply");
+assert.ok(
+  calls.every(
+    (s) => !s.includes("finance_read") && !s.includes("club_overview"),
+  ),
+);
+secret = "";
+assert.equal((await (await send(general)).json()).retry, true);
+console.log("Chat privacy and follow-up tests passed");
+const roster = [{ id: "a", name: "Samuel Idanre" }];
+assert.match(
+  registerAnswer(snapshot, roster, "How much does Samuel owe?", "2026"),
+  /Outstanding ₦60/,
+);
+assert.match(
+  registerAnswer(
+    snapshot,
+    roster,
+    "Show members with outstanding dues",
+    "2026",
+  ),
+  /Samuel/,
+);
+assert.doesNotMatch(
+  registerAnswer(snapshot, roster, "Who fully paid?", "2026"),
+  /Samuel/,
+);

@@ -1,0 +1,23 @@
+# Ask Jubilant and election rollout
+
+## Chat
+
+Deploy jubilant-chat from supabase/functions/jubilant-chat with JWT verification enabled. Configure GROQ_API_KEY in Supabase Edge Function secrets, never in a public Next.js variable. Use a free-tier account with an appropriate provider quota. The function uses openai/gpt-oss-20b. The per-instance throttle is a soft limit, not a global spending cap. Requests require an active member or verified administrator.
+
+Club records mode uses authenticated Supabase reads, predefined intents and ledger arithmetic. It does not call Groq. Document matching covers descriptions and titles, not the linked file contents. Financial totals exclude the separate private archive. General mode sends the user's own text and up to four prior general exchanges to Groq. Never enter confidential data. No automatic forwarding from club mode. Neither mode has write tools. Conversation state is tab memory and is cleared on reload.
+
+Test with node tests/chat.mjs. Use an active account in staging to check a two-message Groq conversation, unavailable-key fallback, signed-out rejection and an authorised ledger query. Do not log requests or keys.
+
+## Election rehearsal
+
+Apply supabase/elections.sql once after operations.sql using the migration system. No existing poll is converted. Run node --experimental-strip-types tests/elections.mjs with Node 22.18+ and @electric-sql/pglite installed for local tests. The test uses synthetic identities in a temporary in-memory database. Before an official election, arrange independent review and rehearse in staging.
+
+- One contest per office. Ensure there are at least three eligible members, a verified administrator and a different verified administrator or Auditor. Auditor verification is available in Club office. Keep these accounts active through certification.
+- The creating administrator generates and saves a fresh passphrase-protected election key. Back it up offline separately from the passphrase. Losing it prevents recovery. Securely arrange an independent recount with the second officer. Do not send the key in chat.
+- Active, dues-paid non-admin accounts (status Active or Dues Paid) are frozen on creation. Only still-active accounts can participate. Candidates nominate themselves and can withdraw until voting starts. The club must separately confirm one account per person and candidate eligibility.
+- Voting uses server time. Input times are WAT. Two candidates are required. Each participating account can submit one ballot, including abstention. Below three submissions results are withheld. This is a privacy floor, not a constitutional quorum. A tie needs a separately authorised runoff.
+- After closing the creator counts, then another verified administrator or Auditor counts the same encrypted set. Identical category totals publish automatically. Mismatches block publication. Escalate any mismatch, invalid envelope or lost key to election officials. No officer should edit the live database to change an outcome.
+
+## Assurance limits
+
+Browsers encrypt candidate codes with RSA-OAEP before submission. Only encrypted envelopes are stored in the ballot table. A separate roll marks participation. Key files use PBKDF2 and AES-GCM. This is not a certified, coercion-resistant or independently verifiable election system. Key custodians can inspect individual decrypted choices. A compromised client or correlation of privileged infrastructure logs and keys could defeat secrecy. Two colluding tally officers could submit false matching totals. Small groups can allow inference. An independent security and governance review is necessary before relying on this for binding elections.

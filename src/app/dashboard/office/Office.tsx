@@ -58,7 +58,67 @@ const offices = [
   "Welfare Officer",
   "General Secretary",
 ];
-export default function OfficePage() {
+const sections: Record<string, [string, string, string]> = {
+  meetings: [
+    "Meetings & minutes",
+    "Meeting",
+    "View agendas and decisions. For invitations and attendance, open Events.",
+  ],
+  projects: [
+    "Projects",
+    "Project",
+    "Track planned amounts and published outcomes.",
+  ],
+  polls: [
+    "Advisory polls",
+    "Poll",
+    "One vote per account. These polls are not secret elections.",
+  ],
+  disputes: [
+    "Payment disputes",
+    "Dispute",
+    "Ask the Financial Secretary to review a payment.",
+  ],
+  welfare: [
+    "Welfare",
+    "Welfare",
+    "Send a private support request to the Welfare Officer.",
+  ],
+  approvals: [
+    "Expense approvals",
+    "Expense",
+    "Treasurer verification, presidential approval and final posting.",
+  ],
+  budgets: [
+    "Budgets",
+    "Budget",
+    "Approved budget entries add to the total for their year.",
+  ],
+  roles: [
+    "Roles & permissions",
+    "",
+    "Appoint officers and manage financial responsibilities.",
+  ],
+  website: ["Website management", "", "Update approved public information."],
+  billing: [
+    "Billing & reconciliation",
+    "",
+    "Manage monthly charges and review private contributions.",
+  ],
+  audit: [
+    "Officer activity",
+    "",
+    "Review the latest administrative decisions.",
+  ],
+};
+export default function OfficePage({ section }: { section: string }) {
+  const [filter, setFilter] = useState(""),
+    [stage, setStage] = useState("all");
+  const [title, kind, description] = sections[section] || [
+    "Club office",
+    "",
+    "Choose a service or review your assigned responsibilities.",
+  ];
   const db = useMemo(() => createClient(), []);
   const [state, set] = useState<{
     o: Office;
@@ -67,7 +127,6 @@ export default function OfficePage() {
   } | null>(null);
   const [msg, say] = useState(""),
     [busy, wait] = useState(false),
-    [kind, pick] = useState("Dispute"),
     [factor, enrol] = useState({ id: "", secret: "" });
   const load = useCallback(async () => {
     const [o, f, info] = await Promise.all([
@@ -106,6 +165,29 @@ export default function OfficePage() {
     ...(publish ? ["Meeting", "Project", "Poll"] : []),
     ...(secretary ? ["Expense", "Budget"] : []),
   ];
+  const visible = Object.entries(sections).filter(([key]) => {
+    if (key === "roles" || key === "website") return admin;
+    if (key === "billing") return secretary;
+    if (key === "audit") return admin || o.role === "Auditor";
+    if (key === "approvals")
+      return [
+        "Financial Secretary",
+        "Treasurer",
+        "President",
+        "Auditor",
+      ].includes(o.role);
+    return true;
+  });
+  const permitted = !section || visible.some(([key]) => key === section);
+  const rows = o.cases.filter(
+    (c) =>
+      c.kind === kind &&
+      (stage === "all" || c.stage === stage) &&
+      [c.detail, c.label, c.response, c.day]
+        .join(" ")
+        .toLowerCase()
+        .includes(filter.toLowerCase()),
+  );
   const model = ledger(f);
   async function run(
     action: string,
@@ -140,6 +222,17 @@ export default function OfficePage() {
         let batch: Record<string, string>[] = [];
         if (action === "Create" && fields.kind === "Expense" && fields.welfare)
           fields.detail = "[Welfare] " + fields.detail;
+        if (action === "Create" && fields.kind === "Project") {
+          fields.detail = [
+            fields.detail,
+            "Coordinator: " + fields.coordinator,
+            "Target: " + fields.target,
+            "Progress: " + fields.progress + "%",
+            "Milestones: " + fields.milestones,
+          ].join("\n");
+          if (fields.detail.length > 1200)
+            throw Error("Shorten the project details to fit 1,200 characters.");
+        }
         if (action === "Bill") {
           const amount = fields.amount,
             month = fields.period;
@@ -229,14 +322,21 @@ export default function OfficePage() {
     <main className="office mx-auto max-w-5xl space-y-5 px-5 py-8">
       <nav className="flex flex-wrap gap-5">
         <Link href={admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
+        <Link href="/dashboard/office">Club office</Link>
         <Link href="/dashboard/finance">Club finances</Link>
         <Link href="/resources">Documents</Link>
         <Link href="/events">Events</Link>
       </nav>
       <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
         <p className="text-sm text-amber-200">{o.role}</p>
-        <h1 className="serif text-4xl">Club office</h1>
-        <p>Requests, decisions and project updates</p>
+        <h1 className="serif text-4xl">
+          {permitted ? title : "Section unavailable"}
+        </h1>
+        <p>
+          {permitted
+            ? description
+            : "This section is unavailable for your role."}
+        </p>
       </header>
       {msg && (
         <p
@@ -270,76 +370,121 @@ export default function OfficePage() {
           </button>
         </form>
       )}
+      {(!section || !permitted) && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map(([slug, [name, type, desc]]) => (
+            <Link
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-amber-500"
+              href={"/dashboard/office/" + slug}
+              key={slug}
+            >
+              <strong className="text-lg">{name} →</strong>
+              <p className="my-2 text-sm">{desc}</p>
+              {type && (
+                <small>
+                  {
+                    o.cases.filter(
+                      (c) =>
+                        c.kind === type &&
+                        !["Closed", "Rejected", "Posted"].includes(c.stage),
+                    ).length
+                  }{" "}
+                  active
+                </small>
+              )}
+            </Link>
+          ))}
+          {secretary && (
+            <Link className="btn btn-primary" href="/dashboard/finance/manage">
+              Post transactions
+            </Link>
+          )}
+        </div>
+      )}
       {admin && (
         <>
-          <details>
-            <summary>Appoint officers</summary>
-            <p>
-              Each office requires a separate active member. Assign the
-              Financial Secretary under Club finances.
-            </p>
-            {offices.map((k) => (
-              <form
-                key={k + o.officers[k]}
-                onSubmit={submit("Office", { kind: k })}
-              >
-                <label>
-                  {k}
-                  <select name="person" defaultValue={o.officers[k] || ""}>
-                    <option value="">Vacant</option>
-                    {f.people.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button disabled={busy}>Update office</button>
-              </form>
-            ))}
-            <button
-              onClick={() =>
-                download(
-                  [["Member", "ID"], ...f.people.map((p) => [p.name, p.id])],
-                  "active-members",
-                )
-              }
-            >
-              Export active roster
-            </button>
-          </details>
-          <details>
-            <summary>Public website details</summary>
-            <form onSubmit={submit("Identity")}>
-              <label>
-                Official email
-                <input name="email" type="email" defaultValue={info.email} />
-              </label>
-              <label>
-                Crest image URL
-                <input
-                  name="crest"
-                  type="url"
-                  pattern="https://.+"
-                  defaultValue={info.crest}
-                />
-              </label>
-              {["history", "welcome", "rules", "impact"].map((k) => (
-                <label key={k}>
-                  {k === "welcome"
-                    ? "President’s welcome"
-                    : k === "rules"
-                      ? "Membership rules"
-                      : k}
-                  <textarea name={k} defaultValue={info[k]} maxLength={1800} />
-                </label>
+          {section === "roles" && (
+            <details open>
+              <summary>Appoint officers</summary>
+              <Link className="underline" href="/dashboard/finance/manage">
+                Assign Financial Secretary →
+              </Link>
+              <p>
+                Each office requires a separate active member. Assign the
+                Financial Secretary under Club finances.
+              </p>
+              {offices.map((k) => (
+                <form
+                  key={k + o.officers[k]}
+                  onSubmit={submit("Office", { kind: k })}
+                >
+                  <label>
+                    {k}
+                    <select name="person" defaultValue={o.officers[k] || ""}>
+                      <option value="">Vacant</option>
+                      {f.people.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button disabled={busy}>Update office</button>
+                </form>
               ))}
-              <button disabled={busy}>Publish details</button>
-            </form>
-          </details>
+              <button
+                onClick={() =>
+                  download(
+                    [["Member", "ID"], ...f.people.map((p) => [p.name, p.id])],
+                    "active-members",
+                  )
+                }
+              >
+                Export active roster
+              </button>
+            </details>
+          )}
+          {section === "website" && (
+            <details open>
+              <summary>Public website details</summary>
+              <Link href="/admin/content" className="underline">
+                Edit homepage and leadership →
+              </Link>
+              <form onSubmit={submit("Identity")}>
+                <label>
+                  Official email
+                  <input name="email" type="email" defaultValue={info.email} />
+                </label>
+                <label>
+                  Crest image URL
+                  <input
+                    name="crest"
+                    type="url"
+                    pattern="https://.+"
+                    defaultValue={info.crest}
+                  />
+                </label>
+                {["history", "welcome", "rules", "impact"].map((k) => (
+                  <label key={k}>
+                    {k === "welcome"
+                      ? "President’s welcome"
+                      : k === "rules"
+                        ? "Membership rules"
+                        : k}
+                    <textarea
+                      name={k}
+                      defaultValue={info[k]}
+                      maxLength={1800}
+                    />
+                  </label>
+                ))}
+                <button disabled={busy}>Publish details</button>
+              </form>
+            </details>
+          )}
         </>
       )}
-      {secretary && o.verified && (
+      {section === "billing" && secretary && o.verified && (
         <>
           <details>
             <summary>
@@ -419,126 +564,203 @@ export default function OfficePage() {
           </details>
         </>
       )}
-      <form onSubmit={submit("Create", { kind })}>
-        <h2>New request or update</h2>
-        <label>
-          Type
-          <select value={kind} onChange={(e) => pick(e.target.value)}>
-            {options.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <p>
-          {{
-            Dispute:
-              "Only you and the Financial Secretary. Include the transaction reference.",
-            Welfare:
-              "Only you and the Welfare Officer. Avoid medical or banking details.",
-            Expense:
-              "Treasurer review → President approval → Financial Secretary posts. Description becomes visible to members.",
-            Poll: "Members see totals after the poll closes. Votes cannot be changed.",
-          }[kind] || "Visible to all members."}
-        </p>
-        <label>
-          {kind === "Poll"
-            ? "Last voting day (WAT)"
-            : kind === "Budget"
-              ? "Budget year (select a date)"
-              : "Date"}
-          <input name="day" type="date" required defaultValue={today()} />
-        </label>
-        {kind === "Expense" && (
-          <label>
-            <input
-              type="checkbox"
-              name="welfare"
-              style={{ display: "inline", width: "auto" }}
-            />{" "}
-            Charge welfare fund
-          </label>
-        )}
-        {["Budget", "Expense", "Project"].includes(kind) && (
-          <label>
-            Amount (₦)
-            <input name="amount" type="number" min=".01" step=".01" required />
-          </label>
-        )}
-        <label>
-          {kind === "Meeting"
-            ? "Meeting and agenda"
-            : kind === "Poll"
-              ? "Yes/no question"
-              : "Details"}
-          <textarea
-            required
-            minLength={3}
-            maxLength={["Expense", "Budget"].includes(kind) ? 180 : 1200}
-            name="detail"
-          />
-        </label>
-        <button disabled={busy}>Submit</button>
-      </form>
-      <h2>Activity and decisions</h2>
-      {!o.cases.length && <p>No items to review.</p>}
-      {o.cases.map((c) => (
-        <article key={c.id}>
-          <small>
-            {c.kind} · {c.day} · {c.label} · {c.stage}
-          </small>
-          <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
-          {c.amount != null && <p>{money(Math.round(c.amount * 100))}</p>}
-          {c.response && <p className="whitespace-pre-line">{c.response}</p>}
-          {c.kind === "Expense" && o.verified && (
-            <Evidence
-              id={c.id}
-              upload={secretary && c.stage === "Open" && c.author === o.me}
-            />
-          )}
-          {c.kind === "Poll" &&
-            (c.stage === "Closed" ? (
-              <p>
-                Yes {c.yes} · No {c.no}
-              </p>
-            ) : c.day < today() ? (
-              publish ? (
-                button("Close", c.id)
-              ) : (
-                "Awaiting results"
-              )
-            ) : c.voted ? (
-              "Vote recorded"
-            ) : (
+      {permitted && options.includes(kind) && (
+        <details open={["Dispute", "Welfare"].includes(kind)}>
+          <summary>
+            {kind === "Expense"
+              ? "Submit an expense"
+              : "New " + kind.toLowerCase()}
+          </summary>
+          <form onSubmit={submit("Create", { kind })}>
+            <p>
+              {{
+                Dispute:
+                  "Only you and the Financial Secretary. Include the transaction reference.",
+                Welfare:
+                  "Only you and the Welfare Officer. Avoid medical or banking details.",
+                Expense:
+                  "Treasurer review → President approval → Financial Secretary posts. Description becomes visible to members.",
+                Poll: "Members see totals after the poll closes. Votes cannot be changed.",
+              }[kind] || "Visible to all members."}
+            </p>
+            <label>
+              {kind === "Poll"
+                ? "Last voting day (WAT)"
+                : kind === "Budget"
+                  ? "Budget year (select a date)"
+                  : "Date"}
+              <input name="day" type="date" required defaultValue={today()} />
+            </label>
+            {kind === "Project" && (
               <>
-                {button("Yes", c.id)} {button("No", c.id)}
-              </>
-            ))}
-          {c.kind === "Expense" &&
-            ((c.stage === "Open" && o.role === "Treasurer") ||
-              (c.stage === "Verified" && o.role === "President")) && (
-              <>
-                {button("Approve", c.id)} {button("Reject", c.id)}
-              </>
-            )}
-          {c.kind === "Expense" &&
-            c.stage === "Approved" &&
-            secretary &&
-            button("Post", c.id)}
-          {c.stage === "Open" &&
-            ((c.kind === "Dispute" && secretary) ||
-              (c.kind === "Welfare" && o.role === "Welfare Officer") ||
-              (["Meeting", "Project"].includes(c.kind) && publish)) && (
-              <form onSubmit={submit("Resolve", { id: c.id })}>
                 <label>
-                  {c.kind === "Meeting" ? "Minutes and resolutions" : "Outcome"}
-                  <textarea name="detail" required minLength={3} />
+                  Coordinator
+                  <input required name="coordinator" maxLength={100} />
                 </label>
-                <button disabled={busy}>Close item</button>
-              </form>
+                <label>
+                  Target completion
+                  <input name="target" type="date" required />
+                </label>
+                <label>
+                  Completion (%)
+                  <input
+                    name="progress"
+                    type="number"
+                    min="0"
+                    max="100"
+                    required
+                  />
+                </label>
+                <label>
+                  Milestones
+                  <textarea name="milestones" required maxLength={350} />
+                </label>
+              </>
             )}
-        </article>
-      ))}
-      {o.history.length > 0 && (
+            {kind === "Expense" && (
+              <label>
+                <input
+                  type="checkbox"
+                  name="welfare"
+                  style={{ display: "inline", width: "auto" }}
+                />{" "}
+                Charge welfare fund
+              </label>
+            )}
+            {["Budget", "Expense", "Project"].includes(kind) && (
+              <label>
+                {kind === "Project" ? "Approved budget (₦)" : "Amount (₦)"}
+                <input
+                  name="amount"
+                  type="number"
+                  min=".01"
+                  step=".01"
+                  required
+                />
+              </label>
+            )}
+            <label>
+              {kind === "Meeting"
+                ? "Meeting and agenda"
+                : kind === "Poll"
+                  ? "Yes/no question"
+                  : "Details"}
+              <textarea
+                required
+                minLength={3}
+                maxLength={["Expense", "Budget"].includes(kind) ? 180 : 1200}
+                name="detail"
+              />
+            </label>
+            <button disabled={busy}>Submit</button>
+          </form>
+        </details>
+      )}
+      {permitted && kind && (
+        <>
+          <div className="flex flex-wrap gap-3">
+            <input
+              type="search"
+              className="field flex-1"
+              placeholder="Search name, date or text"
+              aria-label="Search records"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <select
+              className="rounded-xl border bg-white p-3"
+              aria-label="Filter stage"
+              value={stage}
+              onChange={(e) => setStage(e.target.value)}
+            >
+              <option value="all">All stages</option>
+              {Array.from(
+                new Set(
+                  o.cases.filter((c) => c.kind === kind).map((c) => c.stage),
+                ),
+              ).map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </div>
+          {kind === "Meeting" && (
+            <Link className="underline" href="/events">
+              Open event calendar and RSVP →
+            </Link>
+          )}
+          {kind === "Welfare" && (
+            <Link className="underline" href="/dashboard/finance/welfare">
+              View welfare fund →
+            </Link>
+          )}
+          {!rows.length && <p>No matching records.</p>}
+          {rows.map((c) => (
+            <article key={c.id}>
+              <small>
+                {c.kind} · {c.day} · {c.label} · {c.stage}
+              </small>
+              <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
+              {c.amount != null && <p>{money(Math.round(c.amount * 100))}</p>}
+              {c.response && (
+                <p className="whitespace-pre-line">{c.response}</p>
+              )}
+              {c.kind === "Expense" && o.verified && (
+                <Evidence
+                  id={c.id}
+                  upload={secretary && c.stage === "Open" && c.author === o.me}
+                />
+              )}
+              {c.kind === "Poll" &&
+                (c.stage === "Closed" ? (
+                  <p>
+                    Yes {c.yes} · No {c.no}
+                  </p>
+                ) : c.day < today() ? (
+                  publish ? (
+                    button("Close", c.id)
+                  ) : (
+                    "Awaiting results"
+                  )
+                ) : c.voted ? (
+                  "Vote recorded"
+                ) : (
+                  <>
+                    {button("Yes", c.id)} {button("No", c.id)}
+                  </>
+                ))}
+              {c.kind === "Expense" &&
+                ((c.stage === "Open" && o.role === "Treasurer") ||
+                  (c.stage === "Verified" && o.role === "President")) && (
+                  <>
+                    {button("Approve", c.id)} {button("Reject", c.id)}
+                  </>
+                )}
+              {c.kind === "Expense" &&
+                c.stage === "Approved" &&
+                secretary &&
+                button("Post", c.id)}
+              {c.stage === "Open" &&
+                ((c.kind === "Dispute" && secretary) ||
+                  (c.kind === "Welfare" && o.role === "Welfare Officer") ||
+                  (["Meeting", "Project"].includes(c.kind) && publish)) && (
+                  <form onSubmit={submit("Resolve", { id: c.id })}>
+                    <label>
+                      {c.kind === "Meeting"
+                        ? "Minutes and resolutions"
+                        : "Outcome"}
+                      <textarea name="detail" required minLength={3} />
+                    </label>
+                    <button disabled={busy}>Close item</button>
+                  </form>
+                )}
+            </article>
+          ))}
+        </>
+      )}
+      {section === "audit" && permitted && !o.history.length && (
+        <p>No activity available.</p>
+      )}
+      {section === "audit" && permitted && o.history.length > 0 && (
         <details>
           <summary>Officer action history</summary>
           {o.history.map((h) => (

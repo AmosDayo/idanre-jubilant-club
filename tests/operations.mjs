@@ -16,6 +16,9 @@ create table contributions(id uuid,user_id uuid,status text,title text,date date
 insert into contributions values(gen_random_uuid(),'${user}','Paid','Test','2024-01-01',now(),50);
 alter table profiles add column join_date date default '2020-01-01';
 create table notifications(user_id uuid,type text,related_id uuid,title text,body text,href text);
+create schema storage;
+create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text);
 create table member_progress(entry_type text);`);
 await db.exec(fs.readFileSync("supabase/operations.sql", "utf8"));
 const action = (a) => db.query("select club_action($1)", [JSON.stringify(a)]);
@@ -66,6 +69,17 @@ await action({
   day: "2025-02-01",
 });
 const approval = (await overview()).cases[0].id;
+const fileAccess = async (write) =>
+  (
+    await db.query("select expense_file_allowed($1,$2) as ok", [
+      approval + "/aaaa.pdf",
+      write,
+    ])
+  ).rows[0].ok;
+assert.equal(await fileAccess(true), true);
+await login(admin);
+assert.equal(await fileAccess(false), false);
+await login(sec);
 await assert.rejects(post("Expense", { approval }));
 await login(user);
 await action({ action: "Approve", id: approval });

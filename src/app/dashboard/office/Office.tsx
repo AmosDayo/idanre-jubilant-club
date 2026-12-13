@@ -1,0 +1,613 @@
+"use client";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import {
+  ledger,
+  today,
+  money,
+  download,
+  type Snapshot,
+} from "../finance/ledger";
+type Case = {
+  id: string;
+  author: string;
+  label: string;
+  detail: string;
+  kind: string;
+  amount: number;
+  day: string;
+  response: string;
+  stage: string;
+  voted: boolean;
+  yes: number;
+  no: number;
+};
+type Office = {
+  monthly: number;
+  role: string;
+  verified: boolean;
+  me: string;
+  cases: Case[];
+  officers: Record<string, string>;
+  history: {
+    id: number;
+    action: string;
+    subject: string;
+    actor: string;
+    at_time: string;
+  }[];
+  archive: {
+    id: string;
+    name: string;
+    title: string;
+    amount: number;
+    date: string;
+  }[];
+};
+const offices = [
+  "President",
+  "Treasurer",
+  "Auditor",
+  "Welfare Officer",
+  "General Secretary",
+];
+export default function OfficePage() {
+  const db = useMemo(() => createClient(), []);
+  const [state, set] = useState<{
+    o: Office;
+    f: Snapshot;
+    info: Record<string, string>;
+  } | null>(null);
+  const [msg, say] = useState(""),
+    [busy, wait] = useState(false),
+    [kind, pick] = useState("Dispute"),
+    [factor, enrol] = useState({ id: "", secret: "" });
+  const load = useCallback(async () => {
+    const [o, f, info] = await Promise.all([
+      db.rpc("club_overview"),
+      db.rpc("finance_read"),
+      db.from("club_identity").select("info").maybeSingle(),
+    ]);
+    if (o.error || f.error) {
+      set(null);
+      say(
+        "Club office requires active membership. Administrators should verify through the admin dashboard.",
+      );
+      return;
+    }
+    set({ o: o.data, f: f.data, info: info.data?.info || {} });
+  }, [db]);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, [load]);
+  if (!state)
+    return (
+      <main className="p-8">
+        <Link href="/dashboard">← Dashboard</Link>
+        <p>{msg || "Opening club office…"}</p>
+      </main>
+    );
+  const { o, f, info } = state,
+    admin = o.role === "Admin",
+    secretary = o.role === "Financial Secretary",
+    publish = ["Admin", "General Secretary", "President"].includes(o.role);
+  const options = [
+    "Dispute",
+    "Welfare",
+    ...(publish ? ["Meeting", "Project", "Poll"] : []),
+    ...(secretary ? ["Expense", "Budget"] : []),
+  ];
+  const model = ledger(f);
+  async function run(
+    action: string,
+    fields: Record<string, string> = {},
+    form?: HTMLFormElement,
+  ) {
+    if (busy) return;
+    wait(true);
+    say("");
+    try {
+      if (action === "Verify") {
+        const mfa = db.auth.mfa;
+        if (!factor.id) {
+          const result = await mfa.listFactors();
+          if (result.error) throw result.error;
+          const current = result.data.totp[0];
+          if (current) enrol({ id: current.id, secret: "" });
+          else {
+            const result = await mfa.enroll({ factorType: "totp" });
+            if (result.error) throw result.error;
+            enrol({ id: result.data.id, secret: result.data.totp.secret });
+          }
+          return;
+        }
+        const result = await mfa.challengeAndVerify({
+          factorId: factor.id,
+          code: fields.code,
+        });
+        if (result.error) throw result.error;
+        enrol({ id: "", secret: "" });
+      } else {
+        let batch: Record<string, string>[] = [];
+        if (action === "Bill") {
+          const amount = fields.amount,
+            month = fields.period;
+          batch = f.people
+            .filter(
+              (p) =>
+                !model.live.some(
+                  (e) =>
+                    e.member === p.id &&
+                    e.kind === "Dues" &&
+                    e.period?.startsWith(month),
+                ),
+            )
+            .map((p) => ({
+              member: p.id,
+              period: month + "-01",
+              kind: "Dues",
+              day: today(),
+              amount,
+              note: "Membership dues " + month,
+            }));
+          if (!batch.length) throw Error("No unbilled members for this month.");
+        }
+        if (action === "Legacy")
+          batch = [
+            { kind: "Legacy", source: fields.source, class: fields.class },
+          ];
+        if (action === "Post")
+          batch = [{ kind: "Expense", approval: fields.id }];
+        if (
+          !confirm(
+            action === "Bill"
+              ? "Charge " +
+                  batch.length +
+                  " members ₦" +
+                  fields.amount +
+                  " each for " +
+                  fields.period +
+                  "?"
+              : action === "Legacy"
+                ? "Publish this reviewed payment in the shared ledger? Confirm no duplicate or opening balance overlap."
+                : action === "Office"
+                  ? "Change officer access?"
+                  : "Confirm " + action + "?",
+          )
+        )
+          return;
+        const result = batch.length
+          ? await db.rpc("finance_post", {
+              items: batch,
+              token: crypto.randomUUID(),
+            })
+          : await db.rpc("club_action", { payload: { ...fields, action } });
+        if (result.error) throw result.error;
+      }
+      form?.reset();
+      say("Saved.");
+      await load();
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  const submit =
+    (action: string, extra: Record<string, string> = {}) =>
+    (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      void run(
+        action,
+        {
+          ...(Object.fromEntries(new FormData(e.currentTarget)) as Record<
+            string,
+            string
+          >),
+          ...extra,
+        },
+        e.currentTarget,
+      );
+    };
+  const button = (action: string, id: string) => (
+    <button disabled={busy} onClick={() => run(action, { id })}>
+      {action}
+    </button>
+  );
+  return (
+    <main className="office mx-auto max-w-5xl space-y-5 px-5 py-8">
+      <nav className="flex flex-wrap gap-5">
+        <Link href={admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
+        <Link href="/dashboard/finance">Club finances</Link>
+        <Link href="/resources">Documents</Link>
+        <Link href="/events">Events</Link>
+      </nav>
+      <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
+        <p className="text-sm text-amber-200">{o.role}</p>
+        <h1 className="serif text-4xl">Club office</h1>
+        <p>Requests, decisions and project updates</p>
+      </header>
+      {msg && (
+        <p
+          role="status"
+          className="sticky top-2 z-10 rounded-xl bg-amber-100 p-4 text-slate-950"
+        >
+          {msg}
+        </p>
+      )}
+      {!o.verified && o.role !== "Member" && (
+        <form onSubmit={submit("Verify")}>
+          <h2>Verify your office</h2>
+          {factor.secret && (
+            <p>
+              Add this private setup key to your authenticator: {factor.secret}
+            </p>
+          )}
+          {factor.id && (
+            <label>
+              Authenticator code
+              <input
+                name="code"
+                required
+                pattern="[0-9]{6}"
+                inputMode="numeric"
+              />
+            </label>
+          )}
+          <button disabled={busy}>
+            {factor.id ? "Verify" : "Use authenticator"}
+          </button>
+        </form>
+      )}
+      {admin && (
+        <>
+          <details>
+            <summary>Appoint officers</summary>
+            <p>
+              Each office requires a separate active member. Assign the
+              Financial Secretary under Club finances.
+            </p>
+            {offices.map((k) => (
+              <form
+                key={k + o.officers[k]}
+                onSubmit={submit("Office", { kind: k })}
+              >
+                <label>
+                  {k}
+                  <select name="person" defaultValue={o.officers[k] || ""}>
+                    <option value="">Vacant</option>
+                    {f.people.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button disabled={busy}>Update office</button>
+              </form>
+            ))}
+            <button
+              onClick={() =>
+                download(
+                  [["Member", "ID"], ...f.people.map((p) => [p.name, p.id])],
+                  "active-members",
+                )
+              }
+            >
+              Export active roster
+            </button>
+          </details>
+          <details>
+            <summary>Public website details</summary>
+            <form onSubmit={submit("Identity")}>
+              <label>
+                Official email
+                <input name="email" type="email" defaultValue={info.email} />
+              </label>
+              <label>
+                Crest image URL
+                <input
+                  name="crest"
+                  type="url"
+                  pattern="https://.+"
+                  defaultValue={info.crest}
+                />
+              </label>
+              {["history", "welcome", "rules", "impact"].map((k) => (
+                <label key={k}>
+                  {k === "welcome"
+                    ? "President’s welcome"
+                    : k === "rules"
+                      ? "Membership rules"
+                      : k}
+                  <textarea name={k} defaultValue={info[k]} maxLength={1800} />
+                </label>
+              ))}
+              <button disabled={busy}>Publish details</button>
+            </form>
+          </details>
+        </>
+      )}
+      {secretary && o.verified && (
+        <>
+          <details>
+            <summary>
+              Automatic monthly dues ·{" "}
+              {o.monthly ? money(Math.round(o.monthly * 100)) : "Off"}
+            </summary>
+            <form onSubmit={submit("Schedule")}>
+              <p>
+                Starts next month. Charges active members who joined by the
+                first day. Reassigning the secretary clears this schedule. Set
+                zero to disable. Requires the daily server task.
+              </p>
+              <label>
+                Monthly dues (₦)
+                <input
+                  name="amount"
+                  type="number"
+                  min="0"
+                  step=".01"
+                  required
+                />
+              </label>
+              <button disabled={busy}>Update schedule</button>
+            </form>
+          </details>
+          <details>
+            <summary>Bill active members</summary>
+            <form onSubmit={submit("Bill")}>
+              <p>
+                Charges every active member without dues for the selected month.
+                Check membership dates and exemptions before using this option.
+              </p>
+              <label>
+                Billing month
+                <input name="period" type="month" required />
+              </label>
+              <label>
+                Amount per member (₦)
+                <input
+                  name="amount"
+                  type="number"
+                  min=".01"
+                  step=".01"
+                  required
+                />
+              </label>
+              <button disabled={busy}>Review batch</button>
+            </form>
+          </details>
+          <details>
+            <summary>
+              Private contributions awaiting review ({o.archive.length})
+            </summary>
+            <p>
+              Check the original payment and opening balance first. Dues and
+              levies create a matching charge and payment in the original month.
+              Income posts without a member name.
+            </p>
+            {o.archive.map((a) => (
+              <form key={a.id} onSubmit={submit("Legacy", { source: a.id })}>
+                <p>
+                  {a.date} · {a.name} · {a.title} ·{" "}
+                  {money(Math.round(a.amount * 100))}
+                </p>
+                <label>
+                  Classification
+                  <select name="class" required>
+                    <option value="">Choose</option>
+                    <option>Dues</option>
+                    <option>Levy</option>
+                    <option>Income</option>
+                  </select>
+                </label>
+                <button disabled={busy}>Publish once</button>
+              </form>
+            ))}
+          </details>
+        </>
+      )}
+      <form onSubmit={submit("Create", { kind })}>
+        <h2>New request or update</h2>
+        <label>
+          Type
+          <select value={kind} onChange={(e) => pick(e.target.value)}>
+            {options.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <p>
+          {{
+            Dispute:
+              "Only you and the Financial Secretary. Include the transaction reference.",
+            Welfare:
+              "Only you and the Welfare Officer. Avoid medical or banking details.",
+            Expense:
+              "Treasurer review → President approval → Financial Secretary posts. Description becomes visible to members.",
+            Poll: "Members see totals after the poll closes. Votes cannot be changed.",
+          }[kind] || "Visible to all members."}
+        </p>
+        <label>
+          {kind === "Poll"
+            ? "Last voting day (WAT)"
+            : kind === "Budget"
+              ? "Budget year (select a date)"
+              : "Date"}
+          <input name="day" type="date" required defaultValue={today()} />
+        </label>
+        {["Budget", "Expense", "Project"].includes(kind) && (
+          <label>
+            Amount (₦)
+            <input name="amount" type="number" min=".01" step=".01" required />
+          </label>
+        )}
+        <label>
+          {kind === "Meeting"
+            ? "Meeting and agenda"
+            : kind === "Poll"
+              ? "Yes/no question"
+              : "Details"}
+          <textarea
+            required
+            minLength={3}
+            maxLength={["Expense", "Budget"].includes(kind) ? 180 : 1200}
+            name="detail"
+          />
+        </label>
+        <button disabled={busy}>Submit</button>
+      </form>
+      <h2>Activity and decisions</h2>
+      {!o.cases.length && <p>No items to review.</p>}
+      {o.cases.map((c) => (
+        <article key={c.id}>
+          <small>
+            {c.kind} · {c.day} · {c.label} · {c.stage}
+          </small>
+          <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
+          {c.amount != null && <p>{money(Math.round(c.amount * 100))}</p>}
+          {c.response && <p className="whitespace-pre-line">{c.response}</p>}
+          {c.kind === "Expense" && o.verified && (
+            <Evidence
+              id={c.id}
+              upload={secretary && c.stage === "Open" && c.author === o.me}
+            />
+          )}
+          {c.kind === "Poll" &&
+            (c.stage === "Closed" ? (
+              <p>
+                Yes {c.yes} · No {c.no}
+              </p>
+            ) : c.day < today() ? (
+              publish ? (
+                button("Close", c.id)
+              ) : (
+                "Awaiting results"
+              )
+            ) : c.voted ? (
+              "Vote recorded"
+            ) : (
+              <>
+                {button("Yes", c.id)} {button("No", c.id)}
+              </>
+            ))}
+          {c.kind === "Expense" &&
+            ((c.stage === "Open" && o.role === "Treasurer") ||
+              (c.stage === "Verified" && o.role === "President")) && (
+              <>
+                {button("Approve", c.id)} {button("Reject", c.id)}
+              </>
+            )}
+          {c.kind === "Expense" &&
+            c.stage === "Approved" &&
+            secretary &&
+            button("Post", c.id)}
+          {c.stage === "Open" &&
+            ((c.kind === "Dispute" && secretary) ||
+              (c.kind === "Welfare" && o.role === "Welfare Officer") ||
+              (["Meeting", "Project"].includes(c.kind) && publish)) && (
+              <form onSubmit={submit("Resolve", { id: c.id })}>
+                <label>
+                  {c.kind === "Meeting" ? "Minutes and resolutions" : "Outcome"}
+                  <textarea name="detail" required minLength={3} />
+                </label>
+                <button disabled={busy}>Close item</button>
+              </form>
+            )}
+        </article>
+      ))}
+      {o.history.length > 0 && (
+        <details>
+          <summary>Officer action history</summary>
+          {o.history.map((h) => (
+            <p key={h.id}>
+              {h.at_time} · {h.action} · {h.actor} · {h.subject}
+            </p>
+          ))}
+        </details>
+      )}
+    </main>
+  );
+}
+function Evidence({ id, upload }: { id: string; upload: boolean }) {
+  const [files, set] = useState<string[]>([]),
+    [msg, say] = useState("");
+  const bucket = useMemo(
+    () => createClient().storage.from("expense-evidence"),
+    [],
+  );
+  async function list() {
+    const r = await bucket.list(id, { limit: 100 });
+    if (r.error) say(r.error.message);
+    else set(r.data.map((f) => f.name));
+  }
+  async function save(file: File) {
+    const ext: Record<string, string> = {
+      "application/pdf": "pdf",
+      "image/png": "png",
+      "image/jpeg": "jpg",
+    };
+    if (!ext[file.type] || file.size > 5242880) {
+      say("Choose a PDF, JPG or PNG up to 5 MB.");
+      return;
+    }
+    say("Uploading…");
+    const r = await bucket.upload(
+      id + "/" + crypto.randomUUID() + "." + ext[file.type],
+      file,
+    );
+    say(r.error?.message || "Uploaded.");
+    await list();
+  }
+  async function open(name: string) {
+    const r = await bucket.download(id + "/" + name);
+    if (r.error || !r.data) {
+      say("File unavailable.");
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(r.data);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open) void list();
+      }}
+    >
+      <summary>Private supporting documents</summary>
+      {upload && (
+        <label>
+          Attach a redacted PDF, JPG or PNG before verification (5 MB maximum)
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void save(f);
+            }}
+          />
+        </label>
+      )}
+      <p role="status">{msg}</p>
+      {files.length === 0 && <p>No documents loaded.</p>}
+      {files.map((f, i) => (
+        <button key={f} onClick={() => open(f)}>
+          Download document {i + 1}
+        </button>
+      ))}
+    </details>
+  );
+}

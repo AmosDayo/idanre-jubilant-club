@@ -166,3 +166,17 @@ begin
 end $$;
 create trigger alert_payment after insert on public.finance_events for each row execute function club_ops.alert_payment();
 
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('expense-evidence','expense-evidence',false,5242880,array['application/pdf','image/jpeg','image/png']);
+create function public.expense_file_allowed(object_name text, writing boolean)
+returns boolean language sql stable security definer set search_path='' as $$
+ select public.finance_allowed() and auth.jwt()->>'aal'='aal2' and exists(
+ select from club_ops.cases c where c.kind='Expense'
+ and split_part(object_name,'/',1)=c.id::text and object_name ~ '^[a-f0-9-]+/[a-f0-9-]+\.(pdf|jpg|png)$'
+ and case when writing then c.author=auth.uid() and c.stage='Open' and club_ops.office()='Financial Secretary'
+ else club_ops.office() in ('Financial Secretary','President','Treasurer','Auditor') end)
+$$;
+revoke execute on function public.expense_file_allowed(text,boolean) from public,anon;
+grant execute on function public.expense_file_allowed(text,boolean) to authenticated;
+create policy expense_upload on storage.objects for insert to authenticated with check(bucket_id='expense-evidence' and public.expense_file_allowed(name,true));
+create policy expense_review on storage.objects for select to authenticated using(bucket_id='expense-evidence' and public.expense_file_allowed(name,false));

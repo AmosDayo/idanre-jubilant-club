@@ -51,7 +51,7 @@ const dateTime = (s: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }) + " WAT";
-export default function Finance() {
+export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
   const [budgets, setBudgets] = useState<
     { day: string; amount: number; kind: string }[]
@@ -60,8 +60,7 @@ export default function Finance() {
     [error, fail] = useState(""),
     [live, online] = useState(false),
     [busy, wait] = useState(false);
-  const [tab, show] = useState("Overview"),
-    [q, search] = useState(""),
+  const [q, search] = useState(""),
     [period, filter] = useState(""),
     [status, choose] = useState(""),
     [mine, personal] = useState(false);
@@ -133,16 +132,22 @@ export default function Finance() {
   const tabs = [
     "Overview",
     "Dues",
+    "Outstanding",
+    "Welfare",
+    "Reports",
     "Investments",
     "Transactions",
     "Audit",
     ...(secretary || data.admin ? ["Manage"] : []),
   ];
+  const tab = tabs.find((t) => t.toLowerCase() === section) || "Overview";
+  const isDues = tab === "Dues" || tab === "Outstanding";
   const matches = (s: string) =>
     s.toLowerCase().includes(q.trim().toLowerCase());
   const dueRows = bills.filter(
     (b) =>
       b.month.startsWith(period) &&
+      (tab !== "Outstanding" || b.due > b.paid) &&
       matches(b.name) &&
       (!mine || b.id === data.me) &&
       (!status ||
@@ -152,6 +157,7 @@ export default function Finance() {
     .filter(
       (e) =>
         e.day.startsWith(period) &&
+        (tab !== "Welfare" || e.note.startsWith("[Welfare] ")) &&
         matches([e.seq, e.person, e.kind, e.note, e.author].join(" ")) &&
         (!mine || e.member === data.me),
     )
@@ -185,79 +191,71 @@ export default function Finance() {
   );
   const peak = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
   const welfare = entries.filter((e) => e.note.startsWith("[Welfare] "));
-  const report =
-    tab === "Dues"
+  const report = isDues
+    ? [
+        ["Member", "Billing month", "Charged", "Paid", "Outstanding", "Status"],
+        ...dueRows.map((b) => [
+          b.name,
+          b.month,
+          b.due / 100,
+          b.paid / 100,
+          (b.due - b.paid) / 100,
+          b.paid === b.due ? "Paid" : b.paid ? "Partial" : "Unpaid",
+        ]),
+      ]
+    : tab === "Investments"
       ? [
           [
-            "Member",
-            "Billing month",
-            "Charged",
-            "Paid",
-            "Outstanding",
-            "Status",
+            "Investment",
+            "Start",
+            "Maturity",
+            "Annual %",
+            "Principal",
+            "Remaining",
+            "Interest received",
+            "Original projection",
           ],
-          ...dueRows.map((b) => [
-            b.name,
-            b.month,
-            b.due / 100,
-            b.paid / 100,
-            (b.due - b.paid) / 100,
-            b.paid === b.due ? "Paid" : b.paid ? "Partial" : "Unpaid",
+          ...portfolio.map((e) => [
+            e.note,
+            e.day,
+            e.maturity!,
+            e.rate!,
+            e.amount,
+            e.balance / 100,
+            e.received / 100,
+            e.projected / 100,
           ]),
         ]
-      : tab === "Investments"
-        ? [
-            [
-              "Investment",
-              "Start",
-              "Maturity",
-              "Annual %",
-              "Principal",
-              "Remaining",
-              "Interest received",
-              "Original projection",
-            ],
-            ...portfolio.map((e) => [
-              e.note,
-              e.day,
-              e.maturity!,
-              e.rate!,
-              e.amount,
-              e.balance / 100,
-              e.received / 100,
-              e.projected / 100,
-            ]),
-          ]
-        : [
-            [
-              "ID",
-              "Effective date",
-              "Type",
-              "Description",
-              "Member",
-              "Billing month",
-              "Amount NGN",
-              "Cash change NGN",
-              "Related ID",
-              "Recorded by",
-              "Posted",
-              "Reversed",
-            ],
-            ...list.map((e) => [
-              e.seq,
-              e.day,
-              e.kind,
-              e.note,
-              e.person || "",
-              e.period?.slice(0, 7) || "",
-              e.amount,
-              cash(e) / 100,
-              e.target || "",
-              e.author,
-              dateTime(e.created_at),
-              reversed.has(e.seq) ? "Yes" : "",
-            ]),
-          ];
+      : [
+          [
+            "ID",
+            "Effective date",
+            "Type",
+            "Description",
+            "Member",
+            "Billing month",
+            "Amount NGN",
+            "Cash change NGN",
+            "Related ID",
+            "Recorded by",
+            "Posted",
+            "Reversed",
+          ],
+          ...list.map((e) => [
+            e.seq,
+            e.day,
+            e.kind,
+            e.note,
+            e.person || "",
+            e.period?.slice(0, 7) || "",
+            e.amount,
+            cash(e) / 100,
+            e.target || "",
+            e.author,
+            dateTime(e.created_at),
+            reversed.has(e.seq) ? "Yes" : "",
+          ]),
+        ];
   async function submit(form: HTMLFormElement) {
     if (busy) return;
     const fields = new FormData(form);
@@ -358,7 +356,7 @@ export default function Finance() {
       <div className="wrap">
         <header>
           <Link href={data.admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
-          <Link href="/dashboard/office">Club office & expenses →</Link>
+          <Link href="/dashboard/office">Club office →</Link>
           <button onClick={refresh}>
             <RefreshCw size={15} />
             {live ? "Live" : "Updates every 30s"}
@@ -374,22 +372,27 @@ export default function Finance() {
               : "No records posted yet"}
           </p>
         </section>
-        <nav>
+        <nav aria-label="Finance sections">
           {tabs.map((t) => (
-            <button
+            <Link
               key={t}
-              aria-pressed={tab === t}
-              onClick={() => {
-                show(t);
-                search("");
-                filter("");
-                choose("");
-                personal(false);
-                say("");
-              }}
+              className="finance-tab"
+              aria-current={tab === t ? "page" : undefined}
+              href={
+                "/dashboard/finance" +
+                (t === "Overview" ? "" : "/" + t.toLowerCase())
+              }
             >
-              {t}
-            </button>
+              {t === "Manage"
+                ? data.admin
+                  ? "Secretary access"
+                  : "Post entry"
+                : t === "Transactions"
+                  ? "Income & expenses"
+                  : t === "Audit"
+                    ? "Audit trail"
+                    : t}
+            </Link>
           ))}
         </nav>
         <h2>{tab}</h2>
@@ -466,16 +469,9 @@ export default function Finance() {
                 {money(flow(welfare, -1))} · Net{" "}
                 {money(flow(welfare, 1) - flow(welfare, -1))}
               </p>
-              <button
-                onClick={() => {
-                  show("Transactions");
-                  search("[Welfare] ");
-                  filter("");
-                  personal(false);
-                }}
-              >
-                See welfare transactions
-              </button>
+              <Link className="underline" href="/dashboard/finance/welfare">
+                See welfare transactions →
+              </Link>
             </article>
             <article>
               <h3>Bank reconciliation</h3>
@@ -529,6 +525,8 @@ export default function Finance() {
               ))}
             </article>
           </>
+        ) : tab === "Reports" ? (
+          <Statements entries={entries} />
         ) : tab !== "Manage" ? (
           <>
             <div className="controls">
@@ -575,14 +573,17 @@ export default function Finance() {
                 Print / PDF
               </button>
             </div>
-            {tab === "Transactions" && (
+            {(tab === "Transactions" || tab === "Welfare") && (
               <article>
-                {!mine && !q && /^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period) && (
-                  <p>
-                    {period} · Opening cash {money(opening)} · Closing cash{" "}
-                    {money(opening + sum(list, cash))}
-                  </p>
-                )}
+                {tab === "Transactions" &&
+                  !mine &&
+                  !q &&
+                  /^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period) && (
+                    <p>
+                      {period} · Opening cash {money(opening)} · Closing cash{" "}
+                      {money(opening + sum(list, cash))}
+                    </p>
+                  )}
                 Income {money(flow(list, 1))} · Expenses {money(flow(list, -1))}{" "}
                 · Net cash movement {money(sum(list, cash))}
               </article>
@@ -874,5 +875,93 @@ export default function Finance() {
         )}
       </div>
     </main>
+  );
+}
+
+function Statements({ entries }: { entries: Snapshot["events"] }) {
+  const [year, setYear] = useState(today().slice(0, 4)),
+    [month, setMonth] = useState("");
+  const period = year + (month ? "-" + month : "");
+  const rows = entries.filter((e) => e.day.startsWith(period));
+  const opening = sum(
+    entries.filter((e) => e.day < period),
+    cash,
+  );
+  const amounts: [string, number][] = [
+    ["Opening cash", opening],
+    ...[
+      "Opening",
+      "Income",
+      "Payment",
+      "Interest",
+      "Expense",
+      "Investment",
+      "Redemption",
+    ].map((k): [string, number] => [
+      k === "Opening" ? "Opening balance entered" : k,
+      sum(
+        rows.filter((e) => e.kind === k),
+        cash,
+      ),
+    ]),
+    ["Closing cash", opening + sum(rows, cash)],
+  ];
+  const years = Array.from(
+    new Set([today().slice(0, 4), ...entries.map((e) => e.day.slice(0, 4))]),
+  )
+    .sort()
+    .reverse();
+  return (
+    <article>
+      <div className="controls">
+        <select
+          aria-label="Statement year"
+          value={year}
+          onChange={(e) => setYear(e.target.value)}
+        >
+          {years.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Statement month"
+          value={month}
+          onChange={(e) => setMonth(e.target.value)}
+        >
+          <option value="">Full year</option>
+          {Array.from({ length: 12 }, (_, i) => (
+            <option key={i} value={String(i + 1).padStart(2, "0")}>
+              {new Date(2020, i, 1).toLocaleString("en", { month: "long" })}
+            </option>
+          ))}
+        </select>
+        <button
+          onClick={() =>
+            download(
+              [
+                ["Period", "Cash movement", "NGN"],
+                ...amounts.map(([k, v]) => [period, k, v / 100]),
+              ],
+              period,
+            )
+          }
+        >
+          Excel CSV
+        </button>
+        <button onClick={() => window.print()}>Print / PDF</button>
+      </div>
+      <h3>Cash statement · {period}</h3>
+      <p>Shared ledger only. Outflows appear as negative amounts.</p>
+      {amounts.map(([k, v]) => (
+        <div
+          key={k}
+          className="flex justify-between border-b border-slate-200 py-3"
+        >
+          <span>{k}</span>
+          <b>{money(v)}</b>
+        </div>
+      ))}
+      <p>{rows.length} ledger entries in this period</p>
+    </article>
   );
 }

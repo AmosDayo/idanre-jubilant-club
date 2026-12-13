@@ -4,7 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CircleDollarSign, LayoutDashboard, LogOut, Menu, Settings, UserRound, X } from "lucide-react";
+import {
+  Bell,
+  CircleDollarSign,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  UserRound,
+  X,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -17,7 +26,15 @@ type Props = {
   avatarUrl?: string | null;
 };
 
-export default function MobileNavigation({ links, userId, unreadCount, isAdmin = false, name, email, avatarUrl }: Props) {
+export default function MobileNavigation({
+  links,
+  userId,
+  unreadCount,
+  isAdmin = false,
+  name,
+  email,
+  avatarUrl,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +55,7 @@ export default function MobileNavigation({ links, userId, unreadCount, isAdmin =
       }
       if (event.key !== "Tab") return;
       const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled])'
+        "a[href], button:not([disabled])",
       );
       if (!focusable?.length) return;
       const first = focusable[0];
@@ -81,59 +98,206 @@ export default function MobileNavigation({ links, userId, unreadCount, isAdmin =
     buttonRef.current?.focus();
   }
 
-  return <>
-    <button
-      ref={buttonRef}
-      type="button"
-      aria-expanded={open}
-      aria-controls="mobile-primary-navigation"
-      aria-label={open ? "Close site navigation" : "Open site navigation"}
-      onClick={() => setOpen((current) => !current)}
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/35 bg-slate-950/50 px-3 text-sm font-semibold text-white hover:bg-slate-950/80"
-    >
-      {open ? <X size={18} aria-hidden="true"/> : <Menu size={18} aria-hidden="true"/>}
-      <span>{open ? "Close" : "Menu"}</span>
-    </button>
-    <div hidden={!open} className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white" ref={drawerRef} id="mobile-primary-navigation" role="dialog" aria-modal="true" aria-labelledby="mobile-navigation-title">
-      <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-8 pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between border-b border-white/15 pb-5">
-          <div><p id="mobile-navigation-title" className="serif text-xl">Idanre Jubilant Club</p><p className="mt-1 text-xs text-white/70">Unity · Progress · Service</p></div>
-          <button type="button" onClick={closeDrawer} aria-label="Close site navigation" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"><X size={20} aria-hidden="true"/></button>
-        </div>
-
-        <nav aria-label="Public site navigation" className="grid gap-1 py-5">
-          {links.map(({ label, href }) => <a key={`${label}-${href}`} href={href} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300">{label}</a>)}
-        </nav>
-
-        <section aria-label={userId ? "Your account" : "Member access"} className="mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4">
-          {userId ? <>
-            <div className="mb-3 flex items-center gap-3 border-b border-white/10 pb-4">
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">
-                {avatarUrl ? <Image src={avatarUrl} alt="" fill sizes="44px" unoptimized className="object-cover"/> : displayName.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{displayName}</span>{email && <span className="block truncate text-xs text-white/70">{email}</span>}</span>
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls="mobile-primary-navigation"
+        aria-label={open ? "Close site navigation" : "Open site navigation"}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/35 bg-slate-950/50 px-3 text-sm font-semibold text-white hover:bg-slate-950/80"
+      >
+        {open ? (
+          <X size={18} aria-hidden="true" />
+        ) : (
+          <Menu size={18} aria-hidden="true" />
+        )}
+        <span>{open ? "Close" : "Menu"}</span>
+      </button>
+      <div
+        hidden={!open}
+        className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white"
+        ref={drawerRef}
+        id="mobile-primary-navigation"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-navigation-title"
+      >
+        <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-8 pt-[max(1.25rem,env(safe-area-inset-top))]">
+          <div className="flex items-center justify-between border-b border-white/15 pb-5">
+            <div>
+              <p id="mobile-navigation-title" className="serif text-xl">
+                Idanre Jubilant Club
+              </p>
+              <p className="mt-1 text-xs text-white/70">
+                Unity · Progress · Service
+              </p>
             </div>
-            <nav aria-label={isAdmin ? "Administrator account navigation" : "Member account navigation"} className="grid gap-1">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">{isAdmin ? "Workspace" : "Club"}</p>
-              <Link href={isAdmin ? "/admin" : "/dashboard"} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><LayoutDashboard size={18} aria-hidden="true"/>{isAdmin ? "Admin overview" : "Dashboard"}</Link>
-              <Link href={`/members/${userId}#member-overview`} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><UserRound size={18} aria-hidden="true"/>My profile</Link>
-              <Link href={isAdmin ? `/members/${userId}#financial-ledger` : "/dashboard/ledger"} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><CircleDollarSign size={18} aria-hidden="true"/>Financial ledger</Link>
-              <div className="my-2 border-t border-white/10"/>
-              <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">My Account</p>
-              <Link href="/dashboard/notifications" onClick={() => setOpen(false)} aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : undefined} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10">
-                <Bell size={18} aria-hidden="true"/>Notifications
-                {unreadCount > 0 && <span aria-hidden="true" className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-              </Link>
-              <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"><Settings size={18} aria-hidden="true"/>Settings</Link>
-            </nav>
-            {error && <p role="alert" className="mt-2 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-100">{error}</p>}
-            <button type="button" disabled={signingOut} onClick={() => void signOut()} className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"><LogOut size={18} aria-hidden="true"/>{signingOut ? "Signing out…" : "Sign out"}</button>
-          </> : <div className="grid gap-3 sm:grid-cols-2">
-            <Link href="/login" onClick={() => setOpen(false)} className="btn min-h-11 border border-white/30 !text-white hover:!bg-white/10">Member sign in</Link>
-            <Link href="/signup" onClick={() => setOpen(false)} className="btn min-h-11 !bg-amber-400 !text-slate-950 hover:!bg-amber-300">Apply for membership</Link>
-          </div>}
-        </section>
+            <button
+              type="button"
+              onClick={closeDrawer}
+              aria-label="Close site navigation"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+
+          <nav aria-label="Public site navigation" className="grid gap-1 py-5">
+            {links.map(({ label, href }) => (
+              <a
+                key={`${label}-${href}`}
+                href={href}
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          <section
+            aria-label={userId ? "Your account" : "Member access"}
+            className="mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4"
+          >
+            {userId ? (
+              <>
+                <div className="mb-3 flex items-center gap-3 border-b border-white/10 pb-4">
+                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">
+                    {avatarUrl ? (
+                      <Image
+                        src={avatarUrl}
+                        alt=""
+                        fill
+                        sizes="44px"
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      displayName.slice(0, 1).toUpperCase()
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">
+                      {displayName}
+                    </span>
+                    {email && (
+                      <span className="block truncate text-xs text-white/70">
+                        {email}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <nav
+                  aria-label={
+                    isAdmin
+                      ? "Administrator account navigation"
+                      : "Member account navigation"
+                  }
+                  className="grid gap-1"
+                >
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">
+                    {isAdmin ? "Workspace" : "Club"}
+                  </p>
+                  <Link
+                    href={isAdmin ? "/admin" : "/dashboard"}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
+                  >
+                    <LayoutDashboard size={18} aria-hidden="true" />
+                    {isAdmin ? "Admin overview" : "Dashboard"}
+                  </Link>
+                  <Link
+                    href={`/members/${userId}#member-overview`}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
+                  >
+                    <UserRound size={18} aria-hidden="true" />
+                    My profile
+                  </Link>
+                  <Link
+                    href={isAdmin ? "/dashboard/finance" : "/dashboard/ledger"}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
+                  >
+                    <CircleDollarSign size={18} aria-hidden="true" />
+                    {isAdmin ? "Club finances" : "My finances"}
+                  </Link>
+                  <div className="my-2 border-t border-white/10" />
+                  <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">
+                    My Account
+                  </p>
+                  <Link
+                    href="/dashboard/notifications"
+                    onClick={() => setOpen(false)}
+                    aria-label={
+                      unreadCount > 0
+                        ? `Notifications, ${unreadCount} unread`
+                        : undefined
+                    }
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
+                  >
+                    <Bell size={18} aria-hidden="true" />
+                    Notifications
+                    {unreadCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950"
+                      >
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                  </Link>
+                  <Link
+                    href="/dashboard/settings"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
+                  >
+                    <Settings size={18} aria-hidden="true" />
+                    Settings
+                  </Link>
+                </nav>
+                {error && (
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-100"
+                  >
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={signingOut}
+                  onClick={() => void signOut()}
+                  className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                  {signingOut ? "Signing out…" : "Sign out"}
+                </button>
+              </>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="btn min-h-11 border border-white/30 !text-white hover:!bg-white/10"
+                >
+                  Member sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setOpen(false)}
+                  className="btn min-h-11 !bg-amber-400 !text-slate-950 hover:!bg-amber-300"
+                >
+                  Apply for membership
+                </Link>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
-    </div>
-  </>;
+    </>
+  );
 }

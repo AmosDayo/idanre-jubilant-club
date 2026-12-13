@@ -18,5 +18,12 @@ export default async function FinancePage() {
   } else if (!data || !["Active", "Dues Paid"].includes(data.membership_status)) {
     redirect("/dashboard");
   }
-  return <Finance />;
+  return <>
+    {process.env.VERCEL_ENV === "preview" && (
+      <p className="bg-amber-100 px-5 py-3 text-center text-sm text-amber-950">
+        Preview connected to club records. Any changes you post will be saved to the club ledger.
+      </p>
+    )}
+    <Finance />
+  </>;
 }

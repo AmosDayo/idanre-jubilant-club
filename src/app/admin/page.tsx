@@ -25,6 +25,7 @@ export default async function AdminOverviewPage() {
   return <div className="mx-auto max-w-7xl px-5 py-9">
     <div className="eyebrow">Club administration</div>
     <h1 className="serif mt-2 text-4xl text-slate-900">Overview dashboard</h1>
+    <Link className="inline-block py-3 font-semibold text-emerald-800 underline" href="/dashboard/finance">Club finances & secretary access</Link>
     <p className="mt-2 text-slate-500">A quick view of membership, finances, and recent club activity.</p>
     <section aria-label="Club metrics" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Stat icon={<Users/>} title="Total members" value={String(memberCount || 0)} note="Registered club accounts"/>

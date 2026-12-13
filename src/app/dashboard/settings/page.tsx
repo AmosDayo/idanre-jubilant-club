@@ -9,7 +9,10 @@ import RoleNavigation from "@/components/RoleNavigation";
 
 export default async function MemberSettingsPage() {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
   const { data: profile, error: profileError } = await supabase
@@ -23,52 +26,90 @@ export default async function MemberSettingsPage() {
   }
   const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
 
-  return <>
-    <a className="skip-link" href="#settings-title">Skip to profile settings</a>
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-        <Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link>
-        <SignOutButton/>
-      </div>
-    </header>
-    <RoleNavigation userId={user.id} role={profile.role}/>
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f7f7f2]">
-    <div className="mx-auto max-w-4xl px-5 py-9">
-      <div className="eyebrow">Account preferences</div>
-      <h1 id="settings-title" tabIndex={-1} className="serif mt-2 text-4xl text-[#102b3f]">Profile settings</h1>
-      <p className="mt-2 text-slate-500">Control what fellow members can see and how the club reaches you.</p>
-      <section className="panel mt-6 p-6 sm:p-8">
-        <h2 className="serif text-2xl text-[#102b3f]">Privacy and notifications</h2>
-        <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">Contact, emergency, and demographic details stay private. You can separately choose whether other members see your contribution activity and amounts; receipt references always stay private.</p>
-        <MemberPreferences memberId={user.id} initial={{
-          share_avatar: profile.share_avatar ?? true,
-          share_bio: profile.share_bio ?? false,
-          share_occupation: profile.share_occupation ?? false,
-          share_join_date: profile.share_join_date ?? false,
-          share_progress: profile.share_progress ?? false,
-          share_financial_activity: profile.share_financial_activity ?? false,
-          email_notifications_enabled: profile.email_notifications_enabled ?? true
-        }}/>
-      </section>
-      <section className="panel mt-6 p-6 sm:p-8">
-        <ProfileEditor memberId={user.id} initialAvatarPreviewUrl={avatarPreviewUrl} initial={{
-          full_name: profile.full_name || "",
-          phone: profile.phone || null,
-          bio: profile.bio || null,
-          occupation: profile.occupation || null,
-          home_address: profile.home_address || null,
-          avatar_url: profile.avatar_url || null,
-          date_of_birth: profile.date_of_birth || null,
-          gender: profile.gender || null,
-          marital_status: profile.marital_status || null,
-          nationality: profile.nationality || null,
-          state_of_origin: profile.state_of_origin || null,
-          local_government: profile.local_government || null,
-          emergency_contact_name: profile.emergency_contact_name || null,
-          emergency_contact_phone: profile.emergency_contact_phone || null
-        }}/>
-      </section>
-    </div>
-    </main>
-  </>;
+  return (
+    <>
+      <a className="skip-link" href="#settings-title">
+        Skip to profile settings
+      </a>
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+          <Link href="/" className="serif text-xl text-[#102b3f]">
+            Idanre Jubilant Club
+          </Link>
+          <SignOutButton />
+        </div>
+      </header>
+      <RoleNavigation userId={user.id} role={profile.role} />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-screen bg-[#f7f7f2]"
+      >
+        <div className="mx-auto max-w-4xl px-5 py-9">
+          <div className="eyebrow">Account preferences</div>
+          <h1
+            id="settings-title"
+            tabIndex={-1}
+            className="serif mt-2 text-4xl text-[#102b3f]"
+          >
+            Profile settings
+          </h1>
+          <p className="mt-2 text-slate-500">
+            Control what fellow members can see and how the club reaches you.
+          </p>
+          <section className="panel mt-6 p-6 sm:p-8">
+            <h2 className="serif text-2xl text-[#102b3f]">
+              Personal privacy and notifications
+            </h2>
+            <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
+              Contact, emergency, and demographic details stay private. All
+              active members and verified administrators can see membership
+              numbers, joining dates, attendance, club service, dues, historical
+              contributions and outstanding balances. Personal sharing choices
+              do not hide official records. Receipt references stay private.
+            </p>
+            <Link
+              href="/dashboard/community#birthdays"
+              className="mb-4 inline-block underline"
+            >
+              Manage birthday sharing (day and month only)
+            </Link>
+            <MemberPreferences
+              memberId={user.id}
+              initial={{
+                share_avatar: profile.share_avatar ?? false,
+                share_bio: profile.share_bio ?? false,
+                share_occupation: profile.share_occupation ?? false,
+                email_notifications_enabled:
+                  profile.email_notifications_enabled ?? true,
+              }}
+            />
+          </section>
+          <section className="panel mt-6 p-6 sm:p-8">
+            <ProfileEditor
+              memberId={user.id}
+              initialAvatarPreviewUrl={avatarPreviewUrl}
+              initial={{
+                full_name: profile.full_name || "",
+                phone: profile.phone || null,
+                bio: profile.bio || null,
+                occupation: profile.occupation || null,
+                home_address: profile.home_address || null,
+                avatar_url: profile.avatar_url || null,
+                date_of_birth: profile.date_of_birth || null,
+                gender: profile.gender || null,
+                marital_status: profile.marital_status || null,
+                nationality: profile.nationality || null,
+                state_of_origin: profile.state_of_origin || null,
+                local_government: profile.local_government || null,
+                emergency_contact_name: profile.emergency_contact_name || null,
+                emergency_contact_phone:
+                  profile.emergency_contact_phone || null,
+              }}
+            />
+          </section>
+        </div>
+      </main>
+    </>
+  );
 }

@@ -1,4 +1,5 @@
 import {
+  activityAnswer,
   registerAnswer,
   handle,
   financialAnswer,
@@ -105,3 +106,25 @@ assert.doesNotMatch(
   registerAnswer(snapshot, roster, "Who fully paid?", "2026"),
   /Samuel/,
 );
+const report = {
+  events: [{ id: "e", day: "2025-01-01", title: "General meeting" }],
+  members: [
+    {
+      id: "a",
+      name: "Samuel",
+      attended: ["e"],
+      paid: 50,
+      archive: 40,
+      records: [],
+    },
+  ],
+};
+assert.match(
+  activityAnswer(report, "Who attended the last meeting?", "b"),
+  /Samuel/,
+);
+assert.match(
+  activityAnswer(report, "How much has Samuel contributed?", "b"),
+  /₦90/,
+);
+assert.match(activityAnswer(report, "Average attendance", "b"), /100%/);

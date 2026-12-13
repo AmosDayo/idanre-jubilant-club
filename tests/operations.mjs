@@ -25,6 +25,14 @@ await db.exec(
   "alter table profiles add column date_of_birth date default '1990-01-02'",
 );
 await db.exec(fs.readFileSync("supabase/portal.sql", "utf8"));
+await db.exec(`alter table profiles add column avatar_url text default 'secret',add column bio text,add column occupation text,add column share_avatar boolean default false,add column share_bio boolean default false,add column share_occupation boolean default false,add column share_join_date boolean default false,add column share_progress boolean default false,add column share_financial_activity boolean default false;
+alter table member_progress add column id uuid default gen_random_uuid(),add column member_id uuid,add column title text,add column occurred_on date;
+insert into member_progress(entry_type,member_id,title,occurred_on) values('project','${user}','School','2025-01-01');
+create table events(id uuid default gen_random_uuid(),title text,event_date timestamptz,cancelled_at timestamptz);
+create table event_attendance(member_id uuid,event_id uuid);
+insert into events(title,event_date) values('AGM','2025-01-01');
+insert into event_attendance select '${user}',id from events;`);
+await db.exec(fs.readFileSync("supabase/transparency.sql", "utf8"));
 const action = (a) => db.query("select club_action($1)", [JSON.stringify(a)]);
 const overview = async () =>
   (await db.query("select club_overview() as data")).rows[0].data;
@@ -123,6 +131,37 @@ assert.deepEqual(Object.keys(await read("club_totals()")).sort(), [
   "published",
 ]);
 await assert.rejects(read("club_roster()"));
+await assert.rejects(read("accountability()"));
+await assert.rejects(db.query("select * from member_directory"));
+await login(admin);
+await read(`record_distinction('${user}','Award','Service','2025-02-01')`);
+await login(pres, "aal1");
+await assert.rejects(
+  read(`record_distinction('${user}','Award','Other','2025-02-01')`),
+);
+const person = (await read("accountability()")).members.find(
+  (m) => m.id === user,
+);
+assert.equal(person.archive, 0);
+assert.equal(person.attended.length, 1);
+assert.equal(person.projects, 1);
+assert.equal(person.records.length, 1);
+assert.equal((await read("accountability(2023)")).events.length, 0);
+const dir = (
+  await db.query(`select * from member_directory where id='${user}'`)
+).rows[0];
+assert.equal(dir.avatar_url, null);
+assert.ok(dir.join_date);
+assert.equal(Number(dir.recorded_payment), 50);
+assert.equal(
+  (await db.query("select * from member_shared_progress")).rows.length,
+  1,
+);
+assert.equal(
+  (await db.query("select * from member_shared_contributions")).rows.length,
+  1,
+);
+await db.exec("set role anon");
 await assert.rejects(read("club_birthdays()"));
 await login(user);
 assert.equal((await read("club_roster()")).length, 3);
@@ -143,5 +182,12 @@ await db.exec(
 );
 await login(user);
 await assert.rejects(db.query("select finance_read()"), /Active membership/);
-console.log("Finance checks passed");
+await assert.rejects(read("accountability()"));
+for (const view of [
+  "member_directory",
+  "member_shared_progress",
+  "member_shared_contributions",
+])
+  assert.equal((await db.query("select * from " + view)).rows.length, 0);
+console.log("Finance and transparency checks passed");
 await db.close();

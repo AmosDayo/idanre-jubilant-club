@@ -12,6 +12,7 @@ const currency = (n) =>
 const date = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 const finance = "/dashboard/finance";
 const sources = {
+  accountability: ["Accountability", "/dashboard/accountability"],
   register: ["Member register", finance + "/register"],
   personal: ["My finances", "/dashboard/ledger"],
   outstanding: ["Club dues", finance + "/outstanding"],
@@ -30,6 +31,12 @@ const sources = {
 function intent(q, last) {
   const s = q.toLowerCase();
   if (/election|ballot|vote/.test(s)) return "elections";
+  if (
+    /attend|check.in|participation|contribut|awards?|committee|leadership/.test(
+      s,
+    )
+  )
+    return "accountability";
   if (/meeting|minutes|agenda|resolution/.test(s)) return "meetings";
   if (/constitution|document|resource|polic(y|ies)|bylaw/.test(s))
     return "documents";
@@ -76,11 +83,18 @@ export function registerAnswer(snapshot, people, q, year) {
   const reversed = new Set(
     snapshot.events.filter((e) => e.kind === "Reverse").map((e) => e.target),
   );
+  const levies = /levy|levies/i.test(q);
+  const periods = new Set(
+    snapshot.events
+      .filter((e) => e.kind === "Levy" && !reversed.has(e.seq))
+      .map((e) => e.member + e.period),
+  );
   const totals = new Map(
     people.map((p) => [p.id, { name: p.name, due: 0, paid: 0 }]),
   );
   for (const e of snapshot.events) {
     if (
+      (levies && !periods.has(e.member + e.period)) ||
       !e.period ||
       !e.period.startsWith(year) ||
       reversed.has(e.seq) ||
@@ -117,7 +131,9 @@ export function registerAnswer(snapshot, people, q, year) {
     return "No matching member records. Check the financial register.";
   return (
     (year || "All years") +
-    " · Shared ledger · " +
+    (levies
+      ? " · Months with levies, including dues. Only fully settled months confirm levy payment. · "
+      : " · Shared ledger · ") +
     list.length +
     " matches\n" +
     list
@@ -150,7 +166,7 @@ export function financialAnswer(snapshot, topic, year) {
       0,
     );
   if (!rows.length)
-    return "No shared ledger entries have been posted. The private archive is separate.";
+    return "No shared ledger entries have been posted. Historical contributions are listed separately.";
   if (topic === "personal" || topic === "outstanding") {
     const line = rows.filter(
       (e) =>
@@ -159,7 +175,7 @@ export function financialAnswer(snapshot, topic, year) {
         (!year || e.period.startsWith(year)),
     );
     if (!line.length)
-      return "No matching charges in the shared ledger. Check the private archive separately.";
+      return "No matching charges in the shared ledger. Check historical contributions separately.";
     const billed = sum(line, ["Dues", "Levy"]),
       paid = sum(line, ["Payment"]);
     return (
@@ -350,6 +366,12 @@ export async function handle(req, env, request = fetch) {
           ? date().slice(0, 4)
           : "");
     const result = (answer) => reply({ answer, topic, title, href });
+    if (topic === "accountability") {
+      const report = year
+        ? await read("/rest/v1/rpc/accountability?report_year=" + year)
+        : await rpc("accountability");
+      return result(activityAnswer(report, q, user.id));
+    }
     if (topic === "register")
       return result(
         registerAnswer(
@@ -433,4 +455,68 @@ export async function handle(req, env, request = fetch) {
       retry: true,
     });
   }
+}
+
+export function activityAnswer({ events, members }, q, id) {
+  const words = q.toLowerCase().split(/[^\p{L}\d]+/u);
+  const matches = /\b(my|me|i)\b/i.test(q)
+    ? members.filter((m) => m.id === id)
+    : members.filter((m) =>
+        m.name
+          ?.toLowerCase()
+          .split(/\s+/)
+          .some((w) => w.length > 2 && words.includes(w)),
+      );
+  if (/who attended|who checked in|attendance list/i.test(q)) {
+    const event =
+      events.find((e) => q.toLowerCase().includes(e.title.toLowerCase())) ||
+      (/meeting/i.test(q)
+        ? events.find((e) => /meeting|agm/i.test(e.title))
+        : /last|latest/i.test(q)
+          ? events[0]
+          : null);
+    if (!event)
+      return "Please use the recorded event title. No matching event found.";
+    const names = members
+      .filter((m) => m.attended.includes(event.id))
+      .map((m) => m.name);
+    return (
+      event.title +
+      " · " +
+      event.day +
+      " · " +
+      names.length +
+      " recorded check-ins. " +
+      names.join(", ")
+    );
+  }
+  if (/average|overall|club attendance/i.test(q)) {
+    const available = members.reduce(
+      (n, m) => n + events.filter((e) => !m.joined || e.day >= m.joined).length,
+      0,
+    );
+    return available
+      ? "Recorded attendance across past events since joining: " +
+          Math.round(
+            (100 * members.reduce((n, m) => n + m.attended.length, 0)) /
+              available,
+          ) +
+          "%. Missing check-ins may understate attendance."
+      : "No events in this period.";
+  }
+  if (matches.length !== 1)
+    return "Select a member in Accountability to avoid confusing similar or missing names.";
+  const m = matches[0];
+  const total = Math.round(m.paid * 100) + Math.round(m.archive * 100);
+  return (
+    m.name +
+    " · Contributions " +
+    currency(total) +
+    " including historical payments not imported as ledger payments. Recorded check-ins: " +
+    m.attended.length +
+    ". " +
+    [m.office, ...m.records.map((r) => r.category + " · " + r.title)]
+      .filter(Boolean)
+      .join(", ")
+  );
 }

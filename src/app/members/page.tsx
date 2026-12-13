@@ -9,6 +9,8 @@ import { signedAvatarUrls } from "@/lib/supabase/avatars";
 
 type Member = {
   id: string;
+  membership_number: string | null;
+  membership_status: string;
   full_name: string;
   avatar_url: string | null;
   bio: string | null;
@@ -53,7 +55,9 @@ export default async function MemberDirectoryPage({
       .maybeSingle(),
     supabase
       .from("member_directory")
-      .select("id,full_name,avatar_url,bio,occupation,join_date,role")
+      .select(
+        "id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status",
+      )
       .order("full_name"),
     supabase.from("member_shared_progress").select("member_id"),
   ]);
@@ -76,7 +80,7 @@ export default async function MemberDirectoryPage({
   const filteredMembers = (
     normalizedQuery
       ? directoryMembers.filter((member) =>
-          `${member.full_name} ${member.occupation || ""} ${member.bio || ""}`
+          `${member.full_name} ${member.membership_number || ""} ${member.occupation || ""} ${member.bio || ""}`
             .toLocaleLowerCase()
             .includes(normalizedQuery),
         )
@@ -127,8 +131,7 @@ export default async function MemberDirectoryPage({
                 <span className="text-[#e4cf98] italic">our progress.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">
-                Meet fellow members and explore the club activities they have
-                chosen to share.
+                View official membership, contributions and service records.
               </p>
               <div className="mt-7 flex items-center gap-3 text-sm font-medium text-white/75">
                 <span className="h-px w-9 bg-[#d8bd76]" />
@@ -151,8 +154,10 @@ export default async function MemberDirectoryPage({
                   Member directory
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Profiles show only the details each member has chosen to
-                  share.
+                  Personal details are optional.{" "}
+                  <Link className="underline" href="/dashboard/accountability">
+                    Compare payments and attendance →
+                  </Link>
                 </p>
               </div>
               <form
@@ -278,6 +283,8 @@ export default async function MemberDirectoryPage({
                         </span>
                         <span className="mt-1 block text-sm text-slate-500">
                           {[
+                            member.membership_number,
+                            member.membership_status,
                             member.occupation,
                             member.join_date
                               ? `Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "short", year: "numeric" })}`
@@ -290,7 +297,7 @@ export default async function MemberDirectoryPage({
                       <span className="flex items-center gap-3 sm:ml-5 sm:shrink-0">
                         {sharedActivityCount > 0 && (
                           <span className="text-sm text-slate-500">
-                            {sharedActivityCount} shared{" "}
+                            {sharedActivityCount} recorded{" "}
                             {sharedActivityCount === 1
                               ? "milestone"
                               : "milestones"}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type Snapshot, ledger, money, today, sum } from "./ledger";
 export default function Statements({
   data,
@@ -14,6 +14,10 @@ export default function Statements({
     [year, filter] = useState(""),
     [search, query] = useState(""),
     [selected, pick] = useState(data.me);
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get("member");
+    if (requested) pick(requested);
+  }, []);
   const id = view === "mine" ? data.me : selected;
   const people = new Map<string, string>();
   for (const b of model.bills) people.set(b.id, b.name);
@@ -110,7 +114,8 @@ export default function Statements({
       </div>
       <p>
         Shared ledger · {year || "All years"} · As of {today()} WAT. Payments
-        are grouped by billing period. Private archives are excluded.
+        are grouped by billing period. Historical contributions appear
+        separately on each member profile.
       </p>
       {view === "register" ? (
         <div className="scroll">
@@ -219,6 +224,9 @@ export default function Statements({
                   </tbody>
                 </table>
               </div>
+              <a className="underline" href={"/members/" + id + "#official"}>
+                View member profile and historical contributions →
+              </a>
               <h3>Transaction history</h3>
               <div className="scroll">
                 <table>

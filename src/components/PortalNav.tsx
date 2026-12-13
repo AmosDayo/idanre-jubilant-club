@@ -54,7 +54,8 @@ export default function PortalNav({
     Activities: [
       ["Meetings & minutes", office + "/meetings"],
       ["Events", "/events"],
-      ["Polls", office + "/polls"],
+      ["Secret ballots", "/dashboard/elections"],
+      ["Advisory polls", office + "/polls"],
     ],
     Resources: [
       ["Documents", "/resources"],

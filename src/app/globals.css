@@ -366,3 +366,7 @@ select {
 .member-cards li > a > span:last-child {
   margin-left: 0;
 }
+.office button[aria-pressed="true"] {
+  background: #edcf8b;
+  color: #102b3f;
+}

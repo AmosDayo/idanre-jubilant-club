@@ -1,193 +1,199 @@
 "use client";
-import { useState } from "react";
-import { Sparkles, ArrowUpRight } from "lucide-react";
-type Row = { title: string; text: string; keywords: string; href: string };
-type LocalAI = {
-  availability: () => Promise<string>;
-  create: () => Promise<{
-    summarize: (s: string) => Promise<string>;
-    destroy: () => void;
-  }>;
+import { useState, useRef, useEffect } from "react";
+import { Sparkles, Send, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+type Turn = {
+  question: string;
+  answer: string;
+  topic?: string;
+  href?: string;
+  title?: string;
+  retry?: boolean;
 };
-export default function AnswerBox({ records }: { records: Row[] }) {
-  const [q, type] = useState(""),
-    [question, ask] = useState(""),
-    [summary, set] = useState(""),
+type Mode = "general" | "club";
+export default function AnswerBox() {
+  const [mode, select] = useState<Mode>("club"),
+    [threads, set] = useState<Record<Mode, Turn[]>>({ club: [], general: [] }),
+    [draft, type] = useState(""),
     [busy, wait] = useState(false);
-  const tokens = (s: string) =>
-    s
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter(
-        (t) =>
-          t.length > 1 &&
-          ![
-            "the",
-            "is",
-            "are",
-            "and",
-            "do",
-            "what",
-            "how",
-            "much",
-            "in",
-            "for",
-            "our",
-            "did",
-            "this",
-            "year",
-            "can",
-            "of",
-            "about",
-            "to",
-          ].includes(t),
-      );
-  const words = tokens(question);
-  const matches = records
-    .map((row) => ({
-      row,
-      score: words.reduce(
-        (n, w) =>
-          n +
-          (tokens(row.title + " " + row.keywords).includes(w)
-            ? 5
-            : tokens(row.text).includes(w)
-              ? 1
-              : 0),
-        0,
-      ),
-    }))
-    .filter(
-      (r) =>
-        r.score > 0 &&
-        words
-          .filter((w) => /^20\d\d$/.test(w))
-          .every((w) => r.row.title.includes(w)),
-    )
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-  function search(s: string) {
-    ask(s.trim());
-    type(s);
-    set("");
-  }
-  async function summarize() {
-    const ai = (window as Window & { Summarizer?: LocalAI }).Summarizer;
+  const bottom = useRef<HTMLDivElement>(null);
+  const club = mode === "club",
+    turns = threads[mode];
+  useEffect(() => {
+    if (turns.length) bottom.current?.scrollIntoView({ block: "nearest" });
+  }, [turns]);
+  async function send(input: string) {
+    const question = input.trim();
+    if (!question || busy) return;
     wait(true);
+    type("");
+    const body = club
+      ? { mode, question, topic: turns.filter((t) => t.topic).at(-1)?.topic }
+      : {
+          mode,
+          question,
+          history: threads.general
+            .filter((t) => !t.retry)
+            .slice(-4)
+            .flatMap((t) => [
+              { role: "user", content: t.question },
+              { role: "assistant", content: t.answer.slice(0, 1000) },
+            ]),
+        };
+    const append = (t: Turn) =>
+      set((prev) => ({ ...prev, [mode]: [...turns.slice(-29), t] }));
+    append({ question, answer: "Thinking…" });
     try {
-      if (!ai || (await ai.availability()) !== "available") {
-        set(
-          "No on-device summariser is ready. The original records are below.",
-        );
-        return;
-      }
-      const engine = await ai.create();
-      try {
-        set(
-          await engine.summarize(
-            matches
-              .map((m) => m.row.title + " " + m.row.text)
-              .join("\n")
-              .slice(0, 6000),
-          ),
-        );
-      } finally {
-        engine.destroy();
-      }
+      const { data, error } = await createClient().functions.invoke(
+        "jubilant-chat",
+        { body },
+      );
+      if (error || typeof data?.answer !== "string") throw Error();
+      append({
+        question,
+        answer: data.answer,
+        retry: data.retry,
+        topic: club ? data.topic : undefined,
+        href: club && data.href?.startsWith("/") ? data.href : undefined,
+        title: data.title,
+      });
     } catch {
-      set("Could not summarise these results. Please use the linked sources.");
+      append({
+        question,
+        answer:
+          "Could not reach the assistant. Check your connection and sign-in, then retry.",
+        retry: true,
+      });
     } finally {
       wait(false);
     }
   }
   return (
-    <main className="mx-auto max-w-4xl space-y-5 px-5 py-10">
-      <section className="rounded-3xl bg-[#102b3f] p-7 text-white">
-        <Sparkles className="mb-4 text-amber-200" />
-        <h1 className="serif text-4xl">Ask Jubilant</h1>
-        <p className="my-4 text-slate-200">
-          Search club records and financial summaries. Your questions stay on
-          this device.
+    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 pb-28">
+      <section className="rounded-3xl bg-[#102b3f] p-6 text-white">
+        <Sparkles className="text-amber-200" />
+        <h1 className="serif mt-3 text-4xl">Ask Jubilant</h1>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {(["club", "general"] as const).map((m) => (
+            <button
+              key={m}
+              aria-pressed={m === mode}
+              disabled={busy}
+              className="rounded-xl border px-4 py-3 aria-pressed:bg-amber-200 aria-pressed:text-slate-950"
+              onClick={() => {
+                select(m);
+                type("");
+              }}
+            >
+              {m === "club" ? "Club records" : "General chat"}
+            </button>
+          ))}
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-slate-200">
+          {club
+            ? "Supabase checks your authorised records. Financial answers are calculated from the shared ledger. No messages from this conversation go to Groq."
+            : "Groq receives what you type here and up to four recent exchanges in General chat. Keep names, financial details and other private information out of this conversation. The model can make mistakes."}
         </p>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search(q);
+      </section>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-2">
+          <ShieldCheck size={18} />
+          Read-only · No payments or votes
+        </span>
+        <button
+          disabled={busy}
+          className="underline"
+          onClick={() => {
+            set({ ...threads, [mode]: [] });
+            type("");
           }}
         >
-          <input
-            disabled={busy}
-            aria-label="Ask a question"
-            className="min-w-0 flex-1 rounded-xl bg-white px-4 text-slate-900"
-            value={q}
-            placeholder="What do I owe?"
-            onChange={(e) => type(e.target.value)}
-          />
-          <button
-            disabled={busy}
-            className="rounded-xl bg-amber-200 px-4 py-3 font-semibold text-slate-900"
-          >
-            Search
-          </button>
-        </form>
-      </section>
+          Clear this conversation
+        </button>
+      </div>
       <div className="flex flex-wrap gap-2">
-        {[
-          ...records.slice(0, 5).map((r) => r.title),
-          "Meeting minutes",
-          "Constitution",
-          "Welfare",
-        ].map((s) => (
+        {(club
+          ? [
+              "How much do I owe?",
+              "Club cash balance",
+              "Investments",
+              "Welfare this year",
+              "Next event",
+              "Meeting minutes",
+              "Elections",
+            ]
+          : [
+              "Help me draft a meeting agenda",
+              "Explain compound interest",
+              "Suggest community projects",
+            ]
+        ).map((s) => (
           <button
             key={s}
             disabled={busy}
             className="rounded-xl border bg-white p-3 text-sm"
-            onClick={() => search(s)}
+            onClick={() => send(s)}
           >
             {s}
           </button>
         ))}
       </div>
-      <p className="text-sm text-slate-600">
-        Figures use the shared ledger at page load. Refresh for changes.
-        Document searches cover titles and descriptions only.
-      </p>
-      {question && (
-        <section aria-live="polite" className="space-y-4">
-          <h2 className="serif text-2xl">Results for “{question}”</h2>
-          {!matches.length ? (
-            <p>No matching records. Try a member service, a topic or a year.</p>
-          ) : (
-            <button
-              disabled={busy}
-              className="btn btn-primary"
-              onClick={summarize}
-            >
-              {busy ? "Summarising…" : "Summarise results with on-device AI"}
-            </button>
-          )}
-          {summary && (
-            <div className="whitespace-pre-line rounded-xl bg-amber-50 p-5">
-              <strong>Check against the sources below</strong>
-              <p>{summary}</p>
-            </div>
-          )}
-          {matches.map(({ row }, i) => (
-            <article className="panel p-5" key={i}>
-              <h3 className="font-semibold">{row.title}</h3>
-              <p className="my-3 whitespace-pre-line break-words">{row.text}</p>
-              <a
-                className="inline-flex items-center gap-1 text-sm font-semibold text-teal-800"
-                href={row.href}
-              >
-                Open source
-                <ArrowUpRight size={16} />
-              </a>
+      <div role="log" className="space-y-4">
+        {turns.map((t, i) => (
+          <section className="space-y-3 break-words" key={i}>
+            <p className="ml-auto w-fit max-w-[88%] rounded-2xl bg-[#102b3f] p-4 text-white">
+              {t.question}
+            </p>
+            <article className="panel p-5">
+              <p className="whitespace-pre-line">{t.answer}</p>
+              {t.href && (
+                <a
+                  className="mt-3 inline-flex items-center text-teal-800"
+                  href={t.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.title}
+                  <ArrowUpRight size={16} />
+                </a>
+              )}
+              {t.retry && (
+                <button
+                  className="mt-2 underline"
+                  disabled={busy}
+                  onClick={() => send(t.question)}
+                >
+                  Retry
+                </button>
+              )}
             </article>
-          ))}
-        </section>
-      )}
+          </section>
+        ))}
+      </div>
+      <div ref={bottom} />
+      <form
+        className="sticky bottom-20 flex gap-2 rounded-2xl border bg-white p-3 shadow-lg min-[1050px]:bottom-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(draft);
+        }}
+      >
+        <input
+          aria-label="Ask a question"
+          className="min-w-0 flex-1 px-3"
+          maxLength={1500}
+          value={draft}
+          placeholder={club ? "Ask about club records…" : "Message Jubilant…"}
+          onChange={(e) => type(e.target.value)}
+        />
+        <button
+          disabled={busy || !draft.trim()}
+          className="btn btn-primary disabled:opacity-50"
+        >
+          <Send size={16} />
+          Send
+        </button>
+      </form>
     </main>
   );
 }

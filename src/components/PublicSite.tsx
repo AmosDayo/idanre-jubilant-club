@@ -168,7 +168,7 @@ export default async function PublicSite({
       .select("id,title,caption,media_url,media_type")
       .eq("is_published", true)
       .order("created_at", { ascending: false })
-      .limit(section === "events" ? 100 : 6),
+      .limit(section === "gallery" ? 100 : 6),
     supabase
       .from("events")
       .select("id,title,description,event_date,venue")
@@ -245,17 +245,22 @@ export default async function PublicSite({
       },
     ];
   });
+  const { data: summary } =
+    section === "finances" ? await supabase.rpc("club_totals") : { data: null };
   const pages = [
-    ["About", "about"],
+    ["About us", "about"],
     ["Leadership", "leadership"],
     ["Projects", "projects"],
-    ["Events & gallery", "events"],
+    ["News & events", "events"],
+    ["Club finances", "finances"],
+    ["Gallery", "gallery"],
     ["Membership", "membership"],
-    ["Contact", "contact"],
+    ["Contact us", "contact"],
   ];
   const publicNavigationLinks = pages
     .filter(([, key]) => key !== "leadership" || content.executives.length > 0)
     .map(([label, key]) => ({ label, href: "/club/" + key }));
+  publicNavigationLinks.unshift({ label: "Home", href: "/" });
   const contact = info.email || content.contactEmail;
   const extra = navigationLinks.filter(
     (l) =>
@@ -337,6 +342,53 @@ export default async function PublicSite({
           <p className="mx-auto max-w-5xl p-8">
             Executive profiles have not yet been published.
           </p>
+        )}
+        {section === "finances" && (
+          <section className="mx-auto max-w-5xl space-y-6 px-6 py-14">
+            {summary ? (
+              <>
+                <h2 className="text-xl">
+                  Financial Secretary’s report ·{" "}
+                  {new Date(summary.published).toLocaleDateString("en-GB", {
+                    timeZone: "Africa/Lagos",
+                    dateStyle: "long",
+                  })}
+                </h2>
+                <div className="grid gap-4 md:grid-cols-3">
+                  {[
+                    ["Cash balance", "cash"],
+                    ["Invested capital", "invested"],
+                    ["Outstanding dues and levies", "outstanding"],
+                  ].map(([label, key]) => (
+                    <div
+                      className="rounded-2xl bg-emerald-950 p-6 text-white"
+                      key={key}
+                    >
+                      {label}
+                      <strong className="mt-3 block text-2xl">
+                        {Number(summary[key]).toLocaleString("en-NG", {
+                          style: "currency",
+                          currency: "NGN",
+                        })}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>No financial summary is currently published.</p>
+            )}
+            <p>
+              Member statements and transactions are available to signed-in club
+              members.
+            </p>
+            <Link
+              className="inline-block rounded-xl bg-[#102b3f] p-4 text-white"
+              href="/dashboard/finance/members"
+            >
+              Access member statements →
+            </Link>
+          </section>
         )}
         {section === "contact" && (
           <section className="mx-auto max-w-3xl space-y-4 px-6 py-12">
@@ -720,7 +772,11 @@ export default async function PublicSite({
                 </Link>
               </div>
             </section>
-            {gallery.length > 0 && (
+          </>
+        )}
+        {(!section || section === "gallery") && (
+          <>
+            {(gallery.length > 0 || section === "gallery") && (
               <section
                 id="gallery"
                 tabIndex={-1}

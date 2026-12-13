@@ -1,4 +1,5 @@
 "use client";
+import MemberStatements from "./Statements";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
@@ -71,12 +72,13 @@ export default function Finance({ section }: { section: string }) {
     token = useRef("");
   const refresh = useCallback(async () => {
     const id = ++version.current;
-    const [{ data, error }, office] = await Promise.all([
+    const [{ data, error }, office, roster] = await Promise.all([
       db.rpc("finance_read"),
       db.rpc("club_overview"),
+      db.rpc("club_roster"),
     ]);
     if (id !== version.current) return;
-    set(error ? null : data);
+    set(error ? null : { ...data, people: roster.data ?? data.people });
     setBudgets(
       office.data?.cases?.filter(
         (c: { kind: string }) => c.kind === "Budget",
@@ -131,6 +133,7 @@ export default function Finance({ section }: { section: string }) {
     editor = secretary && data.verified;
   const tabs = [
     "Overview",
+    "Members",
     "Dues",
     "Outstanding",
     "Welfare",
@@ -140,7 +143,9 @@ export default function Finance({ section }: { section: string }) {
     "Audit",
     ...(secretary || data.admin ? ["Manage"] : []),
   ];
-  const tab = tabs.find((t) => t.toLowerCase() === section) || "Overview";
+  const tab = ["mine", "register"].includes(section)
+    ? "Members"
+    : tabs.find((t) => t.toLowerCase() === section) || "Overview";
   const isDues = tab === "Dues" || tab === "Outstanding";
   const matches = (s: string) =>
     s.toLowerCase().includes(q.trim().toLowerCase());
@@ -373,7 +378,25 @@ export default function Finance({ section }: { section: string }) {
           </p>
         </section>
         <nav aria-label="Finance sections">
-          {tabs.map((t) => (
+          {[
+            ...[
+              "Overview",
+              "Members",
+              "Transactions",
+              "Investments",
+              "Reports",
+            ],
+            ...tabs.filter(
+              (t) =>
+                ![
+                  "Overview",
+                  "Members",
+                  "Transactions",
+                  "Investments",
+                  "Reports",
+                ].includes(t),
+            ),
+          ].map((t) => (
             <Link
               key={t}
               className="finance-tab"
@@ -396,7 +419,9 @@ export default function Finance({ section }: { section: string }) {
           ))}
         </nav>
         <h2>{tab}</h2>
-        {tab === "Overview" ? (
+        {tab === "Members" ? (
+          <MemberStatements data={data} model={model} initial={section} />
+        ) : tab === "Overview" ? (
           <>
             <div className="metrics">
               {[
@@ -529,7 +554,7 @@ export default function Finance({ section }: { section: string }) {
           <Statements entries={entries} />
         ) : tab !== "Manage" ? (
           <>
-            <div className="controls">
+            <div id="contributions" className="controls">
               <input
                 placeholder="Search records"
                 aria-label="Search records"
@@ -648,6 +673,44 @@ export default function Finance({ section }: { section: string }) {
         ) : null}
         {tab === "Manage" && (data.admin || secretary) && (
           <article>
+            {editor && (
+              <details>
+                <summary>Public financial overview</summary>
+                <p>
+                  Publish a dated snapshot of club cash, invested capital and
+                  outstanding dues. Anyone can view it until you withdraw or
+                  replace it.
+                </p>
+                {[true, false].map((show) => (
+                  <button
+                    type="button"
+                    key={String(show)}
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          show
+                            ? "Publish these club totals on the public website?"
+                            : "Remove the public snapshot?",
+                        )
+                      )
+                        return;
+                      const { error } = await db.rpc("publish_totals", {
+                        show_totals: show,
+                      });
+                      alert(
+                        error
+                          ? "Unable to update. Verify your account and ledger."
+                          : show
+                            ? "Snapshot published"
+                            : "Snapshot removed",
+                      );
+                    }}
+                  >
+                    {show ? "Publish latest totals" : "Withdraw snapshot"}
+                  </button>
+                ))}
+              </details>
+            )}
             <p>
               Closed through {data.closed || "—"} · Financial Secretary:{" "}
               {data.people.find((p) => p.id === data.secretary)?.name ||

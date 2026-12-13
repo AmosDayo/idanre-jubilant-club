@@ -1,4 +1,5 @@
 import {
+  registerAnswer,
   handle,
   financialAnswer,
 } from "../supabase/functions/jubilant-chat/engine.mjs";
@@ -86,3 +87,21 @@ assert.ok(
 secret = "";
 assert.equal((await (await send(general)).json()).retry, true);
 console.log("Chat privacy and follow-up tests passed");
+const roster = [{ id: "a", name: "Samuel Idanre" }];
+assert.match(
+  registerAnswer(snapshot, roster, "How much does Samuel owe?", "2026"),
+  /Outstanding ₦60/,
+);
+assert.match(
+  registerAnswer(
+    snapshot,
+    roster,
+    "Show members with outstanding dues",
+    "2026",
+  ),
+  /Samuel/,
+);
+assert.doesNotMatch(
+  registerAnswer(snapshot, roster, "Who fully paid?", "2026"),
+  /Samuel/,
+);

@@ -370,3 +370,225 @@ select {
   background: #edcf8b;
   color: #102b3f;
 }
+.portal-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4%;
+  background: white;
+  color: #153449;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #dde6eb;
+}
+.portal-search {
+  margin-left: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #eef3f6;
+  border-radius: 20px;
+  padding: 9px 14px;
+  min-width: 110px;
+}
+.portal-search input {
+  width: min(22vw, 240px);
+  min-width: 0;
+}
+.portal-search > div {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  width: min(78vw, 340px);
+  background: white;
+  box-shadow: 0 12px 40px #102b3f30;
+  border-radius: 16px;
+  padding: 12px;
+  max-height: 55vh;
+  overflow: auto;
+  z-index: 50;
+}
+.portal-search a {
+  display: block;
+  padding: 10px;
+  border-bottom: 1px solid #e7ecee;
+}
+.portal-search a:hover {
+  background: #edf7f5;
+}
+.portal-avatar,
+.live-vote {
+  display: grid;
+  place-items: center;
+  background: #143d45 center/cover;
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.live-vote {
+  background: #d8f6e9;
+  color: #16543a;
+  width: auto;
+  border-radius: 18px;
+  padding: 0 10px;
+}
+.fin button[aria-pressed="true"] {
+  background: #a97314;
+  color: white;
+}
+@media (max-width: 640px) {
+  .portal-bar {
+    gap: 9px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .portal-bar span {
+    max-width: 23vw;
+  }
+  .portal-search {
+    order: 5;
+    width: 100%;
+  }
+  .portal-search input {
+    width: 100%;
+  }
+  .portal-bar > button {
+    margin-left: auto;
+  }
+  .portal-search > div {
+    width: 100%;
+  }
+}
+@media (max-width: 1049px) {
+  .ijc-nav .ijc-ask {
+    display: none;
+  }
+}
+@media screen {
+  body:has(.ijc-nav.night) {
+    background: #101d28;
+    color: #e0e9ef;
+    --paper: #101d28;
+  }
+  body:has(.ijc-nav.night)
+    :is(
+      main,
+      article,
+      section,
+      table,
+      td,
+      th,
+      form,
+      details,
+      header,
+      footer,
+      .portal-bar,
+      .portal-search,
+      .portal-search > div,
+      input,
+      select,
+      textarea,
+      [class*="bg-white"],
+      [class*="bg-slate-"],
+      [class*="bg-gray-"],
+      .fin .card
+    ) {
+    background-color: #162938 !important;
+    color: #edf5fa !important;
+    border-color: #39505f !important;
+  }
+  body:has(.ijc-nav.night)
+    :is(
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      label,
+      small,
+      td,
+      th,
+      strong,
+      summary,
+      [class*="text-slate"],
+      [class*="text-gray"],
+      [class*="text-[#"]
+    ) {
+    color: #e3eef4 !important;
+  }
+  body:has(.ijc-nav.night)
+    :is(main a:not([class*="bg-"]), .fin .finance-tab, .portal-search a:hover) {
+    color: #81dfcf !important;
+    background-color: #173340;
+  }
+}
+@media screen {
+  body:has(.ijc-nav:not(.night)) .fin {
+    background: #f2f6f5;
+    color: #18383a;
+    color-scheme: light;
+  }
+  body:has(.ijc-nav:not(.night))
+    .fin
+    :is(
+      article,
+      .controls,
+      input,
+      select,
+      button,
+      .finance-tab,
+      .scroll,
+      table,
+      td,
+      th
+    ) {
+    background: #fff;
+    color: #16433d;
+    border-color: #d1e1dc;
+  }
+  body:has(.ijc-nav:not(.night)) .fin :is(p, small) {
+    color: #486663;
+  }
+  body:has(.ijc-nav:not(.night))
+    .fin
+    :is(
+      .hero,
+      .hero *,
+      button:hover,
+      button[aria-pressed="true"],
+      .finance-tab[aria-current]
+    ) {
+    color: white;
+    background-color: #115649;
+  }
+  body:has(.ijc-nav.night) .fin .bg-emerald-50 {
+    background: #18443e;
+    color: white;
+  }
+}
+@media screen {
+  body:has(.ijc-nav.night) .fin :is(button, .scroll, tr) {
+    background: #223c4b;
+    color: white;
+  }
+  body:has(.ijc-nav.night) .fin button[aria-pressed="true"] {
+    background: #157361;
+  }
+  body:has(.ijc-nav.night) .fin td:before {
+    color: #a8d7cf;
+  }
+  .fin .controls label {
+    max-width: 100%;
+  }
+  .fin .controls label :is(select, input) {
+    display: block;
+  }
+}
+@media screen and (max-width: 760px) {
+  .fin tfoot {
+    display: block;
+  }
+}

@@ -1,11 +1,15 @@
 "use client";
+import { createClient } from "@/lib/supabase/client";
+import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   House,
   Wallet,
-  CalendarDays,
+  Moon,
+  Sun,
+  Search,
   Users,
   Menu,
   PanelLeftClose,
@@ -38,50 +42,189 @@ export default function PortalNav({
   useEffect(() => {
     collapse(localStorage.getItem("ijc-nav") === "small");
   }, []);
+
+  const [dark, theme] = useState(false),
+    [active, badge] = useState(0),
+    [role, assign] = useState(""),
+    [avatar, photo] = useState(""),
+    [name, identify] = useState(""),
+    [q, search] = useState(""),
+    [hits, results] = useState<string[][]>([]);
+  const election = "/dashboard/elections";
+  useEffect(() => {
+    const db = createClient();
+    let alive = true;
+    theme(localStorage.getItem("ijc-theme") === "dark");
+    async function refresh() {
+      const { data } = await db.rpc("election_list");
+      if (alive)
+        badge(
+          data?.elections?.filter(
+            (e: { phase: string }) => e.phase === "Voting",
+          ).length || 0,
+        );
+    }
+    void refresh();
+    const timer = setInterval(refresh, 60000);
+    void (async () => {
+      const id = userId || (await db.auth.getUser()).data.user?.id;
+      if (!id) return;
+      const { data } = await db
+        .from("profiles")
+        .select("full_name,avatar_url")
+        .eq("id", id)
+        .single();
+      const url = await signedAvatarUrl(db, data?.avatar_url);
+      const officer = await db.rpc("portal_role");
+      if (alive) {
+        assign(officer.data || "");
+        identify(data?.full_name || "Account");
+        photo(url || "");
+      }
+    })();
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [userId]);
+  useEffect(() => {
+    const term = q.trim().toLowerCase();
+    results([]);
+    if (term.length < 2) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const db = createClient();
+      const [docs, events, news, people, meetings] = await Promise.all([
+        db.from("club_resources").select("title,category"),
+        db.from("events").select("title").is("cancelled_at", null),
+        db.from("announcements").select("title"),
+        db.rpc("club_roster"),
+        db.rpc("portal_topics"),
+      ]);
+      const matches: string[][] = [];
+      for (const r of docs.data || [])
+        matches.push([r.title, "/resources?q=" + encodeURIComponent(r.title)]);
+      for (const r of events.data || []) matches.push([r.title, "/events"]);
+      for (const r of news.data || []) matches.push([r.title, "/updates"]);
+      for (const r of people.data || [])
+        matches.push([r.name, "/members/" + r.id]);
+      for (const r of meetings.data || [])
+        matches.push([r.label, office + "/" + r.kind.toLowerCase() + "s"]);
+      if (current)
+        results(
+          matches
+            .filter(([label]) => label?.toLowerCase().includes(term))
+            .slice(0, 10),
+        );
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [q]);
   const groups: Record<string, string[][]> = {
-    Finances: [
-      ["Club finances", finance],
-      ...(!admin ? [["My finances", "/dashboard/ledger"]] : []),
-      ["Investments", finance + "/investments"],
-      ["Outstanding", finance + "/outstanding"],
-      ["Reports", finance + "/reports"],
-    ],
-    Community: [
-      ["Member directory", "/members"],
-      ["Welfare", office + "/welfare"],
-      ["Projects", office + "/projects"],
-    ],
-    Activities: [
-      ["Meetings & minutes", office + "/meetings"],
-      ["Events", "/events"],
-      ["Secret ballots", "/dashboard/elections"],
-      ["Advisory polls", office + "/polls"],
-    ],
-    Resources: [
-      ["Documents", "/resources"],
-      ["Constitution", "/resources?q=constitution"],
-      ["Announcements", "/updates"],
-    ],
-    Management: [
-      ["Club office", office],
-      ...(admin
+    "Club finances": [
+      ["Financial overview", finance],
+      ["Member statements", finance + "/members"],
+      ["Financial register", finance + "/register"],
+      ...(!admin
         ? [
-            ["Applications", "/admin/applications"],
-            ["Manage members", "/admin/members"],
-            ["Roles & permissions", office + "/roles"],
-            ["Manage events", "/admin/events"],
-            ["Communications", "/admin/announcements"],
-            ["Manage documents", "/admin/resources"],
-            ["Audit log", "/admin/audit-log"],
+            ["My statement", finance + "/mine"],
+            ["Personal archive", "/dashboard/ledger"],
           ]
-        : [["Payment disputes", office + "/disputes"]]),
+        : []),
+      ["Income & expenditure", finance + "/transactions"],
+      ["Investment portfolio", finance + "/investments"],
+      ["Financial reports", finance + "/reports"],
+      ["Payment disputes", office + "/disputes"],
     ],
-    ...(admin
+    Membership: [
+      ["Members directory", "/members"],
+      ["Executive committee", "/club/leadership"],
+      ["Membership status", "/dashboard/community"],
+      ["Birthdays & celebrations", "/dashboard/community#birthdays"],
+    ],
+    "Club activities": [
+      ["Meetings", office + "/meetings"],
+      ["Attendance", "/dashboard/community#attendance"],
+      ["Events calendar", "/events"],
+      ["Announcements", "/updates"],
+      ["Community projects", office + "/projects"],
+    ],
+    "Elections & voting": [
+      ["Active elections", election],
+      ["Candidate nominations", election + "?view=Nominations"],
+      ["Secret ballot", election + "?view=Voting"],
+      ["Election results", election + "?view=Published"],
+      ["Polls & resolutions", office + "/polls"],
+      ["Election history", election + "?view=history"],
+    ],
+    Welfare: [
+      ["Fund overview", finance + "/welfare"],
+      ["Contributions", finance + "/welfare#contributions"],
+      ["Requests & benefit history", office + "/welfare"],
+    ],
+    Documents: [
+      ["Constitution", "/resources?q=constitution"],
+      ["Meeting minutes", office + "/meetings"],
+      ["Financial reports", finance + "/reports"],
+      ["Policies & guidelines", "/resources?q=polic"],
+      ["Document archive", "/resources"],
+    ],
+    "Club office": [
+      ["Office & verification", office],
+      ["Budgets", office + "/budgets"],
+    ],
+    ...(admin ||
+    [
+      "Financial Secretary",
+      "Treasurer",
+      "President",
+      "Auditor",
+      "Welfare Officer",
+    ].includes(role)
       ? {
-          Website: [
-            ["Club details", office + "/website"],
-            ["Website editor", "/admin/content"],
-            ["Media", "/admin/media"],
+          Administration: [
+            ...(admin
+              ? [
+                  ["Applications", "/admin/applications"],
+                  ["Manage members", "/admin/members"],
+                  ["Roles & permissions", office + "/roles"],
+                  ["Manage events", "/admin/events"],
+                  ["Communications", "/admin/announcements"],
+                  ["Manage documents", "/admin/resources"],
+                  ["Election management", election],
+                  ["Secretary access", finance + "/manage"],
+                  ["Audit trail", "/admin/audit-log"],
+                  ["Club details", office + "/website"],
+                  ["Content management", "/admin/content"],
+                  ["Media", "/admin/media"],
+                  ["System settings", "/admin/settings"],
+                ]
+              : []),
+            ...(role === "Financial Secretary"
+              ? [
+                  ["Post entries", finance + "/manage"],
+                  ["Billing", office + "/billing"],
+                ]
+              : []),
+            ...(role === "Auditor"
+              ? [
+                  ["Audit trail", office + "/audit"],
+                  ["Election review", election],
+                ]
+              : []),
+            ...(role === "Welfare Officer"
+              ? [["Welfare requests", office + "/welfare"]]
+              : []),
+            ...([
+              "Financial Secretary",
+              "Treasurer",
+              "President",
+              "Auditor",
+            ].includes(role)
+              ? [["Expense approvals", office + "/approvals"]]
+              : []),
           ],
         }
       : {}),
@@ -93,21 +236,86 @@ export default function PortalNav({
           ["Notifications (" + unread + ")", "/dashboard/notifications"],
         ],
   };
+  const links = Object.values(groups).flat();
+  const suggestions = [
+    ...links.filter(([label]) =>
+      label.toLowerCase().includes(q.trim().toLowerCase()),
+    ),
+    ...hits,
+  ];
+  const crumb =
+    links.find(([, href]) => href === path)?.[0] ||
+    path.split("/").pop()?.replaceAll("-", " ");
   const shortcuts = [
     ["Home", home, House],
     ["Finances", finance, Wallet],
-    ["Activities", office + "/meetings", CalendarDays],
-    ["Community", "/members", Users],
+    ["Ask AI", "/dashboard/ask", Sparkles],
+    ["Members", "/members", Users],
   ] as const;
   return (
     <div
       className={
-        "ijc-nav " + (small ? "compact " : "") + (open ? "expanded" : "")
+        "ijc-nav " +
+        (dark ? "night " : "") +
+        (small ? "compact " : "") +
+        (open ? "expanded" : "")
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") toggle(false);
       }}
     >
+      <div className="portal-bar">
+        <Link href={home}>Home</Link>
+        {path !== home && (
+          <span className="truncate capitalize"> / {crumb}</span>
+        )}
+        <div className="portal-search">
+          <Search size={16} />
+          <input
+            aria-label="Search club records"
+            placeholder="Search club"
+            value={q}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") search("");
+            }}
+          />
+          {q.trim() && (
+            <div>
+              {suggestions.length
+                ? suggestions.map(([label, href], i) => (
+                    <Link key={i} href={href} onClick={() => search("")}>
+                      {label}
+                    </Link>
+                  ))
+                : "No matches yet"}
+            </div>
+          )}
+        </div>
+        {active > 0 && (
+          <Link className="live-vote" href={election + "?view=Voting"}>
+            {active} live
+          </Link>
+        )}
+        <button
+          aria-label={dark ? "Light mode" : "Dark mode"}
+          onClick={() => {
+            localStorage.setItem("ijc-theme", dark ? "light" : "dark");
+            theme(!dark);
+          }}
+        >
+          {dark ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
+        <Link
+          title={name || "Account"}
+          aria-label="Account settings"
+          className="portal-avatar"
+          style={avatar ? { backgroundImage: "url(" + avatar + ")" } : {}}
+          href={admin ? "/admin/settings" : "/dashboard/settings"}
+        >
+          {!avatar && (name[0] || "IJ")}
+        </Link>
+      </div>
       {open && (
         <button
           className="veil"
@@ -157,12 +365,14 @@ export default function PortalNav({
               key={title + path}
               open={
                 links.some(([, href]) => href === path) ||
-                title === "Finances" ||
-                title === "Management"
+                title === "Club finances"
               }
             >
               <summary>
                 {title}
+                {title === "Elections & voting" && active > 0 && (
+                  <b>{active} live</b>
+                )}
                 <ChevronDown size={15} />
               </summary>
               {links.map(([label, href]) => (

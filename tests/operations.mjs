@@ -21,6 +21,10 @@ create table storage.buckets(id text,name text,public boolean,file_size_limit bi
 create table storage.objects(bucket_id text,name text);
 create table member_progress(entry_type text);`);
 await db.exec(fs.readFileSync("supabase/operations.sql", "utf8"));
+await db.exec(
+  "alter table profiles add column date_of_birth date default '1990-01-02'",
+);
+await db.exec(fs.readFileSync("supabase/portal.sql", "utf8"));
 const action = (a) => db.query("select club_action($1)", [JSON.stringify(a)]);
 const overview = async () =>
   (await db.query("select club_overview() as data")).rows[0].data;
@@ -106,6 +110,32 @@ await login(sec);
 assert.ok(!(await overview()).cases.some((c) => c.kind === "Welfare"));
 await post("Income", { imported: true });
 await assert.rejects(post("Income", { imported: true }), /already been posted/);
+const read = async (expr) =>
+  (await db.query("select " + expr + " as x")).rows[0].x;
+assert.equal(await read("portal_role()"), "Financial Secretary");
+assert.equal(await read("club_totals()"), null);
+await read("publish_totals(true)");
+await db.exec("set role anon");
+assert.deepEqual(Object.keys(await read("club_totals()")).sort(), [
+  "cash",
+  "invested",
+  "outstanding",
+  "published",
+]);
+await assert.rejects(read("club_roster()"));
+await assert.rejects(read("club_birthdays()"));
+await login(user);
+assert.equal((await read("club_roster()")).length, 3);
+assert.ok((await read("portal_topics()")).every((t) => t.kind !== "Welfare"));
+assert.deepEqual(await read("club_birthdays()"), []);
+assert.equal((await read("club_birthdays(true)"))[0].day, "02 Jan");
+assert.deepEqual(await read("club_birthdays(false)"), []);
+await assert.rejects(read("publish_totals(false)"));
+await login(sec, "aal1");
+await assert.rejects(read("publish_totals(false)"));
+await login(sec);
+await read("publish_totals(false)");
+assert.equal(await read("club_totals()"), null);
 await post("Close");
 await assert.rejects(post("Income"), /closed/);
 await db.exec(

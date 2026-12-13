@@ -19,7 +19,7 @@ export type Snapshot = {
   admin: boolean;
   verified: boolean;
   closed: string | null;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; status?: string }[];
   events: Entry[];
 };
 export const money = (k: number) =>

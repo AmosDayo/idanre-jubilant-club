@@ -12,6 +12,7 @@ const currency = (n) =>
 const date = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 const finance = "/dashboard/finance";
 const sources = {
+  register: ["Member register", finance + "/register"],
   personal: ["My finances", "/dashboard/ledger"],
   outstanding: ["Club dues", finance + "/outstanding"],
   cash: ["Cash balance", finance],
@@ -38,6 +39,13 @@ function intent(q, last) {
   if (/welfare/.test(s)) return "welfare";
   if (/matur/.test(s)) return "maturity";
   if (/invest|portfolio|principal/.test(s)) return "investment";
+  if (
+    /owe|paid|outstanding|arrears|dues|owing|payment/.test(s) &&
+    !/\b(my|i|me|personal)\b/.test(s) &&
+    (/\b(who|list|show members|which members|does|fully paid)\b/.test(s) ||
+      /\w+ (owes|paid|is owing)\b/.test(s))
+  )
+    return "register";
   if (/cash|bank/.test(s)) return "cash";
   if (/expense|spen[dt]|income|expenditure|financial report|revenue/.test(s))
     return "report";
@@ -63,6 +71,70 @@ function intent(q, last) {
   )
     return last;
   return "documents";
+}
+export function registerAnswer(snapshot, people, q, year) {
+  const reversed = new Set(
+    snapshot.events.filter((e) => e.kind === "Reverse").map((e) => e.target),
+  );
+  const totals = new Map(
+    people.map((p) => [p.id, { name: p.name, due: 0, paid: 0 }]),
+  );
+  for (const e of snapshot.events) {
+    if (
+      !e.period ||
+      !e.period.startsWith(year) ||
+      reversed.has(e.seq) ||
+      !["Dues", "Levy", "Payment"].includes(e.kind)
+    )
+      continue;
+    const row = totals.get(e.member) || { name: e.person, due: 0, paid: 0 };
+    row[e.kind === "Payment" ? "paid" : "due"] += Math.round(
+      Number(e.amount) * 100,
+    );
+    totals.set(e.member, row);
+  }
+  const words = q.toLowerCase().split(/[^\p{L}\d]+/u);
+  const rows = [...totals.values()];
+  const matches = rows.filter((r) =>
+    r.name
+      ?.toLowerCase()
+      .split(" · ")[0]
+      .split(/\s+/)
+      .some((w) => w.length > 2 && words.includes(w)),
+  );
+  if (matches.length > 1)
+    return "Several names match. Select a member in the financial register.";
+  const list = matches.length
+    ? matches
+    : /\b(who|members|list)\b/i.test(q)
+      ? rows.filter((r) =>
+          /paid/i.test(q) && !/unpaid|outstanding|owing/i.test(q)
+            ? r.due > 0 && r.due === r.paid
+            : r.due > r.paid,
+        )
+      : [];
+  if (!list.length)
+    return "No matching member records. Check the financial register.";
+  return (
+    (year || "All years") +
+    " · Shared ledger · " +
+    list.length +
+    " matches\n" +
+    list
+      .slice(0, 20)
+      .map(
+        (r) =>
+          r.name +
+          " · Billed " +
+          currency(r.due) +
+          " · Paid " +
+          currency(r.paid) +
+          " · Outstanding " +
+          currency(r.due - r.paid),
+      )
+      .join("\n") +
+    (list.length > 20 ? "\nSee the register for the full list." : "")
+  );
 }
 export function financialAnswer(snapshot, topic, year) {
   const skip = new Set(
@@ -278,6 +350,15 @@ export async function handle(req, env, request = fetch) {
           ? date().slice(0, 4)
           : "");
     const result = (answer) => reply({ answer, topic, title, href });
+    if (topic === "register")
+      return result(
+        registerAnswer(
+          await rpc("finance_read"),
+          await rpc("club_roster"),
+          q,
+          year,
+        ),
+      );
     if (topic === "elections")
       return result(
         "Open Secret ballots to check eligibility, nominations and published totals. I cannot access or submit votes.",

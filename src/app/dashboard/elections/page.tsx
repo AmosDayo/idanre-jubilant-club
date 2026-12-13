@@ -3,7 +3,11 @@ import RoleNavigation from "@/components/RoleNavigation";
 import { createClient } from "@/lib/supabase/server";
 import Elections from "./Elections";
 export const metadata = { title: "Secret ballots | Idanre Jubilant Club" };
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
   const db = await createClient();
   const {
     data: { user },
@@ -25,7 +29,7 @@ export default async function Page() {
   return (
     <>
       <RoleNavigation userId={user.id} role={data.role} />
-      <Elections />
+      <Elections key={(await searchParams).view || "all"} />
     </>
   );
 }

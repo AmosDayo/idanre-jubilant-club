@@ -99,7 +99,11 @@ export default function Elections() {
   const [state, set] = useState<State | null>(null),
     [notice, say] = useState(""),
     [busy, wait] = useState(false),
-    [past, archive] = useState(false);
+    [filter, archive] = useState("");
+  const past = filter === "history" || filter === "Published";
+  useEffect(() => {
+    archive(new URLSearchParams(window.location.search).get("view") || "");
+  }, []);
   const [preview, review] = useState<{
     id: string;
     counts: Record<string, number>;
@@ -237,13 +241,14 @@ export default function Elections() {
       }
     };
   const contests =
-    state?.elections.filter(
-      (c) =>
-        past ===
-        (["Cancelled", "Published", "Insufficient candidates"].includes(
-          c.phase,
-        ) ||
-          (c.phase === "Closed" && (c.turnout ?? 0) < 3)),
+    state?.elections.filter((c) =>
+      ["Voting", "Published", "Nominations"].includes(filter)
+        ? c.phase === filter
+        : past ===
+          (["Cancelled", "Published", "Insufficient candidates"].includes(
+            c.phase,
+          ) ||
+            (c.phase === "Closed" && (c.turnout ?? 0) < 3)),
     ) || [];
   return (
     <main className="office mx-auto max-w-4xl space-y-5 px-5 py-8 pb-28">
@@ -325,10 +330,10 @@ export default function Elections() {
         </details>
       )}
       <div className="flex flex-wrap gap-3">
-        <button aria-pressed={!past} onClick={() => archive(false)}>
+        <button aria-pressed={!past} onClick={() => archive("")}>
           Current elections
         </button>
-        <button aria-pressed={past} onClick={() => archive(true)}>
+        <button aria-pressed={past} onClick={() => archive("history")}>
           Past elections
         </button>
         <button
@@ -340,6 +345,11 @@ export default function Elections() {
           Refresh
         </button>
       </div>
+      {filter && filter !== "history" && (
+        <h2>
+          {filter} · <button onClick={() => archive("")}>Clear filter</button>
+        </h2>
+      )}
       {!state && !notice && <p>Checking election eligibility…</p>}
       {state && !contests.length && <p>No elections in this section.</p>}
       {contests.map((c) => (

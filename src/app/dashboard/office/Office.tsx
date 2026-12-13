@@ -138,6 +138,8 @@ export default function OfficePage() {
         enrol({ id: "", secret: "" });
       } else {
         let batch: Record<string, string>[] = [];
+        if (action === "Create" && fields.kind === "Expense" && fields.welfare)
+          fields.detail = "[Welfare] " + fields.detail;
         if (action === "Bill") {
           const amount = fields.amount,
             month = fields.period;
@@ -446,6 +448,16 @@ export default function OfficePage() {
               : "Date"}
           <input name="day" type="date" required defaultValue={today()} />
         </label>
+        {kind === "Expense" && (
+          <label>
+            <input
+              type="checkbox"
+              name="welfare"
+              style={{ display: "inline", width: "auto" }}
+            />{" "}
+            Charge welfare fund
+          </label>
+        )}
         {["Budget", "Expense", "Project"].includes(kind) && (
           <label>
             Amount (₦)

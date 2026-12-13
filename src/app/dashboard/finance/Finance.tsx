@@ -184,6 +184,7 @@ export default function Finance() {
     cash,
   );
   const peak = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
+  const welfare = entries.filter((e) => e.note.startsWith("[Welfare] "));
   const report =
     tab === "Dues"
       ? [
@@ -300,6 +301,22 @@ export default function Finance() {
       } else {
         const row = Object.fromEntries(fields);
         if (row.period) row.period += "-01";
+        if (row.welfare) row.note = "[Welfare] " + row.note;
+        if (
+          row.kind === "Payment" &&
+          entries.some(
+            (e) =>
+              e.kind === "Payment" &&
+              e.member === row.member &&
+              e.day === row.day &&
+              e.period === row.period &&
+              e.amount === Number(row.amount),
+          ) &&
+          !confirm(
+            "A similar payment exists for this member and date. Continue only if this is a separate payment.",
+          )
+        )
+          return;
         items = [{ day: today(), ...row }];
       }
       if (
@@ -441,6 +458,24 @@ export default function Finance() {
                   </p>
                 ),
               )}
+            </article>
+            <article>
+              <h3>Welfare fund</h3>
+              <p>
+                Received {money(flow(welfare, 1))} · Spent{" "}
+                {money(flow(welfare, -1))} · Net{" "}
+                {money(flow(welfare, 1) - flow(welfare, -1))}
+              </p>
+              <button
+                onClick={() => {
+                  show("Transactions");
+                  search("[Welfare] ");
+                  filter("");
+                  personal(false);
+                }}
+              >
+                See welfare transactions
+              </button>
             </article>
             <article>
               <h3>Bank reconciliation</h3>
@@ -802,6 +837,12 @@ export default function Finance() {
                             <input type="date" name="maturity" required />
                           </label>
                         </>
+                      )}
+                      {["Payment", "Income"].includes(kind) && (
+                        <label>
+                          <input type="checkbox" name="welfare" /> Allocate to
+                          welfare fund
+                        </label>
                       )}
                       <label>
                         Description or reason · visible to members

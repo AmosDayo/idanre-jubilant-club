@@ -152,6 +152,18 @@ begin
  and not exists(select from public.finance_events e where e.kind='Dues' and e.member=m.id and e.period=p);
  get diagnostics n=row_count;
  if n>0 then update public.finance_control set revision=revision+1; end if;
+ -- Monthly statement reminders and upcoming maturities, delivered once per period.
+ with live as (select * from public.finance_events e where not exists(select from public.finance_events r where r.kind='Reverse' and r.target=e.seq)),
+ outstanding as (select member from live where period<p and kind in ('Dues','Levy','Payment') group by member having sum(case when kind='Payment' then -amount else amount end)>0)
+ insert into public.notifications(user_id,type,related_id,title,body,href)
+ select m.id,'announcement',md5('balance-'||p::text)::uuid,'Outstanding balance','Review your previous billing months in your statement.','/dashboard/ledger'
+ from outstanding o join public.profiles m on m.id=o.member where m.membership_status in ('Active','Dues Paid') on conflict do nothing;
+ with live as (select * from public.finance_events e where not exists(select from public.finance_events r where r.kind='Reverse' and r.target=e.seq))
+ insert into public.notifications(user_id,type,related_id,title,body,href)
+ select c.secretary,'announcement',md5('maturity-'||i.seq::text)::uuid,'Investment maturity','Review investment IJC-'||i.seq||' maturing on '||i.maturity,'/dashboard/finance'
+ from live i cross join public.finance_control c join public.profiles o on o.id=c.secretary
+ where i.kind='Investment' and i.maturity between d and d+14 and o.membership_status in ('Active','Dues Paid')
+ and i.amount>coalesce((select sum(amount) from live r where r.kind='Redemption' and r.target=i.seq),0) on conflict do nothing;
  return n;
 end $$;
 revoke all on function public.club_daily() from public,anon,authenticated;

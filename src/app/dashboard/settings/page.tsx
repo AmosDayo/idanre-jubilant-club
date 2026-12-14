@@ -1,3 +1,4 @@
+import { Settings as PageIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -46,14 +47,17 @@ export default async function MemberSettingsPage() {
         className="min-h-screen bg-[#f7f7f2]"
       >
         <div className="mx-auto max-w-4xl px-5 py-9">
-          <div className="eyebrow">Account preferences</div>
-          <h1
-            id="settings-title"
-            tabIndex={-1}
-            className="serif mt-2 text-4xl text-[#102b3f]"
-          >
-            Profile settings
-          </h1>
+          <div className="portal-hero">
+            <PageIcon size={25} />
+            <div className="eyebrow">Account preferences</div>
+            <h1
+              id="settings-title"
+              tabIndex={-1}
+              className="serif mt-2 text-4xl text-[#102b3f]"
+            >
+              Profile settings
+            </h1>
+          </div>
           <p className="mt-2 text-slate-500">
             Control what fellow members can see and how the club reaches you.
           </p>

@@ -1,3 +1,4 @@
+import { ShieldCheck as PageIcon } from "lucide-react";
 import {
   ledger,
   sum,
@@ -78,8 +79,13 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-9">
-      <div className="eyebrow">Club administration</div>
-      <h1 className="serif mt-2 text-4xl text-slate-900">Overview dashboard</h1>
+      <div className="portal-hero">
+        <PageIcon size={25} />
+        <div className="eyebrow">Club administration</div>
+        <h1 className="serif mt-2 text-4xl text-slate-900">
+          Overview dashboard
+        </h1>
+      </div>
       <Link
         className="inline-block py-3 font-semibold text-emerald-800 underline"
         href="/dashboard/finance/manage"

@@ -14,7 +14,36 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
+  CalendarDays,
+  Vote,
+  HeartHandshake,
+  FolderOpen,
+  Settings,
+  UserRound,
+  ChartColumn,
+  BookOpen,
+  Receipt,
+  ChartPie,
+  Landmark,
+  FileText,
+  ScrollText,
+  MessagesSquare,
+  ClipboardList,
+  Briefcase,
+  UserCog,
+  ShieldCheck,
+  Image as Photo,
+  Inbox,
+  SlidersHorizontal,
+  History,
+  FilePenLine,
+  Contact,
+  PartyPopper,
+  HandCoins,
+  Newspaper,
+  UsersRound,
+  ClipboardCheck,
+  type LucideIcon,
   Bell,
   ChevronDown,
   X,
@@ -24,6 +53,54 @@ import SignOutButton from "./SignOutButton";
 
 const office = "/dashboard/office",
   finance = "/dashboard/finance";
+const icons: Record<string, LucideIcon> = {
+  Finances: Wallet,
+  Membership: Users,
+  Activities: CalendarDays,
+  Elections: Vote,
+  Welfare: HeartHandshake,
+  Documents: FolderOpen,
+  Administration: Settings,
+  "My account": UserRound,
+  Overview: ChartColumn,
+  Statements: BookOpen,
+  Transactions: Receipt,
+  Investments: Landmark,
+  Reports: ChartPie,
+  Directory: Contact,
+  Accountability: ClipboardList,
+  Celebrations: PartyPopper,
+  Meetings: MessagesSquare,
+  Events: CalendarDays,
+  Announcements: Newspaper,
+  Projects: Briefcase,
+  "Vote & nominate": Vote,
+  Polls: ClipboardCheck,
+  Results: History,
+  "Welfare fund": HandCoins,
+  "Requests & history": HeartHandshake,
+  "Document library": FolderOpen,
+  Constitution: ScrollText,
+  Applications: Inbox,
+  "Manage members": UserCog,
+  "Roles & permissions": ShieldCheck,
+  "Manage events": CalendarDays,
+  Communications: MessagesSquare,
+  "Manage documents": FileText,
+  "Secretary access": Wallet,
+  "Audit trail": History,
+  "Club details": SlidersHorizontal,
+  "Content management": FilePenLine,
+  Media: Photo,
+  "Post entries": Receipt,
+  Billing: HandCoins,
+  "Expense approvals": ClipboardCheck,
+  Profile: UserRound,
+  Settings: Settings,
+  "Club office": Briefcase,
+  Notifications: Bell,
+  Leadership: UsersRound,
+};
 export default function PortalNav({
   admin = false,
   userId,
@@ -35,9 +112,11 @@ export default function PortalNav({
     unread = useUnreadNotificationCount(userId);
   const [small, collapse] = useState(false),
     [open, toggle] = useState(false);
+  const [expanded, expand] = useState("");
   const home = admin ? "/admin" : "/dashboard";
   useEffect(() => {
     toggle(false);
+    expand("");
   }, [path]);
   useEffect(() => {
     collapse(localStorage.getItem("ijc-nav") === "small");
@@ -123,67 +202,39 @@ export default function PortalNav({
     };
   }, [q]);
   const groups: Record<string, string[][]> = {
-    "Club finances": [
-      ["Financial overview", finance],
-      ["Member statements", finance + "/members"],
-      ["Financial register", finance + "/register"],
-      ...(!admin
-        ? [
-            ["My statement", finance + "/mine"],
-            ["Personal archive", "/dashboard/ledger"],
-          ]
-        : []),
-      ["Income & expenditure", finance + "/transactions"],
-      ["Investment portfolio", finance + "/investments"],
-      ["Financial reports", finance + "/reports"],
-      ["Payment disputes", office + "/disputes"],
+    Finances: [
+      ["Overview", finance],
+      ["Statements", finance + "/members"],
+      ["Transactions", finance + "/transactions"],
+      ["Investments", finance + "/investments"],
+      ["Reports", finance + "/reports"],
     ],
     Membership: [
-      ["Members directory", "/members"],
+      ["Directory", "/members"],
       ["Accountability", "/dashboard/accountability"],
-      ["Executive committee", "/club/leadership"],
-      ["Membership status", "/dashboard/community"],
-      ["Birthdays & celebrations", "/dashboard/community#birthdays"],
+      ["Celebrations", "/dashboard/community"],
     ],
-    "Club activities": [
+    Activities: [
       ["Meetings", office + "/meetings"],
-      ["Attendance", "/dashboard/community#attendance"],
-      ["Events calendar", "/events"],
+      ["Events", "/events"],
       ["Announcements", "/updates"],
-      ["Community projects", office + "/projects"],
+      ["Projects", office + "/projects"],
     ],
-    "Elections & voting": [
-      ["Active elections", election],
-      ["Candidate nominations", election + "?view=Nominations"],
-      ["Secret ballot", election + "?view=Voting"],
-      ["Election results", election + "?view=Published"],
-      ["Polls & resolutions", office + "/polls"],
-      ["Election history", election + "?view=history"],
+    Elections: [
+      ["Vote & nominate", election],
+      ["Polls", office + "/polls"],
+      ["Results", election + "?view=history"],
     ],
     Welfare: [
-      ["Fund overview", finance + "/welfare"],
-      ["Contributions", finance + "/welfare#contributions"],
-      ["Requests & benefit history", office + "/welfare"],
+      ["Welfare fund", finance + "/welfare"],
+      ["Requests & history", office + "/welfare"],
     ],
     Documents: [
+      ["Document library", "/resources"],
       ["Constitution", "/resources?q=constitution"],
-      ["Meeting minutes", office + "/meetings"],
-      ["Financial reports", finance + "/reports"],
-      ["Policies & guidelines", "/resources?q=polic"],
-      ["Document archive", "/resources"],
-    ],
-    "Club office": [
-      ["Office & verification", office],
-      ["Budgets", office + "/budgets"],
     ],
     ...(admin ||
-    [
-      "Financial Secretary",
-      "Treasurer",
-      "President",
-      "Auditor",
-      "Welfare Officer",
-    ].includes(role)
+    ["Financial Secretary", "Treasurer", "President", "Auditor"].includes(role)
       ? {
           Administration: [
             ...(admin
@@ -194,13 +245,12 @@ export default function PortalNav({
                   ["Manage events", "/admin/events"],
                   ["Communications", "/admin/announcements"],
                   ["Manage documents", "/admin/resources"],
-                  ["Election management", election],
+
                   ["Secretary access", finance + "/manage"],
                   ["Audit trail", "/admin/audit-log"],
                   ["Club details", office + "/website"],
                   ["Content management", "/admin/content"],
                   ["Media", "/admin/media"],
-                  ["System settings", "/admin/settings"],
                 ]
               : []),
             ...(role === "Financial Secretary"
@@ -209,15 +259,8 @@ export default function PortalNav({
                   ["Billing", office + "/billing"],
                 ]
               : []),
-            ...(role === "Auditor"
-              ? [
-                  ["Audit trail", office + "/audit"],
-                  ["Election review", election],
-                ]
-              : []),
-            ...(role === "Welfare Officer"
-              ? [["Welfare requests", office + "/welfare"]]
-              : []),
+            ...(role === "Auditor" ? [["Audit trail", office + "/audit"]] : []),
+
             ...([
               "Financial Secretary",
               "Treasurer",
@@ -234,7 +277,8 @@ export default function PortalNav({
       : [
           ["Profile", "/members/" + userId],
           ["Settings", "/dashboard/settings"],
-          ["Notifications (" + unread + ")", "/dashboard/notifications"],
+          ["Club office", office],
+          ["Notifications", "/dashboard/notifications"],
         ],
   };
   const links = Object.values(groups).flat();
@@ -250,8 +294,9 @@ export default function PortalNav({
   const shortcuts = [
     ["Home", home, House],
     ["Finances", finance, Wallet],
-    ["Ask AI", "/dashboard/ask", Sparkles],
+
     ["Members", "/members", Users],
+    ["Activities", "/events", CalendarDays],
   ] as const;
   return (
     <div
@@ -262,7 +307,10 @@ export default function PortalNav({
         (open ? "expanded" : "")
       }
       onKeyDown={(e) => {
-        if (e.key === "Escape") toggle(false);
+        if (e.key === "Escape") {
+          expand("");
+          toggle(false);
+        }
       }}
     >
       <div className="portal-bar">
@@ -321,7 +369,10 @@ export default function PortalNav({
         <button
           className="veil"
           aria-label="Close navigation"
-          onClick={() => toggle(false)}
+          onClick={() => {
+            toggle(false);
+            expand("");
+          }}
         />
       )}
       <aside aria-label="Portal navigation">
@@ -335,6 +386,7 @@ export default function PortalNav({
             onClick={() => {
               localStorage.setItem("ijc-nav", small ? "full" : "small");
               collapse(!small);
+              expand("");
             }}
           >
             {small ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -342,53 +394,89 @@ export default function PortalNav({
           <button
             className="mobile"
             aria-label="Close menu"
-            onClick={() => toggle(false)}
+            onClick={() => {
+              toggle(false);
+              expand("");
+            }}
           >
             <X />
           </button>
         </div>
         <nav
           aria-label="Portal"
+          className="rail"
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest("a")) toggle(false);
+            if ((e.target as HTMLElement).closest("a")) {
+              toggle(false);
+              expand("");
+            }
           }}
         >
-          <Link href={home} aria-current={path === home ? "page" : undefined}>
+          <Link
+            title="Dashboard"
+            aria-label="Dashboard"
+            href={home}
+            aria-current={path === home ? "page" : undefined}
+          >
             <House size={18} />
-            Dashboard
+            <span>Dashboard</span>
           </Link>
-          <Link href="/dashboard/ask" className="spark">
-            <Sparkles size={18} />
-            Ask Jubilant
-          </Link>
-          {Object.entries(groups).map(([title, links]) => (
-            <details
-              key={title + path}
-              open={
-                links.some(([, href]) => href === path) ||
-                title === "Club finances"
-              }
-            >
-              <summary>
-                {title}
-                {title === "Elections & voting" && active > 0 && (
-                  <b>{active} live</b>
-                )}
-                <ChevronDown size={15} />
-              </summary>
-              {links.map(([label, href]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={path === href ? "page" : undefined}
+          {Object.entries(groups).map(([title, items]) => {
+            const Icon = icons[title],
+              shown = expanded === title;
+            return (
+              <div key={title}>
+                <button
+                  type="button"
+                  title={title}
+                  aria-label={title}
+                  aria-expanded={shown}
+                  aria-controls={"rail-" + title.replace(" ", "-")}
+                  onClick={() => {
+                    if (
+                      small &&
+                      window.matchMedia("(min-width:1050px)").matches
+                    ) {
+                      collapse(false);
+                      localStorage.setItem("ijc-nav", "full");
+                    }
+                    expand(shown ? "" : title);
+                  }}
                 >
-                  {label}
-                </Link>
-              ))}
-            </details>
-          ))}
-          <SignOutButton />
+                  <Icon size={18} />
+                  <span>{title}</span>
+                  {title === "Elections" && active > 0 && <b>{active}</b>}
+                  <ChevronDown size={15} />
+                </button>
+                <div
+                  hidden={!shown}
+                  className="branch"
+                  id={"rail-" + title.replace(" ", "-")}
+                >
+                  {items.map(([label, href]) => {
+                    const Sub = icons[label] || FileText;
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        aria-current={path === href ? "page" : undefined}
+                      >
+                        <Sub size={15} />
+                        {label}
+                        {label === "Notifications" && unread > 0 && (
+                          <b>{unread}</b>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </nav>
+        <div className="rail-exit" title="Sign out">
+          <SignOutButton />
+        </div>
       </aside>
       <nav aria-label="Mobile shortcuts" className="ijc-dock">
         {shortcuts.map(([label, href, Icon]) => (
@@ -401,7 +489,13 @@ export default function PortalNav({
             {label}
           </Link>
         ))}
-        <button aria-expanded={open} onClick={() => toggle(!open)}>
+        <button
+          aria-expanded={open}
+          onClick={() => {
+            toggle(!open);
+            expand("");
+          }}
+        >
           <Menu size={20} />
           More
         </button>
@@ -414,15 +508,6 @@ export default function PortalNav({
         >
           <Bell size={17} />
           {unread || ""}
-        </Link>
-      )}
-      {path !== "/dashboard/ask" && (
-        <Link
-          className="ijc-ask"
-          aria-label="Ask Jubilant"
-          href="/dashboard/ask"
-        >
-          <Sparkles size={19} />
         </Link>
       )}
     </div>

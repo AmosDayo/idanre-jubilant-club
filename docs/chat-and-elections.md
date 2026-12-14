@@ -2,9 +2,9 @@
 
 ## Chat
 
-Deploy jubilant-chat from supabase/functions/jubilant-chat with JWT verification enabled. Configure GROQ_API_KEY in Supabase Edge Function secrets, never in a public Next.js variable. Use a free-tier account with an appropriate provider quota. The function uses openai/gpt-oss-20b. The per-instance throttle is a soft limit, not a global spending cap. Requests require an active member or verified administrator.
+Deploy jubilant-chat from supabase/functions/jubilant-chat with JWT verification enabled. Configure GROQ_API_KEY in Supabase Edge Function secrets, never in a public Next.js variable. Use a free-tier account with an appropriate provider quota. The function uses openai/gpt-oss-20b. The per-instance throttle is a soft limit, not a global spending cap. Public mode explicitly uses the anonymous client for published information. Private requests require an active member or verified administrator. The backend checks the officer role for audit, applications and reconciliation. Public general chat shares a 12-request per minute per-instance limit with public lookups.
 
-Club records mode uses authenticated Supabase reads, predefined intents and ledger arithmetic. It does not call Groq. Document matching covers descriptions and titles, not the linked file contents. Financial totals exclude the separate private archive. General mode sends the user's own text and up to four prior general exchanges to Groq. Never enter confidential data. No automatic forwarding from club mode. Neither mode has write tools. Conversation state is tab memory and is cleared on reload.
+Club records mode uses authenticated Supabase reads, predefined intents and ledger arithmetic. It does not call Groq. Document matching covers descriptions and titles, not the linked file contents. Ledger totals exclude historical contributions. Accountability answers include historical contributions separately from imported payments. General mode sends the user's own text and up to four prior general exchanges to Groq. Never enter confidential data. No automatic forwarding from club mode. Neither mode has write tools. Conversation state is tab memory and is cleared on reload.
 
 Test with node tests/chat.mjs. Use an active account in staging to check a two-message Groq conversation, unavailable-key fallback, signed-out rejection and an authorised ledger query. Do not log requests or keys.
 
@@ -21,3 +21,5 @@ Apply supabase/elections.sql once after operations.sql using the migration syste
 ## Assurance limits
 
 Browsers encrypt candidate codes with RSA-OAEP before submission. Only encrypted envelopes are stored in the ballot table. A separate roll marks participation. Key files use PBKDF2 and AES-GCM. This is not a certified, coercion-resistant or independently verifiable election system. Key custodians can inspect individual decrypted choices. A compromised client or correlation of privileged infrastructure logs and keys could defeat secrecy. Two colluding tally officers could submit false matching totals. Small groups can allow inference. An independent security and governance review is necessary before relying on this for binding elections.
+
+Deploy jubilant-public with its shared engine and public gateway access. Its entry point forces anonymous reads for every caller, including signed-in callers. Keep JWT verification enabled on jubilant-chat for private records. Never pass a service key to either client.

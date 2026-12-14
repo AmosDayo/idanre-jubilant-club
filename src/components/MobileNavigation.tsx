@@ -17,7 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
-  links: Array<{ label: string; href: string }>;
+  links: Array<{ label: string; href: string; current?: boolean }>;
   userId?: string;
   unreadCount: number;
   isAdmin?: boolean;
@@ -146,12 +146,13 @@ export default function MobileNavigation({
           </div>
 
           <nav aria-label="Public site navigation" className="grid gap-1 py-5">
-            {links.map(({ label, href }) => (
+            {links.map(({ label, href, current }) => (
               <a
                 key={`${label}-${href}`}
                 href={href}
+                aria-current={current ? "page" : undefined}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300"
+                className="rounded-xl border-l-[3px] border-transparent px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300 aria-[current=page]:border-amber-300 aria-[current=page]:bg-amber-300/10 aria-[current=page]:text-amber-200"
               >
                 {label}
               </a>

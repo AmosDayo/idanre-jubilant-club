@@ -1,5 +1,6 @@
 "use client";
 
+import AccessField from "@/components/AccessField";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
@@ -47,9 +48,7 @@ export default function ForgotPasswordPage() {
       <h1 className="serif mt-2 text-4xl text-[#102b3f]">Reset your password</h1>
       <p className="mt-3 leading-7 text-slate-600">Enter the email address linked to your member account. We’ll send you a secure reset link.</p>
       <form onSubmit={submit} className="mt-7 space-y-5" aria-busy={loading}>
-        <label htmlFor="recovery-email" className="block text-sm font-medium">Email address
-          <input id="recovery-email" className="field mt-2" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com"/>
-        </label>
+        <AccessField kind="email" label="Email address" value={email} change={setEmail}/>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">{notice}</p>}
         <button disabled={loading} className="btn btn-primary w-full !py-3 disabled:opacity-60">

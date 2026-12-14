@@ -275,7 +275,15 @@ export default function OfficePage({ section }: { section: string }) {
               : action === "Legacy"
                 ? "Publish this reviewed payment in the shared ledger? Confirm no duplicate or opening balance overlap."
                 : action === "Office"
-                  ? "Change officer access?"
+                  ? fields.person
+                    ? "Appoint " +
+                      f.people.find((p) => p.id === fields.person)?.name +
+                      " as " +
+                      fields.kind +
+                      "?"
+                    : "Remove the current " +
+                      fields.kind +
+                      " and leave the office vacant?"
                   : "Confirm " + action + "?",
           )
         )
@@ -289,7 +297,12 @@ export default function OfficePage({ section }: { section: string }) {
         if (result.error) throw result.error;
       }
       form?.reset();
-      say("Saved.");
+      say(
+        action === "Office"
+          ? fields.kind +
+              (fields.person ? " appointment saved." : " is now vacant.")
+          : "Saved.",
+      );
       await load();
     } catch (e) {
       say((e as Error).message);
@@ -411,6 +424,7 @@ export default function OfficePage({ section }: { section: string }) {
                 Assign Financial Secretary →
               </Link>
               <p>
+                Appointments update the member’s current office and permissions.
                 Each office requires a separate active member. Assign the
                 Financial Secretary under Club finances.
               </p>
@@ -424,8 +438,24 @@ export default function OfficePage({ section }: { section: string }) {
                     <select name="person" defaultValue={o.officers[k] || ""}>
                       <option value="">Vacant</option>
                       {f.people.map((p) => (
-                        <option key={p.id} value={p.id}>
+                        <option
+                          key={p.id}
+                          value={p.id}
+                          disabled={
+                            p.id === f.secretary ||
+                            Object.entries(o.officers).some(
+                              ([office, id]) => office !== k && id === p.id,
+                            )
+                          }
+                        >
                           {p.name}
+                          {p.id === f.secretary
+                            ? " · Financial Secretary"
+                            : Object.entries(o.officers).some(
+                                  ([office, id]) => office !== k && id === p.id,
+                                )
+                              ? " · Already appointed"
+                              : ""}
                         </option>
                       ))}
                     </select>

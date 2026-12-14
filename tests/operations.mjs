@@ -9,7 +9,11 @@ create function auth.jwt() returns jsonb language sql as $$select jsonb_build_ob
 create table profiles(id uuid primary key,full_name text, membership_number text, role text,membership_status text);
 insert into profiles values ('${admin}','Admin','1','admin','Active'),('${sec}','Sec','2','member','Active'),('${user}','User','3','member','Active');
 create function is_admin() returns boolean language sql as $$select auth.uid()='${admin}' and auth.jwt()->>'aal'='aal2'$$;`);
-await db.exec(fs.readFileSync("supabase/finance.sql", "utf8"));
+await db.exec(
+  fs
+    .readFileSync("supabase/finance.sql", "utf8")
+    .replaceAll(" where singleton is true;", ";"),
+);
 const pres = crypto.randomUUID();
 await db.exec(`insert into profiles values ('${pres}','President','4','member','Active');
 create table contributions(id uuid,user_id uuid,status text,title text,date date,created_at timestamp,amount numeric);
@@ -20,7 +24,11 @@ create schema storage;
 create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(bucket_id text,name text);
 create table member_progress(entry_type text);`);
-await db.exec(fs.readFileSync("supabase/operations.sql", "utf8"));
+await db.exec(
+  fs
+    .readFileSync("supabase/operations.sql", "utf8")
+    .replaceAll(" where singleton is true;", ";"),
+);
 await db.exec(
   "alter table profiles add column date_of_birth date default '1990-01-02'",
 );
@@ -33,6 +41,18 @@ create table event_attendance(member_id uuid,event_id uuid);
 insert into events(title,event_date) values('AGM','2025-01-01');
 insert into event_attendance select '${user}',id from events;`);
 await db.exec(fs.readFileSync("supabase/transparency.sql", "utf8"));
+// Simulate an existing installation and verify that a repeat upgrade is safe.
+const upgrade = fs.readFileSync("supabase/scoped_control_updates.sql", "utf8");
+await db.exec(upgrade);
+await db.exec(upgrade);
+const controls = (
+  await db.query(`select prosrc from pg_proc where oid in
+ ('club_ops.finance_post(jsonb,uuid)'::regprocedure,'public.club_action(jsonb)'::regprocedure,'public.club_daily()'::regprocedure)`)
+).rows.flatMap(
+  (r) => r.prosrc.match(/update public\.finance_control set [^;]+;/gi) || [],
+);
+assert.equal(controls.length, 5);
+assert(controls.every((s) => s.includes("where singleton is true")));
 const action = (a) => db.query("select club_action($1)", [JSON.stringify(a)]);
 const overview = async () =>
   (await db.query("select club_overview() as data")).rows[0].data;
@@ -46,6 +66,27 @@ const post = (kind, extra = {}) =>
     crypto.randomUUID(),
   ]);
 await login(admin);
+const currentOffice = async (id) =>
+  (
+    await db.query("select accountability() as report")
+  ).rows[0].report.members.find((m) => m.id === id).office;
+await db.query(
+  "select record_distinction($1,'Leadership','President','2025-02-01')",
+  [pres],
+);
+assert.equal(await currentOffice(pres), null);
+await action({ action: "Office", kind: "President", person: pres });
+assert.equal(await currentOffice(pres), "President");
+await assert.rejects(post("Assign", { member: pres }));
+await action({ action: "Office", kind: "President", person: "" });
+assert.equal(await currentOffice(pres), null);
+await post("Assign", { member: sec });
+assert.equal(await currentOffice(sec), "Financial Secretary");
+await assert.rejects(
+  action({ action: "Office", kind: "President", person: sec }),
+);
+await post("Assign", { member: "" });
+assert.equal(await currentOffice(sec), null);
 await post("Assign", { member: sec });
 await assert.rejects(post("Income"), /Secretary/);
 await login(user);
@@ -59,8 +100,13 @@ const bill = { member: user, period: "2025-01-01" };
 await post("Dues", bill);
 await post("Payment", bill);
 await assert.rejects(post("Payment", bill), /overpayment/);
-await assert.rejects(post("Reverse", { target: 2 }), /overpayment/);
-await post("Reverse", { target: 3 });
+const posted = (await db.query("select finance_read() as data")).rows[0].data
+  .events;
+await assert.rejects(
+  post("Reverse", { target: posted.find((e) => e.kind === "Dues").seq }),
+  /overpayment/,
+);
+await post("Reverse", { target: posted.find((e) => e.kind === "Payment").seq });
 await post("Investment", { rate: 16.8, maturity: "2026-01-01" });
 const id = (await db.query("select finance_read() as data")).rows[0].data
   .events[0].seq;

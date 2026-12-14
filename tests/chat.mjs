@@ -187,3 +187,14 @@ const publicReply = await handle(
   true,
 );
 assert.equal((await publicReply.json()).href, "/login");
+
+import {clubAnswer} from "../supabase/functions/jubilant-chat/engine.mjs";
+const rosterFixture=[{id:"a",name:"Robert · 01"}];
+const askFixture=(q,context={})=>clubAnswer(q,{context},{id:"a"},false,async n=>n==="club_roster"?rosterFixture:{...snapshot,events:snapshot.events.map(e=>({...e,day:"2026-10-01"}))},async()=>[]);
+const owingFixture=await askFixture("How much does Robert owe?");
+assert.match(owingFixture.answer,/Outstanding · ₦60/);
+assert.match((await askFixture("When did he last pay?",owingFixture.context)).answer,/₦40 · 2026-10-01/);
+assert.match((await askFixture("Ẹlò ni mo ṣì jẹ ẹgbẹ́?")).answer,/Owó tó kù · ₦60/);
+assert.equal((await askFixture("What constitutes a quorum?")).gap,true);
+rosterFixture.push({id:"b",name:"Robert · 02"});
+assert.match((await askFixture("How much does Robert owe?")).answer,/More than one/);

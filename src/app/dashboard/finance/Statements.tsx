@@ -2,7 +2,7 @@
 import { UserRound, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { type Snapshot, ledger, money, today, sum } from "./ledger";
+import { type Snapshot, ledger, money, today, sum, download } from "./ledger";
 export default function Statements({
   data,
   model,
@@ -20,6 +20,9 @@ export default function Statements({
     const requested = new URLSearchParams(location.search).get("member");
     if (requested) pick(requested);
   }, []);
+  const [finding, find] = useState(false);
+  const [sort, order] = useState("name"),
+    [page, go] = useState(0);
   const id = view === "mine" ? data.me : selected;
   const people = new Map<string, string>();
   for (const b of model.bills) people.set(b.id, b.name);
@@ -35,6 +38,12 @@ export default function Statements({
   const register = Array.from(people)
     .sort((a, b) => a[1].localeCompare(b[1]))
     .filter(([, n]) => n.toLowerCase().includes(search.trim().toLowerCase()));
+  const balance = (k: string) => totals(rows.filter((b) => b.id === k))[2];
+  if (sort === "balance") register.sort(([a], [b]) => balance(b) - balance(a));
+  const current = Math.min(
+    page,
+    Math.max(0, Math.ceil(register.length / 20) - 1),
+  );
   const items = rows.filter((b) => b.id === id),
     entries = model.live.filter(
       (e) => e.member === id && e.period?.startsWith(year),
@@ -58,77 +67,186 @@ export default function Statements({
       </td>
     ));
   return (
-    <section className="space-y-4">
-      <nav className="flex flex-wrap gap-4 text-sm">
-        <Link href="/dashboard/finance/dues">Dues by month</Link>
-        <Link href="/dashboard/finance/outstanding">Outstanding balances</Link>
-        <Link href="/dashboard/office/disputes">Payment disputes</Link>
-        {!data.admin && (
-          <Link href="/dashboard/ledger">My historical contributions</Link>
-        )}
-      </nav>
+    <section className="statements space-y-4">
       <div className="controls">
-        {[
-          ["mine", "My statement"],
-          ["members", "Member statements"],
-          ["register", "Financial register"],
-        ].map(([v, t]) => (
-          <button
-            key={v}
-            aria-pressed={view === v}
-            onClick={() => {
-              change(v);
-              query("");
-            }}
-          >
-            {v === "mine" ? (
-              <UserRound size={16} />
-            ) : v === "members" ? (
-              <Users size={16} />
-            ) : (
-              <ClipboardList size={16} />
-            )}{" "}
-            {t}
-          </button>
-        ))}
+        <div className="view-switch">
+          {[
+            ["mine", "My statement"],
+            ["members", "Member statements"],
+            ["register", "Financial register"],
+          ].map(([v, t]) => (
+            <button
+              key={v}
+              aria-pressed={view === v}
+              onClick={() => {
+                change(v);
+                go(0);
+                find(false);
+                query("");
+              }}
+            >
+              {v === "mine" ? (
+                <UserRound size={16} />
+              ) : v === "members" ? (
+                <Users size={16} />
+              ) : (
+                <ClipboardList size={16} />
+              )}{" "}
+              {t}
+            </button>
+          ))}
+        </div>
+        <details>
+          <summary>More options</summary>{" "}
+          <nav className="flex flex-wrap gap-4 text-sm">
+            <Link href="/dashboard/finance/dues">Dues by month</Link>
+            <Link href="/dashboard/finance/outstanding">
+              Outstanding balances
+            </Link>
+            <Link href="/dashboard/office/disputes">Payment disputes</Link>
+            {!data.admin && (
+              <Link href="/dashboard/ledger">My historical contributions</Link>
+            )}
+          </nav>
+        </details>
+      </div>
+      <div className="statement-tools controls">
+        {view !== "mine" && (
+          <label className="member-picker">
+            {" "}
+            {view === "register" ? "Search register" : "Member"}
+            <input
+              type="search"
+              role="combobox"
+              aria-label="Find member"
+              aria-controls="member-options"
+              aria-expanded={finding && view === "members"}
+              autoComplete="off"
+              placeholder="Search by name or number"
+              value={
+                finding || view === "register" ? search : people.get(id) || ""
+              }
+              onFocus={() => {
+                find(true);
+                query("");
+              }}
+              onBlur={() => {
+                if (view !== "register") find(false);
+              }}
+              onChange={(e) => {
+                query(e.target.value);
+                go(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") find(false);
+                if (e.key === "Enter" && register[0]) {
+                  pick(register[0][0]);
+                  find(false);
+                  query("");
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+            {finding && view === "members" && (
+              <div id="member-options" role="listbox">
+                {register.map(([k, n]) => (
+                  <button
+                    key={k}
+                    role="option"
+                    aria-selected={id === k}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      pick(k);
+                      query("");
+                      find(false);
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
+                {!register.length && <p>No matching member</p>}
+              </div>
+            )}
+          </label>
+        )}
         <label>
           Billing year
-          <select value={year} onChange={(e) => filter(e.target.value)}>
+          <select
+            value={year}
+            onChange={(e) => {
+              filter(e.target.value);
+              go(0);
+            }}
+          >
             <option value="">All years</option>
             {years.map((y) => (
               <option key={y}>{y}</option>
             ))}
           </select>
         </label>
-        {view !== "mine" && (
+
+        {view === "register" && (
           <label>
-            Find member
-            <input
-              type="search"
-              value={search}
-              placeholder="Name or member number"
+            Sort by
+            <select
+              value={sort}
               onChange={(e) => {
-                query(e.target.value);
-                pick("");
+                order(e.target.value);
+                go(0);
               }}
-            />
-          </label>
-        )}
-        {view === "members" && (
-          <label>
-            Member
-            <select value={id} onChange={(e) => pick(e.target.value)}>
-              <option value="">Choose a member</option>
-              {register.map(([key, n]) => (
-                <option value={key} key={key}>
-                  {n}
-                </option>
-              ))}
+            >
+              <option value="name">Name</option>
+              <option value="balance">Highest balance</option>
             </select>
           </label>
         )}
-        <button onClick={() => window.print()}>Print / Save PDF</button>
+        <button
+          onClick={() =>
+            download(
+              view === "register"
+                ? [
+                    ["Member", "Expected", "Paid", "Outstanding"],
+                    ...register.map(([k, n]) => [
+                      n,
+                      ...totals(rows.filter((b) => b.id === k)).map(
+                        (x) => x / 100,
+                      ),
+                    ]),
+                  ]
+                : [
+                    ["Member", "Month", "Expected", "Paid", "Outstanding"],
+                    ...items.map((x) => [
+                      people.get(id) || "",
+                      x.month,
+                      x.due / 100,
+                      x.paid / 100,
+                      (x.due - x.paid) / 100,
+                    ]),
+                  ],
+              "statement",
+            )
+          }
+        >
+          CSV
+        </button>
+        <button className="pdf" onClick={() => window.print()}>
+          Print / Save PDF
+        </button>
       </div>
+      {view === "register" && register.length > 20 && (
+        <div className="controls">
+          <button disabled={!current} onClick={() => go(current - 1)}>
+            Previous
+          </button>
+          Page {current + 1} of {Math.ceil(register.length / 20)}
+          <button
+            disabled={(current + 1) * 20 >= register.length}
+            onClick={() => go(current + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
       <p>
         Shared ledger · {year || "All years"} · As of {today()} WAT. Payments
         are grouped by billing period. Historical contributions appear
@@ -146,8 +264,13 @@ export default function Statements({
               </tr>
             </thead>
             <tbody>
-              {register.map(([key, n]) => (
-                <tr key={key}>
+              {register.map(([key, n], index) => (
+                <tr
+                  className={
+                    Math.floor(index / 20) === current ? "" : "other-page"
+                  }
+                  key={key}
+                >
                   <td data-label="Member">
                     <button
                       onClick={() => {
@@ -183,12 +306,33 @@ export default function Statements({
         </p>
       ) : (
         <>
-          <h3>
-            {people.get(id)} ·{" "}
-            {data.people.find((p) => p.id === id)?.status ||
-              "Historical record"}
-          </h3>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="identity">
+            <h3>
+              {people.get(id)} ·{" "}
+              {data.people.find((p) => p.id === id)?.status ||
+                "Historical record"}
+            </h3>
+            <b
+              data-payment={
+                !due ? "none" : !out ? "ok" : paid ? "partial" : "owed"
+              }
+            >
+              {!due
+                ? "Not yet billed"
+                : !out
+                  ? "Fully paid"
+                  : paid
+                    ? "Partially paid"
+                    : "Outstanding"}
+            </b>
+          </div>
+          {due > 0 && (
+            <div className="collection">
+              Payment progress · {((paid / due) * 100).toFixed(1)}%
+              <progress value={paid} max={due} />
+            </div>
+          )}
+          <div className="money-grid">
             {[
               ["Expected", due],
               ["Paid", paid],
@@ -205,12 +349,24 @@ export default function Statements({
                 key={k}
               >
                 {k}
-                <strong className="block">{money(Number(v))}</strong>
+                <strong className="block">
+                  {due || v ? money(Number(v)) : "—"}
+                </strong>
               </div>
             ))}
           </div>
           {!items.length ? (
-            <p>No charges posted for this period.</p>
+            <article className="empty-ledger">
+              <ClipboardList size={26} />
+              <h3>No charges posted</h3>
+              <p>
+                This period has no bills. Select another year or review
+                historical contributions.
+              </p>
+              <Link href={"/members/" + id + "#official"}>
+                View member history →
+              </Link>
+            </article>
           ) : (
             <>
               <div className="scroll">

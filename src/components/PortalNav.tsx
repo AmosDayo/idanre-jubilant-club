@@ -240,6 +240,7 @@ export default function PortalNav({
             ...(admin
               ? [
                   ["Applications", "/admin/applications"],
+                  ["AI Knowledge Centre","/admin/knowledge"],
                   ["Manage members", "/admin/members"],
                   ["Roles & permissions", office + "/roles"],
                   ["Manage events", "/admin/events"],

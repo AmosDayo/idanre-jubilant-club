@@ -6,7 +6,6 @@ import {
   Receipt,
   Landmark as Bank,
   FileText,
-  History,
   Settings,
 } from "lucide-react";
 import Link from "next/link";
@@ -369,8 +368,8 @@ export default function Finance({ section }: { section: string }) {
     <main className="fin" id="main-content">
       <div className="wrap">
         <header>
-          <Link href={data.admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
-          <Link href="/dashboard/office">Club office →</Link>
+          <small>Financial workspace</small>
+
           <button onClick={refresh}>
             <RefreshCw size={15} />
             {live ? "Live" : "Updates every 30s"}
@@ -393,7 +392,7 @@ export default function Finance({ section }: { section: string }) {
             "Transactions",
             "Investments",
             "Reports",
-            "Audit",
+
             ...tabs.filter((t) => t === "Manage"),
           ].map((t, i) => {
             const Icon = [
@@ -402,7 +401,7 @@ export default function Finance({ section }: { section: string }) {
               Receipt,
               Bank,
               FileText,
-              History,
+
               Settings,
             ][i];
             return (
@@ -429,7 +428,12 @@ export default function Finance({ section }: { section: string }) {
             );
           })}
         </nav>
-        <h2>{tab}</h2>
+        <h2>{tab === "Members" ? "Member statements" : tab}</h2>
+        {tab === "Reports" && (
+          <Link className="underline" href="/dashboard/finance/audit">
+            Open audit trail →
+          </Link>
+        )}
         {tab === "Members" ? (
           <MemberStatements data={data} model={model} initial={section} />
         ) : tab === "Overview" ? (
@@ -459,6 +463,7 @@ export default function Finance({ section }: { section: string }) {
                 </article>
               ))}
             </div>
+            <Trend entries={entries} />
             <article>
               <h3>Annual income and expenses</h3>
               {[year, year - 1].map((y) => {
@@ -1036,6 +1041,45 @@ function Statements({ entries }: { entries: Snapshot["events"] }) {
         </div>
       ))}
       <p>{rows.length} ledger entries in this period</p>
+    </article>
+  );
+}
+
+function Trend({ entries }: { entries: Snapshot["events"] }) {
+  const months = [
+    ...new Set(
+      entries.filter((e) => sign[e.kind]).map((e) => e.day.slice(0, 7)),
+    ),
+  ]
+    .sort()
+    .slice(-12);
+  const values = months.map((m) => {
+    const r = entries.filter((e) => e.day.startsWith(m));
+    return [
+      sum(r.filter((e) => sign[e.kind] === 1)),
+      sum(r.filter((e) => e.kind === "Expense")),
+      sum(r.filter((e) => e.kind === "Payment")),
+    ];
+  });
+  if (months.length < 2) return null;
+  const max = Math.max(...values.flat(), 1);
+  return (
+    <article>
+      <h3>Monthly cash flow</h3>
+      <p>Income · Expenses · Member payments included in income</p>
+      <div className="cash-chart">
+        {months.map((m, i) => (
+          <div key={m}>
+            <small>{m}</small>
+            <div>
+              {values[i].map((v, j) => (
+                <div key={j} style={{ width: (v * 100) / max + "%" }} />
+              ))}
+            </div>
+            <small>{values[i].map(money).join(" / ")}</small>
+          </div>
+        ))}
+      </div>
     </article>
   );
 }

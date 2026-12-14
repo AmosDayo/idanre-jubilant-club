@@ -52,7 +52,7 @@ export default function Assistant() {
     };
   }, []);
   useEffect(() => {
-    if (open) panel.current?.querySelector("input")?.focus();
+    if (open) panel.current?.querySelector("textarea")?.focus();
   }, [open, generation, scope]);
   function close() {
     toggle(false);

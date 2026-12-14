@@ -63,6 +63,7 @@ const dateTime = (s: string) =>
   }) + " WAT";
 export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
+  const [officers, setOfficers] = useState<Record<string, string>>({});
   const [budgets, setBudgets] = useState<
     { day: string; amount: number; kind: string }[]
   >([]);
@@ -88,6 +89,7 @@ export default function Finance({ section }: { section: string }) {
     ]);
     if (id !== version.current) return;
     set(error ? null : { ...data, people: roster.data ?? data.people });
+    setOfficers(office.data?.officers || {});
     setBudgets(
       office.data?.cases?.filter(
         (c: { kind: string }) => c.kind === "Budget",
@@ -312,6 +314,8 @@ export default function Finance({ section }: { section: string }) {
           throw Error("Submit expenses in Club office for review.");
       } else {
         const row = Object.fromEntries(fields);
+        if (row.kind === "Assign" && !data?.secretary && !row.member)
+          throw Error("Choose an active member first.");
         if (row.period) row.period += "-01";
         if (row.welfare) row.note = "[Welfare] " + row.note;
         if (
@@ -337,7 +341,13 @@ export default function Finance({ section }: { section: string }) {
             ? "Post all " +
                 items.length +
                 " rows? Check for duplicates before importing."
-            : "Confirm " + items[0].kind + " · " + items[0].note + "?",
+            : items[0].kind === "Assign"
+              ? items[0].member
+                ? "Assign Financial Secretary access to " +
+                  data?.people.find((p) => p.id === items[0].member)?.name +
+                  "?"
+                : "Remove Financial Secretary access?"
+              : "Confirm " + items[0].kind + " · " + items[0].note + "?",
         )
       )
         return;
@@ -349,7 +359,11 @@ export default function Finance({ section }: { section: string }) {
       if (result.error) throw result.error;
       token.current = "";
       form.reset();
-      say("Saved to the club ledger.");
+      say(
+        items[0].kind === "Assign"
+          ? "Financial Secretary access updated."
+          : "Saved to the club ledger.",
+      );
       await refresh();
     } catch (e) {
       say(
@@ -690,8 +704,13 @@ export default function Finance({ section }: { section: string }) {
         ) : null}
         {tab === "Manage" && (data.admin || secretary) && (
           <article>
-            {data.admin && !data.secretary && <p role="status">Assign a Financial Secretary below to review and post member entries. Pending entries do not affect balances.</p>}
-            {editor && <MemberEntries refresh={refresh}/>}
+            {data.admin && !data.secretary && (
+              <p role="status">
+                Assign a Financial Secretary below to review and post member
+                entries. Pending entries do not affect balances.
+              </p>
+            )}
+            {editor && <MemberEntries refresh={refresh} />}
             {editor && (
               <details>
                 <summary>Public financial overview</summary>
@@ -736,7 +755,9 @@ export default function Finance({ section }: { section: string }) {
                 "Unassigned or inactive"}
             </p>
             <form
-              key={kind + String(editor)}
+              key={
+                kind + String(editor) + (data.admin ? data.secretary || "" : "")
+              }
               onChange={() => {
                 token.current = "";
                 say("");
@@ -752,8 +773,30 @@ export default function Finance({ section }: { section: string }) {
                   <label>
                     Assign Financial Secretary
                     <select name="member" defaultValue={data.secretary || ""}>
-                      <option value="">Remove access</option>
-                      {people}
+                      <option value="">
+                        {data.secretary
+                          ? "Remove access"
+                          : "Select an active member"}
+                      </option>
+                      {data.people.map((p) => {
+                        const office = Object.keys(officers).find(
+                          (k) => officers[k] === p.id,
+                        );
+                        return (
+                          <option
+                            key={p.id}
+                            value={p.id}
+                            disabled={
+                              !!office ||
+                              (!!p.status &&
+                                !["Active", "Dues Paid"].includes(p.status))
+                            }
+                          >
+                            {p.name}
+                            {office ? " · " + office : ""}
+                          </option>
+                        );
+                      })}
                     </select>
                   </label>
                   <label>

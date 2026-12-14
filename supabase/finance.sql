@@ -55,11 +55,11 @@ begin
  or coalesce(length(label),0) not between 2 and 180 or d is null or not isfinite(d) or d>today or a<>round(a,2) or a not between 0 and 9999999999.99 then raise exception 'Invalid entry at row %',n; end if;
  if k='Assign' then
    if not public.is_admin() or jsonb_array_length(items)<>1 then raise exception 'Verified admin required'; end if;
-   d:=today; a:=0; update public.finance_control set secretary=m;
+   d:=today; a:=0; update public.finance_control set secretary=m where singleton is true;
  elsif c.secretary is distinct from auth.uid() or public.is_admin() then raise exception 'Secretary required';
  elsif k='Close' then
    if d<=c.closed or jsonb_array_length(items)<>1 then raise exception 'Choose a later closing date'; end if;
-   a:=0; update public.finance_control set closed=d;
+   a:=0; update public.finance_control set closed=d where singleton is true;
  elsif k='Reverse' then
    select * into strict old from public.finance_events where seq=t;
    if old.kind in ('Assign','Close','Reverse') or old.day<=c.closed then raise exception 'Cannot reverse this entry'; end if;
@@ -89,7 +89,7 @@ begin
  union all select 1 from live l left join live i on i.seq=l.target where l.kind in ('Redemption','Interest') group by l.target,i.amount having i.amount is null or sum(case when l.kind='Redemption' then l.amount else 0 end)>i.amount
  union all select 1 from live where kind='Opening' having count(*)>1)
  then raise exception 'Check for overpayment, duplicate opening balance or invalid investment balance'; end if;
- update public.finance_control set revision=revision+1;
+ update public.finance_control set revision=revision+1 where singleton is true;
 end $$;
 revoke execute on function public.finance_read(), public.finance_post(jsonb,uuid), public.finance_allowed() from public,anon;
 grant execute on function public.finance_read(), public.finance_post(jsonb,uuid), public.finance_allowed() to authenticated;

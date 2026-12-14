@@ -323,7 +323,24 @@ export default function Accountability({ id }: { id?: string }) {
             </>
           )}
           {tab === "Leadership" && (
-            <p>Current office · {member.office || "No office recorded"}</p>
+            <div className="rounded-xl border border-emerald-800/20 p-4">
+              <p>
+                Current office ·{" "}
+                <strong>{member.office || "No active appointment"}</strong>
+              </p>
+              <p className="mt-2 text-sm">
+                Leadership history records service. Only a formal appointment
+                changes the current office and permissions.
+              </p>
+              {data?.admin && (
+                <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold underline">
+                  <Link href="/dashboard/office/roles">Appoint officers</Link>
+                  <Link href="/dashboard/finance/manage">
+                    Assign Financial Secretary
+                  </Link>
+                </div>
+              )}
+            </div>
           )}
           {["Leadership", "Achievements", "Participation"].includes(tab) && (
             <>
@@ -348,6 +365,10 @@ export default function Accountability({ id }: { id?: string }) {
           {data?.admin && (
             <details>
               <summary>Record service or recognition</summary>
+              <p className="mt-2 text-sm">
+                This adds a history entry only. It does not grant officer
+                access.
+              </p>
               <form
                 className="mt-4 flex flex-wrap gap-2"
                 onSubmit={async (e) => {

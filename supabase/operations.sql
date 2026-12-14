@@ -123,7 +123,7 @@ begin
  else raise exception 'Action unavailable for this role or stage'; end if;
  end if;
  insert into club_ops.history(actor,action,subject) values(actor,op||' '||coalesce(k,''),coalesce(subject::text,person::text,''));
- update public.finance_control set revision=revision+1;
+ update public.finance_control set revision=revision+1 where singleton is true;
 end $$;
 revoke execute on function public.club_action(jsonb),public.club_overview(),public.finance_post(jsonb,uuid) from public,anon;
 grant execute on function public.club_action(jsonb),public.club_overview(),public.finance_post(jsonb,uuid) to authenticated;
@@ -151,7 +151,7 @@ begin
  and m.role='member' and m.membership_status in ('Active','Dues Paid') and m.join_date<=p
  and not exists(select from public.finance_events e where e.kind='Dues' and e.member=m.id and e.period=p);
  get diagnostics n=row_count;
- if n>0 then update public.finance_control set revision=revision+1; end if;
+ if n>0 then update public.finance_control set revision=revision+1 where singleton is true; end if;
  -- Monthly statement reminders and upcoming maturities, delivered once per period.
  with live as (select * from public.finance_events e where not exists(select from public.finance_events r where r.kind='Reverse' and r.target=e.seq)),
  outstanding as (select member from live where period<p and kind in ('Dues','Levy','Payment') group by member having sum(case when kind='Payment' then -amount else amount end)>0)

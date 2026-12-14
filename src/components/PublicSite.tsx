@@ -1,3 +1,4 @@
+import { homeHeroImage } from "@/lib/homeHero";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -100,8 +101,7 @@ const fallbackContent: HomepageContent = {
   heroTagline: "Unity • Progress • Service",
   heroDescription:
     "Idanre Jubilant Club brings members together through shared heritage, mutual support, and service to the community.",
-  heroImageUrl:
-    "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=2400&q=90",
+  heroImageUrl: homeHeroImage(),
   primaryCtaLabel: "Apply for membership",
   primaryCtaUrl: "/signup",
   secondaryCtaLabel: "Discover our story",
@@ -343,7 +343,7 @@ export default async function PublicSite({
             className="relative isolate flex w-full flex-auto flex-col justify-center gap-5 overflow-hidden bg-slate-950 px-6 py-[clamp(1.5rem,5dvh,5rem)] text-white"
           >
             <Image
-              src={content.heroImageUrl || fallbackContent.heroImageUrl}
+              src={homeHeroImage(content.heroImageUrl)}
               alt=""
               aria-hidden
               fill

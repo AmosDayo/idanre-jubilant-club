@@ -1,3 +1,5 @@
+import { homeHeroImage } from "@/lib/homeHero";
+import Image from "next/image";
 import Link from "next/link";
 import { Inter, Playfair_Display } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
@@ -8,48 +10,50 @@ const serif = Playfair_Display({
   subsets: ["latin"],
   variable: "--access-serif",
 });
-const fallback =
-  "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1600&q=85";
 export default async function AccessLayout({
   children,
+  heroOnly = false,
 }: {
+  heroOnly?: boolean;
   children: React.ReactNode;
 }) {
   const db = await createClient();
   const [site, photos] = await Promise.all([
     db.from("site_settings").select("content").eq("id", "main").maybeSingle(),
-    db
-      .from("gallery_media")
-      .select("media_url")
-      .eq("media_type", "image")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false })
-      .limit(1),
+    heroOnly
+      ? null
+      : db
+          .from("gallery_media")
+          .select("media_url")
+          .eq("media_type", "image")
+          .eq("is_published", true)
+          .order("created_at", { ascending: false })
+          .limit(1),
   ]);
-  const images = Array.from(
-    new Set(
-      [
-        site.data?.content?.heroImageUrl || fallback,
-        photos.data?.[0]?.media_url,
-      ].filter(
-        (url): url is string =>
-          typeof url === "string" && /^https:\/\//.test(url),
-      ),
-    ),
-  );
+  const hero = homeHeroImage(site.data?.content?.heroImageUrl);
+  const secondary = photos?.data?.[0]?.media_url;
   return (
     <div
       className={["membership-access", sans.variable, serif.variable].join(" ")}
     >
       <aside className="access-story">
-        {images.map((url, i) => (
+        <Image
+          src={hero}
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="access-photo object-cover object-center"
+        />
+        {secondary && secondary !== hero && /^https:\/\//.test(secondary) && (
           <div
-            key={url}
             aria-hidden="true"
-            className={"access-photo photo-" + i}
-            style={{ backgroundImage: "url(" + JSON.stringify(url) + ")" }}
+            className="access-photo photo-1"
+            style={{
+              backgroundImage: "url(" + JSON.stringify(secondary) + ")",
+            }}
           />
-        ))}
+        )}
         <svg className="hill-lines" viewBox="0 0 800 350" aria-hidden="true">
           {Array.from({ length: 16 }, (_, i) => (
             <path

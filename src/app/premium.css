@@ -10,10 +10,6 @@ main table thead th{position:sticky;top:0;background:#eff4f5;color:#345063;z-ind
 main table tbody tr:nth-child(even){background:#f6f9fa}
 main table tbody tr:hover{background:#ebf6f2}
 @media screen and (min-width:1050px){
-body:has(.ijc-nav){padding-left:248px}
-.ijc-nav aside{width:248px}
-body:has(.ijc-nav.compact){padding-left:72px}
-.ijc-nav.compact aside{width:72px}
 .portal-bar{min-height:68px}
 }
 body:has(.ijc-nav) main>:is(.max-w-7xl,.max-w-6xl,.max-w-5xl),.fin .wrap{max-width:1344px;padding-inline:clamp(16px,3vw,36px)}
@@ -125,6 +121,19 @@ body:has(.ijc-nav.night) :is(.chat-window,.j-chat){--surface:#152839;--ink:#eff8
 .j-actions button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
 @media(min-width:750px){.chat-full .j-welcome>div,.j-standalone .j-welcome>div{grid-template-columns:1fr 1fr}.chat-full .j-welcome h2{font-size:38px}.chat-full .j-switch{max-width:340px}.chat-full .j-tools{background:none}}
 @media(max-width:600px){body .chat-window:not([hidden]),body:has(.ijc-nav) .chat-window:not([hidden]){inset:0;width:100%;height:100dvh;border-radius:0;z-index:68;padding-bottom:env(safe-area-inset-bottom)}body:has(.chat-window:not([hidden])){overflow:hidden}.j-switch button{padding:6px;font-size:12px}.j-stream{padding:12px}.j-standalone{height:calc(100dvh - 210px)}}
+@media(max-width:600px){
+  .chat-launch:not([hidden]){position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:69}
+  body:has(.ijc-nav) .chat-launch:not([hidden]){right:16px;bottom:calc(88px + env(safe-area-inset-bottom))}
+  body .chat-window:not([hidden]),body:has(.ijc-nav) .chat-window:not([hidden]){
+    position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:100dvh;
+    box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column;z-index:100
+  }
+  body:has(.chat-window:not([hidden])){overflow:hidden;overscroll-behavior:none}
+  .chat-window:not([hidden]) .chat-title,.chat-window:not([hidden]) .j-bottom{flex:none}
+  .chat-window:not([hidden]) .j-chat{flex:1;min-height:0;overflow:hidden}
+  .chat-window:not([hidden]) .j-stream{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
 main#main-content h1,main#main-content h2{letter-spacing:-.035em;text-wrap:balance}
 main#main-content .panel{border-radius:1.35rem;box-shadow:0 10px 32px #102b3f0d;border:1px solid #819d9638}
 main#main-content p{ text-wrap:pretty }

@@ -29,6 +29,7 @@ await db.exec(
     .readFileSync("supabase/operations.sql", "utf8")
     .replaceAll(" where singleton is true;", ";"),
 );
+await db.exec(fs.readFileSync("supabase/office_roles.sql", "utf8"));
 await db.exec(
   "alter table profiles add column date_of_birth date default '1990-01-02'",
 );
@@ -65,18 +66,54 @@ const post = (kind, extra = {}) =>
     ]),
     crypto.randomUUID(),
   ]);
-await login(admin);
 const currentOffice = async (id) =>
   (
     await db.query("select accountability() as report")
   ).rows[0].report.members.find((m) => m.id === id).office;
 const role = async () =>
   (await db.query("select portal_role() as role")).rows[0].role;
+await login(admin);
+const managedRoles = (await db.query("select club_role_list() as roles")).rows[0]
+  .roles;
+for (const required of [
+  "Members*",
+  "President",
+  "Vice President",
+  "Immediate Past President",
+  "Secretary",
+  "Financial Secretary",
+  "Social/ Welfare Director",
+  "PRO",
+  "Chief Whip",
+])
+  assert.ok(managedRoles.includes(required), `Missing role: ${required}`);
+await db.query("select club_role_add($1)", ["Events Coordinator"]);
+assert.ok(
+  (await db.query("select club_role_list() as roles")).rows[0].roles.includes(
+    "Events Coordinator",
+  ),
+);
+await assert.rejects(db.query("select club_role_add($1)", ["events coordinator"]));
+await login(user);
+await assert.rejects(db.query("select club_role_add($1)", ["Unauthorized role"]));
+await login(admin);
+await db.query("select club_role_assign($1,$2)", ["Events Coordinator", pres]);
+assert.equal(await currentOffice(pres), "Events Coordinator");
+await login(pres);
+assert.equal((await overview()).role, "Events Coordinator");
+await assert.rejects(
+  action({ action: "Create", kind: "Meeting", detail: "Not permitted" }),
+);
+await login(admin);
+await db.query("select club_role_assign($1,$2)", ["Events Coordinator", null]);
+await assert.rejects(db.query("select club_role_assign($1,$2)", ["Members*", pres]));
 for (const kind of [
   "President",
   "Treasurer",
   "General Secretary",
+  "Secretary",
   "Welfare Officer",
+  "Social/ Welfare Director",
   "Auditor",
 ]) {
   await login(admin);
@@ -94,7 +131,7 @@ for (const kind of [
   await assert.rejects(
     action({ action: "Office", kind: "President", person: user }),
   );
-  if (kind === "General Secretary" || kind === "President") {
+  if (["General Secretary", "Secretary", "President"].includes(kind)) {
     await action({ action: "Create", kind: "Meeting", detail: "Meeting test" });
     const meeting = (await overview()).cases.find(
       (c) => c.kind === "Meeting" && c.stage === "Open",
@@ -106,7 +143,7 @@ for (const kind of [
     });
   }
   if (kind === "Auditor") assert.ok((await overview()).history.length);
-  if (kind === "Welfare Officer") {
+  if (["Welfare Officer", "Social/ Welfare Director"].includes(kind)) {
     await login(user);
     await action({
       action: "Create",

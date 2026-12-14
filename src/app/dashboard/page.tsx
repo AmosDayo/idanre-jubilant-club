@@ -255,9 +255,9 @@ export default async function DashboardPage() {
                             ["Expenses", "office/approvals"],
                             ["Disputes", "office/disputes"],
                           ]
-                        : role === "Welfare Officer"
+                        : ["Welfare Officer", "Social/ Welfare Director"].includes(role)
                           ? [["Review requests", "office/welfare"]]
-                          : role === "General Secretary"
+                          : ["General Secretary", "Secretary"].includes(role)
                             ? [
                                 ["Meetings", "office/meetings"],
                                 ["Polls", "office/polls"],

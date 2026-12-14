@@ -1,11 +1,11 @@
 # Club operations release
 
-Apply supabase/operations.sql once, after schema.sql and finance.sql. Run as one migration before switching traffic. This change makes legacy contribution entry read-only and moves expense posting to the approval workflow. Do not re-run the original finance.sql on an upgraded project.
+Apply supabase/operations.sql once, after schema.sql and finance.sql, then apply supabase/office_roles.sql. Run each as a migration before switching traffic. The role migration adds the private officer catalog and administrator-gated role-management RPCs; newly added roles default to member-level permissions. This change makes legacy contribution entry read-only and moves expense posting to the approval workflow. Do not re-run the original finance.sql on an upgraded project.
 
 ## Before release
 
 1. Confirm a current backup and restore it to an isolated project. Verify record counts, file recovery, login redirects and MFA recovery. Check access as a member, suspended account, verified admin, secretary and reviewers. Keep production service credentials out of preview builds. Use separate Supabase projects for previews.
-2. Run node tests/operations.mjs with @electric-sql/pglite installed locally. Fixtures are fictional. The script never opens a network connection. Run npm run check and npm run build.
+2. Run npm test. Fixtures are fictional and the PGlite tests never open a network connection. Run npm run check and npm run build.
 3. Confirm approval rules with the club. A verified administrator assigns the Financial Secretary under Club finances and separate active members as Treasurer and President under Club office. Until then expenses cannot post. Review assignments after suspensions and officer changes. Officers need authenticators.
 4. Confirm the cron secret and server credentials in the production deployment. Verify the daily reminder job logs before enabling monthly dues. The schedule starts next month for eligible active members and skips any previously billed month including reversals. It does not backfill missed months. A change of secretary disables scheduling.
 5. Verify the website name, crest, email, membership rules, history and event times. Publish approved content in Club office and the existing website editor. Confirm financial visibility and record retention with members before publishing.
@@ -16,4 +16,3 @@ Apply supabase/operations.sql once, after schema.sql and finance.sql. Run as one
 ## Recovery
 
 Pause writes during recovery. Redeploying the old UI alone will not restore the old posting workflow. Preserve the new journal, decisions and approvals before any rollback. Restore to a separate project first, reconcile new payments and audit history, and validate before switching traffic.
-

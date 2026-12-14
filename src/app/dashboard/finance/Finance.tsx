@@ -26,6 +26,7 @@ import {
   type Snapshot,
 } from "./ledger";
 import "./finance.css";
+import Overview from "./Overview";
 
 const kinds = [
   "Payment",
@@ -65,8 +66,8 @@ export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
   const [officers, setOfficers] = useState<Record<string, string>>({});
   const [budgets, setBudgets] = useState<
-    { day: string; amount: number; kind: string }[]
-  >([]);
+    { day: string; amount: number; kind: string }[] | null
+  >(null);
   const [data, set] = useState<Snapshot | null>(null),
     [error, fail] = useState(""),
     [live, online] = useState(false),
@@ -91,9 +92,11 @@ export default function Finance({ section }: { section: string }) {
     set(error ? null : { ...data, people: roster.data ?? data.people });
     setOfficers(office.data?.officers || {});
     setBudgets(
-      office.data?.cases?.filter(
-        (c: { kind: string }) => c.kind === "Budget",
-      ) || [],
+      office.error
+        ? null
+        : office.data?.cases?.filter(
+            (c: { kind: string }) => c.kind === "Budget",
+          ) || [],
     );
     fail(
       error
@@ -138,7 +141,7 @@ export default function Finance({ section }: { section: string }) {
         {error && <button onClick={refresh}>Retry</button>}
       </main>
     );
-  const { loans, bills, years, reversed } = model,
+  const { loans, bills, reversed } = model,
     entries = model.live;
   const secretary = data.me === data.secretary,
     editor = secretary && data.verified;
@@ -181,32 +184,13 @@ export default function Finance({ section }: { section: string }) {
   const portfolio = loans.filter(
     (e) => e.day.startsWith(period) && matches(e.note),
   );
-  const total = Object.values(years).reduce((a, b) => a + b, 0);
-  const charged = bills.reduce((a, b) => a + b.due, 0);
-  const bank = entries
-    .filter((e) => e.kind === "Reconcile")
-    .sort((a, b) => b.day.localeCompare(a.day))[0];
   const flow = (rows: typeof entries, dir: number) =>
     sum(rows.filter((e) => sign[e.kind] === dir));
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(today());
-    d.setUTCDate(1);
-    d.setUTCMonth(d.getUTCMonth() - 5 + i);
-    const month = d.toISOString().slice(0, 7);
-    const rows = entries.filter((e) => e.day.startsWith(month));
-    return { month, income: flow(rows, 1), expense: flow(rows, -1) };
-  });
-  const year = Number(today().slice(0, 4));
-  const budget = budgets
-    .filter((b) => b.day.startsWith(String(year)))
-    .reduce((s, b) => s + Math.round(b.amount * 100), 0);
   const start = period.length === 4 ? period + "-01-01" : period + "-01";
   const opening = sum(
     entries.filter((e) => e.day < start),
     cash,
   );
-  const peak = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
-  const welfare = entries.filter((e) => e.note.startsWith("[Welfare] "));
   const report = isDues
     ? [
         ["Member", "Billing month", "Charged", "Paid", "Outstanding", "Status"],
@@ -382,24 +366,28 @@ export default function Finance({ section }: { section: string }) {
   return (
     <main className="fin" id="main-content">
       <div className="wrap">
-        <header>
-          <small>Financial workspace</small>
+        {tab !== "Overview" && (
+          <>
+            <header>
+              <small>Financial workspace</small>
 
-          <button onClick={refresh}>
-            <RefreshCw size={15} />
-            {live ? "Live" : "Updates every 30s"}
-          </button>
-        </header>
-        <section className="hero">
-          <Landmark size={34} />
-          <small>JUBILANT CLUB OF IDANRE</small>
-          <h1>Club finances</h1>
-          <p>
-            {data.events.length
-              ? "Last entry · " + dateTime(data.events[0].created_at)
-              : "No records posted yet"}
-          </p>
-        </section>
+              <button onClick={refresh}>
+                <RefreshCw size={15} />
+                {live ? "Live" : "Updates every 30s"}
+              </button>
+            </header>
+            <section className="hero">
+              <Landmark size={34} />
+              <small>JUBILANT CLUB OF IDANRE</small>
+              <h1>Club finances</h1>
+              <p>
+                {data.events.length
+                  ? "Last entry · " + dateTime(data.events[0].created_at)
+                  : "No records posted yet"}
+              </p>
+            </section>
+          </>
+        )}
         <nav aria-label="Finance sections">
           {[
             "Overview",
@@ -435,7 +423,7 @@ export default function Finance({ section }: { section: string }) {
                     ? "Secretary access"
                     : "Post entry"
                   : t === "Transactions"
-                    ? "Income & expenses"
+                    ? "Transactions"
                     : t === "Audit"
                       ? "Audit trail"
                       : t}
@@ -443,7 +431,15 @@ export default function Finance({ section }: { section: string }) {
             );
           })}
         </nav>
-        <h2>{tab === "Members" ? "Member statements" : tab}</h2>
+        {tab !== "Overview" && (
+          <h2>
+            {tab === "Members"
+              ? "Member statements"
+              : tab === "Transactions"
+                ? "Transactions"
+                : tab}
+          </h2>
+        )}
         {tab === "Reports" && (
           <Link className="underline" href="/dashboard/finance/audit">
             Open audit trail →
@@ -452,135 +448,12 @@ export default function Finance({ section }: { section: string }) {
         {tab === "Members" ? (
           <MemberStatements data={data} model={model} initial={section} />
         ) : tab === "Overview" ? (
-          <>
-            <div className="metrics">
-              {[
-                [
-                  "Invested capital",
-                  money(loans.reduce((s, e) => s + e.balance, 0)),
-                ],
-                ["Cash balance", money(sum(entries, cash))],
-                ["Outstanding dues & levies", money(total)],
-                [
-                  "Collected",
-                  charged
-                    ? (((charged - total) * 100) / charged).toFixed(1) + "%"
-                    : "—",
-                ],
-                ...Object.entries(years).map(([y, v]) => [
-                  y + " outstanding",
-                  money(v),
-                ]),
-              ].map(([label, v]) => (
-                <article key={label}>
-                  <small>{label}</small>
-                  <strong>{v}</strong>
-                </article>
-              ))}
-            </div>
-            <Trend entries={entries} />
-            <article>
-              <h3>Annual income and expenses</h3>
-              {[year, year - 1].map((y) => {
-                const rows = entries.filter((e) => e.day.startsWith(String(y)));
-                return (
-                  <p key={y}>
-                    {y} · Income {money(flow(rows, 1))} · Expenses{" "}
-                    {money(flow(rows, -1))}
-                    {y === year && budget > 0
-                      ? " · Budget remaining " + money(budget - flow(rows, -1))
-                      : ""}
-                  </p>
-                );
-              })}
-            </article>
-            <article>
-              <h3>Outstanding by billing month</h3>
-              {["Current and future", "1–2 months ago", "3+ months ago"].map(
-                (label, i) => (
-                  <p key={label}>
-                    {label} ·{" "}
-                    {money(
-                      bills.reduce((s, b) => {
-                        const age =
-                          (year - Number(b.month.slice(0, 4))) * 12 +
-                          Number(today().slice(5, 7)) -
-                          Number(b.month.slice(5, 7));
-                        return (
-                          s +
-                          ((age <= 0 ? 0 : age <= 2 ? 1 : 2) === i
-                            ? b.due - b.paid
-                            : 0)
-                        );
-                      }, 0),
-                    )}
-                  </p>
-                ),
-              )}
-            </article>
-            <article>
-              <h3>Welfare fund</h3>
-              <p>
-                Received {money(flow(welfare, 1))} · Spent{" "}
-                {money(flow(welfare, -1))} · Net{" "}
-                {money(flow(welfare, 1) - flow(welfare, -1))}
-              </p>
-              <Link className="underline" href="/dashboard/finance/welfare">
-                See welfare transactions →
-              </Link>
-            </article>
-            <article>
-              <h3>Bank reconciliation</h3>
-              {bank ? (
-                <p>
-                  {bank.day} · Statement {money(value(bank))} · Ledger less
-                  statement{" "}
-                  {money(
-                    sum(
-                      entries.filter((e) => e.day <= bank.day),
-                      cash,
-                    ) - value(bank),
-                  )}
-                </p>
-              ) : (
-                "No bank balance recorded"
-              )}
-            </article>
-            <article>
-              <h3>Income and expenses</h3>
-              <p>Last six months · Excludes investment principal</p>
-              {months.map((m) => (
-                <div className="bars" key={m.month}>
-                  <span>{m.month}</span>
-                  <div>
-                    {[m.income, m.expense].map((v, i) => (
-                      <div key={i}>
-                        <small>
-                          {i ? "Out" : "In"} {money(v)}
-                        </small>
-                        <div
-                          style={{
-                            width: (v * 100) / peak + "%",
-                            background: i ? "#ecad69" : "#42c59c",
-                            height: 7,
-                            borderRadius: 7,
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </article>
-            <article>
-              <h3>Recent entries</h3>
-              {entries.slice(0, 5).map((e) => (
-                <p key={e.seq}>
-                  {e.day} · {e.kind} · {e.note} · {money(value(e))}
-                </p>
-              ))}
-            </article>
-          </>
+          <Overview
+            data={data}
+            budgets={budgets}
+            live={live}
+            refresh={refresh}
+          />
         ) : tab === "Reports" ? (
           <Statements entries={entries} />
         ) : tab !== "Manage" ? (
@@ -1087,45 +960,6 @@ function Statements({ entries }: { entries: Snapshot["events"] }) {
         </div>
       ))}
       <p>{rows.length} ledger entries in this period</p>
-    </article>
-  );
-}
-
-function Trend({ entries }: { entries: Snapshot["events"] }) {
-  const months = [
-    ...new Set(
-      entries.filter((e) => sign[e.kind]).map((e) => e.day.slice(0, 7)),
-    ),
-  ]
-    .sort()
-    .slice(-12);
-  const values = months.map((m) => {
-    const r = entries.filter((e) => e.day.startsWith(m));
-    return [
-      sum(r.filter((e) => sign[e.kind] === 1)),
-      sum(r.filter((e) => e.kind === "Expense")),
-      sum(r.filter((e) => e.kind === "Payment")),
-    ];
-  });
-  if (months.length < 2) return null;
-  const max = Math.max(...values.flat(), 1);
-  return (
-    <article>
-      <h3>Monthly cash flow</h3>
-      <p>Income · Expenses · Member payments included in income</p>
-      <div className="cash-chart">
-        {months.map((m, i) => (
-          <div key={m}>
-            <small>{m}</small>
-            <div>
-              {values[i].map((v, j) => (
-                <div key={j} style={{ width: (v * 100) / max + "%" }} />
-              ))}
-            </div>
-            <small>{values[i].map(money).join(" / ")}</small>
-          </div>
-        ))}
-      </div>
     </article>
   );
 }

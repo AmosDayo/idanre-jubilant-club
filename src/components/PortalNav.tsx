@@ -112,11 +112,32 @@ export default function PortalNav({
     unread = useUnreadNotificationCount(userId);
   const [small, collapse] = useState(false),
     [open, toggle] = useState(false);
-  const [expanded, expand] = useState("");
+  const [expanded, expand] = useState<string[]>([]);
+  // Only menu labels are remembered. The current role still determines the links.
+  const storageKey = "ijc-sidebar-sections";
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(saved))
+        expand(saved.filter((item) => typeof item === "string"));
+    } catch {
+      // Restricted storage still allows toggling within the current page.
+    }
+  }, []);
+  function toggleSection(title: string, reveal: boolean) {
+    const next = reveal
+      ? Array.from(new Set([...expanded, title]))
+      : expanded.filter((item) => item !== title);
+    expand(next);
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // The in-memory selection remains usable.
+    }
+  }
   const home = admin ? "/admin" : "/dashboard";
   useEffect(() => {
     toggle(false);
-    expand("");
   }, [path]);
   useEffect(() => {
     collapse(localStorage.getItem("ijc-nav") === "small");
@@ -240,7 +261,7 @@ export default function PortalNav({
             ...(admin
               ? [
                   ["Applications", "/admin/applications"],
-                  ["AI Knowledge Centre","/admin/knowledge"],
+                  ["AI Knowledge Centre", "/admin/knowledge"],
                   ["Manage members", "/admin/members"],
                   ["Roles & permissions", office + "/roles"],
                   ["Manage events", "/admin/events"],
@@ -309,7 +330,6 @@ export default function PortalNav({
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          expand("");
           toggle(false);
         }
       }}
@@ -372,7 +392,6 @@ export default function PortalNav({
           aria-label="Close navigation"
           onClick={() => {
             toggle(false);
-            expand("");
           }}
         />
       )}
@@ -387,7 +406,6 @@ export default function PortalNav({
             onClick={() => {
               localStorage.setItem("ijc-nav", small ? "full" : "small");
               collapse(!small);
-              expand("");
             }}
           >
             {small ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -397,7 +415,6 @@ export default function PortalNav({
             aria-label="Close menu"
             onClick={() => {
               toggle(false);
-              expand("");
             }}
           >
             <X />
@@ -409,7 +426,6 @@ export default function PortalNav({
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) {
               toggle(false);
-              expand("");
             }
           }}
         >
@@ -424,7 +440,7 @@ export default function PortalNav({
           </Link>
           {Object.entries(groups).map(([title, items]) => {
             const Icon = icons[title],
-              shown = expanded === title;
+              shown = expanded.includes(title);
             return (
               <div key={title}>
                 <button
@@ -434,14 +450,13 @@ export default function PortalNav({
                   aria-expanded={shown}
                   aria-controls={"rail-" + title.replace(" ", "-")}
                   onClick={() => {
-                    if (
-                      small &&
-                      window.matchMedia("(min-width:1050px)").matches
-                    ) {
+                    const compact =
+                      small && window.matchMedia("(min-width:1050px)").matches;
+                    if (compact) {
                       collapse(false);
                       localStorage.setItem("ijc-nav", "full");
                     }
-                    expand(shown ? "" : title);
+                    toggleSection(title, compact || !shown);
                   }}
                 >
                   <Icon size={18} />
@@ -494,7 +509,6 @@ export default function PortalNav({
           aria-expanded={open}
           onClick={() => {
             toggle(!open);
-            expand("");
           }}
         >
           <Menu size={20} />

@@ -165,3 +165,90 @@ export function parseCSV(raw: string) {
     return Object.fromEntries(header.map((key, j) => [key, r[j]]));
   });
 }
+
+// Use the corrected ledger, including reversals, for historical comparisons.
+export function position(
+  data: Snapshot,
+  year: string,
+  month: string,
+  asOf = today(),
+) {
+  const prefix = year + (month ? "-" + month : "");
+  const end = month
+    ? new Date(Date.UTC(+year, +month, 0)).toISOString().slice(0, 10)
+    : year + "-12-31";
+  const cutoff = end < asOf ? end : asOf;
+  const prior = String(+year - 1);
+  const priorEnd = prior + cutoff.slice(4);
+  const lastDay = new Date(Date.UTC(+prior, +cutoff.slice(5, 7), 0))
+    .toISOString()
+    .slice(0, 10);
+  const comparable = priorEnd > lastDay ? lastDay : priorEnd;
+  const { live, loans, bills, years } = ledger({
+    ...data,
+    events: data.events.filter((e) => e.day <= cutoff || e.kind === "Reverse"),
+  });
+  const ordered = [...live].sort(
+    (a, b) => b.day.localeCompare(a.day) || b.seq - a.seq,
+  );
+  const rows = ordered.filter((e) => e.day.startsWith(prefix));
+  const totals = (list: Entry[]) => {
+    const income = sum(list.filter((e) => sign[e.kind] === 1)),
+      expense = sum(list.filter((e) => sign[e.kind] === -1));
+    return { income, expense, net: income - expense };
+  };
+  const previous = totals(
+    live.filter(
+      (e) => e.day.startsWith(prior + prefix.slice(4)) && e.day <= comparable,
+    ),
+  );
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const key = year + "-" + String(i + 1).padStart(2, "0");
+    return { key, ...totals(live.filter((e) => e.day.startsWith(key))) };
+  }).filter((m) => m.key <= cutoff.slice(0, 7));
+  const cashBalance = sum(live, cash);
+  const active = loans
+    .filter((l) => l.balance > 0)
+    .sort((a, b) => a.maturity!.localeCompare(b.maturity!));
+  const invested = active.reduce((a, b) => a + b.balance, 0);
+  const age = [0, 0, 0],
+    base = +cutoff.slice(0, 4) * 12 + Number(cutoff.slice(5, 7));
+  let due = 0,
+    paid = 0;
+  for (const b of bills) {
+    const diff =
+      base - Number(b.month.slice(0, 4)) * 12 - Number(b.month.slice(5, 7));
+    age[diff <= 0 ? 0 : diff < 3 ? 1 : 2] += b.due - b.paid;
+    due += b.due;
+    paid += b.paid;
+  }
+  const bank = ordered.find((e) => e.kind === "Reconcile");
+  const difference = bank
+    ? sum(
+        live.filter((e) => e.day <= bank.day),
+        cash,
+      ) - value(bank)
+    : null;
+  return {
+    prefix,
+    cutoff,
+    comparable,
+    rows,
+    months,
+    previous,
+    activity: totals(rows),
+    ytd: totals(live.filter((e) => e.day.startsWith(year))),
+    welfare: totals(rows.filter((e) => e.note.startsWith("[Welfare] "))),
+    bank,
+    difference,
+    active,
+    cashBalance,
+    invested,
+    capital: cashBalance + invested,
+    due,
+    paid,
+    age,
+    years,
+    outstanding: due - paid,
+  };
+}

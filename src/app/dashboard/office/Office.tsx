@@ -146,7 +146,11 @@ export default function OfficePage({ section }: { section: string }) {
   useEffect(() => {
     load();
     const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    window.addEventListener("focus", load);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", load);
+    };
   }, [load]);
   if (!state)
     return (
@@ -162,8 +166,8 @@ export default function OfficePage({ section }: { section: string }) {
   const options = [
     "Dispute",
     "Welfare",
-    ...(publish ? ["Meeting", "Project", "Poll"] : []),
-    ...(secretary ? ["Expense", "Budget"] : []),
+    ...(o.verified && publish ? ["Meeting", "Project", "Poll"] : []),
+    ...(o.verified && secretary ? ["Expense", "Budget"] : []),
   ];
   const visible = Object.entries(sections).filter(([key]) => {
     if (key === "roles" || key === "website") return admin;
@@ -747,7 +751,7 @@ export default function OfficePage({ section }: { section: string }) {
                     Yes {c.yes} · No {c.no}
                   </p>
                 ) : c.day < today() ? (
-                  publish ? (
+                  publish && o.verified ? (
                     button("Close", c.id)
                   ) : (
                     "Awaiting results"
@@ -759,18 +763,21 @@ export default function OfficePage({ section }: { section: string }) {
                     {button("Yes", c.id)} {button("No", c.id)}
                   </>
                 ))}
-              {c.kind === "Expense" &&
+              {o.verified &&
+                c.kind === "Expense" &&
                 ((c.stage === "Open" && o.role === "Treasurer") ||
                   (c.stage === "Verified" && o.role === "President")) && (
                   <>
                     {button("Approve", c.id)} {button("Reject", c.id)}
                   </>
                 )}
-              {c.kind === "Expense" &&
+              {o.verified &&
+                c.kind === "Expense" &&
                 c.stage === "Approved" &&
                 secretary &&
                 button("Post", c.id)}
-              {c.stage === "Open" &&
+              {o.verified &&
+                c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||
                   (c.kind === "Welfare" && o.role === "Welfare Officer") ||
                   (["Meeting", "Project"].includes(c.kind) && publish)) && (
@@ -788,7 +795,7 @@ export default function OfficePage({ section }: { section: string }) {
           ))}
         </>
       )}
-      {section === "audit" && permitted && !o.history.length && (
+      {section === "audit" && permitted && o.verified && !o.history.length && (
         <p>No activity available.</p>
       )}
       {section === "audit" && permitted && o.history.length > 0 && (

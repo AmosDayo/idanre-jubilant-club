@@ -70,6 +70,66 @@ const currentOffice = async (id) =>
   (
     await db.query("select accountability() as report")
   ).rows[0].report.members.find((m) => m.id === id).office;
+const role = async () =>
+  (await db.query("select portal_role() as role")).rows[0].role;
+for (const kind of [
+  "President",
+  "Treasurer",
+  "General Secretary",
+  "Welfare Officer",
+  "Auditor",
+]) {
+  await login(admin);
+  await action({ action: "Office", kind, person: pres });
+  await login(pres, "aal1");
+  assert.equal(await role(), kind);
+  assert.equal((await overview()).verified, false);
+  await assert.rejects(
+    action({ action: "Create", kind: "Meeting", detail: "Meeting test" }),
+  );
+  await login(pres);
+  assert.equal((await overview()).role, kind);
+  assert.equal(await currentOffice(pres), kind);
+  await assert.rejects(post("Income"), /Secretary/);
+  await assert.rejects(
+    action({ action: "Office", kind: "President", person: user }),
+  );
+  if (kind === "General Secretary" || kind === "President") {
+    await action({ action: "Create", kind: "Meeting", detail: "Meeting test" });
+    const meeting = (await overview()).cases.find(
+      (c) => c.kind === "Meeting" && c.stage === "Open",
+    );
+    await action({
+      action: "Resolve",
+      id: meeting.id,
+      detail: "Minutes approved",
+    });
+  }
+  if (kind === "Auditor") assert.ok((await overview()).history.length);
+  if (kind === "Welfare Officer") {
+    await login(user);
+    await action({
+      action: "Create",
+      kind: "Welfare",
+      detail: "Review request",
+    });
+    await login(pres, "aal1");
+    assert.ok(!(await overview()).cases.some((c) => c.kind === "Welfare"));
+    await login(pres);
+    const item = (await overview()).cases.find((c) => c.kind === "Welfare");
+    await action({ action: "Resolve", id: item.id, detail: "Resolved" });
+  }
+  await login(admin);
+  await action({ action: "Office", kind, person: "" });
+  await login(pres);
+  assert.equal(await role(), "Member");
+  assert.equal(await currentOffice(pres), null);
+  assert.equal((await overview()).history.length, 0);
+  await assert.rejects(
+    action({ action: "Create", kind: "Meeting", detail: "Meeting test" }),
+  );
+}
+await login(admin);
 await db.query(
   "select record_distinction($1,'Leadership','President','2025-02-01')",
   [pres],
@@ -86,6 +146,10 @@ await assert.rejects(
   action({ action: "Office", kind: "President", person: sec }),
 );
 await post("Assign", { member: "" });
+await login(sec);
+assert.equal(await role(), "Member");
+await assert.rejects(post("Income"), /Secretary/);
+await login(admin);
 assert.equal(await currentOffice(sec), null);
 await post("Assign", { member: sec });
 await assert.rejects(post("Income"), /Secretary/);
@@ -126,7 +190,7 @@ await action({
   amount: 250,
   day: "2025-02-01",
 });
-const approval = (await overview()).cases[0].id;
+const approval = (await overview()).cases.find((c) => c.kind === "Expense").id;
 const fileAccess = async (write) =>
   (
     await db.query("select expense_file_allowed($1,$2) as ok", [

@@ -155,6 +155,15 @@ export default function PortalNav({
     const db = createClient();
     let alive = true;
     theme(localStorage.getItem("ijc-theme") === "dark");
+    let roleRequest = 0;
+    async function refreshRole() {
+      const version = ++roleRequest;
+      const { data, error } = await db.rpc("portal_role");
+      if (alive && version === roleRequest) assign(error ? "" : data || "");
+    }
+    void refreshRole();
+    const roleTimer = setInterval(refreshRole, 30000);
+    window.addEventListener("focus", refreshRole);
     async function refresh() {
       const { data } = await db.rpc("election_list");
       if (alive)
@@ -175,15 +184,15 @@ export default function PortalNav({
         .eq("id", id)
         .single();
       const url = await signedAvatarUrl(db, data?.avatar_url);
-      const officer = await db.rpc("portal_role");
       if (alive) {
-        assign(officer.data || "");
         identify(data?.full_name || "Account");
         photo(url || "");
       }
     })();
     return () => {
       alive = false;
+      clearInterval(roleTimer);
+      window.removeEventListener("focus", refreshRole);
       clearInterval(timer);
     };
   }, [userId]);

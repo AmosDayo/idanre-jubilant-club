@@ -1,4 +1,5 @@
 "use client";
+import MemberEntries from "@/components/MemberEntries";
 import MemberStatements from "./Statements";
 import {
   ChartColumn,
@@ -689,6 +690,8 @@ export default function Finance({ section }: { section: string }) {
         ) : null}
         {tab === "Manage" && (data.admin || secretary) && (
           <article>
+            {data.admin && !data.secretary && <p role="status">Assign a Financial Secretary below to review and post member entries. Pending entries do not affect balances.</p>}
+            {editor && <MemberEntries refresh={refresh}/>}
             {editor && (
               <details>
                 <summary>Public financial overview</summary>

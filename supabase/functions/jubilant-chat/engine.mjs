@@ -277,9 +277,10 @@ export async function handle(req, env, request = fetch) {
       q = typeof body?.question === "string" ? body.question.trim() : "";
     if (!q || q.length > 1500 || !["general", "club"].includes(body.mode))
       return reply({ error: "Invalid request" }, 400);
+    const guest = body.guest === true;
     const headers = {
       apikey: env("SUPABASE_ANON_KEY"),
-      Authorization: auth,
+      Authorization: guest ? "Bearer " + env("SUPABASE_ANON_KEY") : auth,
       "Content-Type": "application/json",
     };
     async function read(path, post = false) {
@@ -293,13 +294,166 @@ export async function handle(req, env, request = fetch) {
       return r.json();
     }
     const rpc = (name) => read("/rest/v1/rpc/" + name, true);
-    const user = await read("/auth/v1/user");
-    if (!user.id || (await rpc("finance_allowed")) !== true)
+    const user = guest ? { id: "public" } : await read("/auth/v1/user");
+    if (!user.id || (!guest && (await rpc("finance_allowed")) !== true))
       return reply({ error: "Active membership required" }, 403);
     if (throttle(user.id))
       return reply({
         answer: "Please wait a minute before sending another message.",
         retry: true,
+      });
+
+    const restricted =
+      /\b(owes?|owing|paid|dues|debts?|outstanding|levies|levy|statements?|attendance|attended|ballots?|votes?|voted|receipts?|transactions?|arrears|committee records|membership numbers?|payment history|personal records?|audit|reconciliation|applications? (list|status)|pending applications?|applicants?|member directory|phone numbers?|birthdays?|welfare requests?|contributions?)\b/i;
+    const denied = () =>
+      reply({
+        answer:
+          "Sign in with an authorised club account to access member records.",
+        href: "/login",
+        title: "Member sign in",
+      });
+    if (guest && restricted.test(q)) return denied();
+    if (guest && body.mode === "club") {
+      const pub = (answer, path, title) =>
+        reply({ answer, href: "/club/" + path, title });
+      if (/join|membership|apply|application/i.test(q))
+        return reply({
+          answer:
+            "Use the membership form to apply. Club administrators review new applications.",
+          href: "/signup",
+          title: "Apply for membership",
+        });
+      if (/financial|finances|cash|invested|published report/i.test(q)) {
+        const t = await rpc("club_totals");
+        return pub(
+          t
+            ? "Published " +
+                t.published.slice(0, 10) +
+                " · Cash " +
+                currency(Math.round(t.cash * 100)) +
+                " · Invested " +
+                currency(Math.round(t.invested * 100)) +
+                " · Outstanding " +
+                currency(Math.round(t.outstanding * 100))
+            : "No financial summary has been published.",
+          "finances",
+          "Public finances",
+        );
+      }
+      if (/events?|calendar/i.test(q)) {
+        const events = await read(
+          "/rest/v1/events?select=title,event_date&cancelled_at=is.null&order=event_date.asc&limit=3&event_date=gte." +
+            encodeURIComponent(new Date().toISOString()),
+        );
+        return pub(
+          events
+            .map(
+              (e) =>
+                e.title +
+                " · " +
+                new Date(e.event_date).toLocaleString("en-GB", {
+                  timeZone: "Africa/Lagos",
+                }) +
+                " WAT",
+            )
+            .join("\n") || "No upcoming public events.",
+          "events",
+          "News and events",
+        );
+      }
+      if (
+        /history|about|executives?|leaders?|project|impact|president/i.test(q)
+      ) {
+        const content =
+          (
+            await read(
+              "/rest/v1/site_settings?select=content&id=eq.main&limit=1",
+            )
+          )[0]?.content || {};
+        if (/executives?|leaders?|president/i.test(q))
+          return pub(
+            content.executives
+              ?.map((p) => p.name + " · " + p.title)
+              .join("\n") || "No executives are listed yet.",
+            "leadership",
+            "Leadership",
+          );
+        if (/project|impact/i.test(q))
+          return pub(
+            content.impactText || "Explore the club’s published projects.",
+            "projects",
+            "Projects",
+          );
+        return pub(
+          content.aboutText || "Read about the club’s history and goals.",
+          "about",
+          "About the club",
+        );
+      }
+      return denied();
+    }
+    if (
+      !guest &&
+      body.mode === "club" &&
+      /audit|reconcil|applicants?|pending applications?|membership applications?/i.test(
+        q,
+      )
+    ) {
+      const role = await rpc("portal_role");
+      const blocked = () =>
+        reply({
+          answer:
+            "Your current role or verification level does not allow this request.",
+        });
+      if (/reconcil/i.test(q)) {
+        if (role !== "Financial Secretary") return blocked();
+        const office = await rpc("club_overview");
+        if (!office.verified || office.role !== role) return blocked();
+        return reply({
+          answer:
+            office.archive.length +
+            " historical payments await reconciliation.",
+          href: "/dashboard/office/billing",
+          title: "Billing and reconciliation",
+        });
+      }
+      if (role !== "Admin") return blocked();
+      if (/audit/i.test(q)) {
+        const rows = await read(
+          "/rest/v1/admin_audit_log?select=action,entity_type,created_at&order=created_at.desc&limit=5",
+        );
+        return reply({
+          answer:
+            rows
+              .map(
+                (r) =>
+                  r.created_at.slice(0, 10) +
+                  " · " +
+                  r.action +
+                  " · " +
+                  r.entity_type,
+              )
+              .join("\n") || "No audit activity.",
+          href: "/admin/audit-log",
+          title: "Audit trail",
+        });
+      }
+      const rows = await read(
+        "/rest/v1/profiles?select=full_name&membership_status=eq.Pending&role=eq.member&limit=20",
+      );
+      return reply({
+        answer: rows.length
+          ? "Pending applications (up to 20) · " +
+            rows.map((p) => p.full_name).join(", ")
+          : "No pending applications.",
+        title: "Applications",
+        href: "/admin/applications",
+      });
+    }
+    if (body.mode === "general" && restricted.test(q))
+      return reply({
+        answer:
+          "Please switch to Club records for authorised club enquiries. General chat cannot retrieve club data.",
       });
     if (body.mode === "general") {
       const key = env("GROQ_API_KEY");

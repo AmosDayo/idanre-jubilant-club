@@ -1,4 +1,6 @@
 "use client";
+import { UserRound, Users, ClipboardList } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { type Snapshot, ledger, money, today, sum } from "./ledger";
 export default function Statements({
@@ -57,6 +59,14 @@ export default function Statements({
     ));
   return (
     <section className="space-y-4">
+      <nav className="flex flex-wrap gap-4 text-sm">
+        <Link href="/dashboard/finance/dues">Dues by month</Link>
+        <Link href="/dashboard/finance/outstanding">Outstanding balances</Link>
+        <Link href="/dashboard/office/disputes">Payment disputes</Link>
+        {!data.admin && (
+          <Link href="/dashboard/ledger">My historical contributions</Link>
+        )}
+      </nav>
       <div className="controls">
         {[
           ["mine", "My statement"],
@@ -71,6 +81,13 @@ export default function Statements({
               query("");
             }}
           >
+            {v === "mine" ? (
+              <UserRound size={16} />
+            ) : v === "members" ? (
+              <Users size={16} />
+            ) : (
+              <ClipboardList size={16} />
+            )}{" "}
             {t}
           </button>
         ))}

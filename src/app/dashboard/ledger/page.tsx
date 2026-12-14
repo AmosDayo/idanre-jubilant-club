@@ -1,3 +1,4 @@
+import { Wallet as PageIcon } from "lucide-react";
 import { ledger, money as ngn, value } from "../finance/ledger";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -85,14 +86,17 @@ export default async function MemberLedgerPage() {
         className="min-h-screen bg-[#f7f7f2]"
       >
         <div className="mx-auto max-w-7xl px-5 py-9">
-          <div className="eyebrow">Member finances</div>
-          <h1
-            id="ledger-title"
-            tabIndex={-1}
-            className="serif mt-2 text-4xl text-[#102b3f]"
-          >
-            My finances
-          </h1>
+          <div className="portal-hero">
+            <PageIcon size={25} />
+            <div className="eyebrow">Member finances</div>
+            <h1
+              id="ledger-title"
+              tabIndex={-1}
+              className="serif mt-2 text-4xl text-[#102b3f]"
+            >
+              My finances
+            </h1>
+          </div>
           <p className="mt-2 text-slate-500">
             Current charges and payments come from Club finances.{" "}
             <Link className="underline" href="/dashboard/office/disputes">

@@ -320,13 +320,14 @@ export default function OfficePage({ section }: { section: string }) {
   );
   return (
     <main className="office mx-auto max-w-5xl space-y-5 px-5 py-8">
-      <nav className="flex flex-wrap gap-5">
-        <Link href={admin ? "/admin" : "/dashboard"}>← Dashboard</Link>
-        <Link href="/dashboard/office">Club office</Link>
-        <Link href="/dashboard/finance">Club finances</Link>
-        <Link href="/resources">Documents</Link>
-        <Link href="/events">Events</Link>
-      </nav>
+      {section && (
+        <Link
+          className="inline-block text-sm underline"
+          href="/dashboard/office"
+        >
+          All office services →
+        </Link>
+      )}
       <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
         <p className="text-sm text-amber-200">{o.role}</p>
         <h1 className="serif text-4xl">

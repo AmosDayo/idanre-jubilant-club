@@ -1,5 +1,14 @@
 "use client";
 import MemberStatements from "./Statements";
+import {
+  ChartColumn,
+  Users,
+  Receipt,
+  Landmark as Bank,
+  FileText,
+  History,
+  Settings,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
@@ -379,44 +388,46 @@ export default function Finance({ section }: { section: string }) {
         </section>
         <nav aria-label="Finance sections">
           {[
-            ...[
-              "Overview",
-              "Members",
-              "Transactions",
-              "Investments",
-              "Reports",
-            ],
-            ...tabs.filter(
-              (t) =>
-                ![
-                  "Overview",
-                  "Members",
-                  "Transactions",
-                  "Investments",
-                  "Reports",
-                ].includes(t),
-            ),
-          ].map((t) => (
-            <Link
-              key={t}
-              className="finance-tab"
-              aria-current={tab === t ? "page" : undefined}
-              href={
-                "/dashboard/finance" +
-                (t === "Overview" ? "" : "/" + t.toLowerCase())
-              }
-            >
-              {t === "Manage"
-                ? data.admin
-                  ? "Secretary access"
-                  : "Post entry"
-                : t === "Transactions"
-                  ? "Income & expenses"
-                  : t === "Audit"
-                    ? "Audit trail"
-                    : t}
-            </Link>
-          ))}
+            "Overview",
+            "Members",
+            "Transactions",
+            "Investments",
+            "Reports",
+            "Audit",
+            ...tabs.filter((t) => t === "Manage"),
+          ].map((t, i) => {
+            const Icon = [
+              ChartColumn,
+              Users,
+              Receipt,
+              Bank,
+              FileText,
+              History,
+              Settings,
+            ][i];
+            return (
+              <Link
+                key={t}
+                className="finance-tab"
+                aria-current={tab === t ? "page" : undefined}
+                href={
+                  "/dashboard/finance" +
+                  (t === "Overview" ? "" : "/" + t.toLowerCase())
+                }
+              >
+                <Icon size={16} />{" "}
+                {t === "Manage"
+                  ? data.admin
+                    ? "Secretary access"
+                    : "Post entry"
+                  : t === "Transactions"
+                    ? "Income & expenses"
+                    : t === "Audit"
+                      ? "Audit trail"
+                      : t}
+              </Link>
+            );
+          })}
         </nav>
         <h2>{tab}</h2>
         {tab === "Members" ? (

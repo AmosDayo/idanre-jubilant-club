@@ -1,3 +1,4 @@
+import { FolderOpen as PageIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
@@ -76,9 +77,12 @@ export default async function MemberResourcesPage({
       <RoleNavigation userId={user.id} role={profile.role} />
       <main className="min-h-screen bg-[#f7f7f2]">
         <div className="mx-auto max-w-5xl px-5 py-10">
-          <h1 className="serif text-4xl text-[#102b3f]">
-            Documents & resources
-          </h1>
+          <div className="portal-hero">
+            <PageIcon size={25} />
+            <h1 className="serif text-4xl text-[#102b3f]">
+              Documents & resources
+            </h1>
+          </div>
           <p className="mt-2 text-slate-600">
             Club documents, helpful forms, and links shared with members.
           </p>

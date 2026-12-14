@@ -62,6 +62,29 @@ export default async function MemberSettingsPage() {
             Control what fellow members can see and how the club reaches you.
           </p>
           <section className="panel mt-6 p-6 sm:p-8">
+            <ProfileEditor
+              memberId={user.id}
+              initialAvatarPreviewUrl={avatarPreviewUrl}
+              initial={{
+                full_name: profile.full_name || "",
+                phone: profile.phone || null,
+                bio: profile.bio || null,
+                occupation: profile.occupation || null,
+                home_address: profile.home_address || null,
+                avatar_url: profile.avatar_url || null,
+                date_of_birth: profile.date_of_birth || null,
+                gender: profile.gender || null,
+                marital_status: profile.marital_status || null,
+                nationality: profile.nationality || null,
+                state_of_origin: profile.state_of_origin || null,
+                local_government: profile.local_government || null,
+                emergency_contact_name: profile.emergency_contact_name || null,
+                emergency_contact_phone:
+                  profile.emergency_contact_phone || null,
+              }}
+            />
+          </section>
+          <section className="panel mt-6 p-6 sm:p-8">
             <h2 className="serif text-2xl text-[#102b3f]">
               Personal privacy and notifications
             </h2>
@@ -86,29 +109,6 @@ export default async function MemberSettingsPage() {
                 share_occupation: profile.share_occupation ?? false,
                 email_notifications_enabled:
                   profile.email_notifications_enabled ?? true,
-              }}
-            />
-          </section>
-          <section className="panel mt-6 p-6 sm:p-8">
-            <ProfileEditor
-              memberId={user.id}
-              initialAvatarPreviewUrl={avatarPreviewUrl}
-              initial={{
-                full_name: profile.full_name || "",
-                phone: profile.phone || null,
-                bio: profile.bio || null,
-                occupation: profile.occupation || null,
-                home_address: profile.home_address || null,
-                avatar_url: profile.avatar_url || null,
-                date_of_birth: profile.date_of_birth || null,
-                gender: profile.gender || null,
-                marital_status: profile.marital_status || null,
-                nationality: profile.nationality || null,
-                state_of_origin: profile.state_of_origin || null,
-                local_government: profile.local_government || null,
-                emergency_contact_name: profile.emergency_contact_name || null,
-                emergency_contact_phone:
-                  profile.emergency_contact_phone || null,
               }}
             />
           </section>

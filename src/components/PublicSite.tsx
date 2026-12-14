@@ -272,59 +272,147 @@ export default async function PublicSite({
       <a className="skip-link" href="#homepage-title">
         Skip to main content
       </a>
-      <header className="relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
-              {info.crest?.startsWith("https://") ? (
-                <Image
-                  alt="Club crest"
-                  src={info.crest}
-                  width={44}
-                  height={44}
-                  unoptimized
-                />
-              ) : (
-                "IJ"
-              )}
-            </div>
-            <div>
-              <div className="serif text-lg leading-tight">
-                Idanre Jubilant Club
+      <div
+        className={
+          section
+            ? undefined
+            : "flex min-h-screen flex-col supports-[height:100dvh]:min-h-dvh"
+        }
+      >
+        <header className="relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5">
+            <Link href="/" className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
+                {info.crest?.startsWith("https://") ? (
+                  <Image
+                    alt="Club crest"
+                    src={info.crest}
+                    width={44}
+                    height={44}
+                    unoptimized
+                  />
+                ) : (
+                  "IJ"
+                )}
               </div>
-              <div className="text-[10px] uppercase tracking-[.24em] text-white/85">
-                Together in purpose
+              <div>
+                <div className="serif text-lg leading-tight">
+                  Idanre Jubilant Club
+                </div>
+                <div className="text-[10px] uppercase tracking-[.24em] text-white/85">
+                  Together in purpose
+                </div>
               </div>
-            </div>
-          </Link>
-          <nav
-            aria-label="Main navigation"
-            className="hidden items-center gap-4 text-sm text-white md:flex flex-wrap"
+            </Link>
+            <nav
+              aria-label="Main navigation"
+              className="hidden items-center gap-4 text-sm text-white md:flex flex-wrap"
+            >
+              {publicNavigationLinks.map((item) => (
+                <a
+                  key={`${item.label}-${item.href}`}
+                  href={item.href}
+                  aria-current={
+                    item.href === "/club/" + section ? "page" : undefined
+                  }
+                  className="rounded-sm hover:text-amber-300 aria-[current=page]:text-amber-200"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+            <ResponsiveAccountNavigation
+              links={publicNavigationLinks}
+              userId={user?.id}
+              isAdmin={accountProfile?.role === "admin"}
+              name={accountProfile?.full_name || user?.user_metadata?.full_name}
+              email={user?.email}
+              avatarUrl={accountAvatarUrl}
+            />
+          </div>
+        </header>
+        {!section && (
+          <section
+            aria-labelledby="homepage-title"
+            className="relative isolate flex w-full flex-auto flex-col justify-center gap-5 overflow-hidden bg-slate-950 px-6 py-[clamp(1.5rem,5dvh,5rem)] text-white"
           >
-            {publicNavigationLinks.map((item) => (
-              <a
-                key={`${item.label}-${item.href}`}
-                href={item.href}
-                aria-current={
-                  item.href === "/club/" + section ? "page" : undefined
-                }
-                className="rounded-sm hover:text-amber-300 aria-[current=page]:text-amber-200"
+            <Image
+              src={content.heroImageUrl || fallbackContent.heroImageUrl}
+              alt=""
+              aria-hidden
+              fill
+              priority
+              unoptimized
+              sizes="100vw"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-950/30" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/35" />
+            {content.announcement && (
+              <div
+                id="announcements"
+                role="status"
+                className="relative z-10 mx-auto w-full max-w-5xl"
               >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <ResponsiveAccountNavigation
-            links={publicNavigationLinks}
-            userId={user?.id}
-            isAdmin={accountProfile?.role === "admin"}
-            name={accountProfile?.full_name || user?.user_metadata?.full_name}
-            email={user?.email}
-            avatarUrl={accountAvatarUrl}
-          />
-        </div>
-      </header>
-
+                <div className="rounded-xl border border-amber-300/40 bg-amber-400 px-4 py-3 text-center text-sm font-semibold text-slate-950 shadow-lg">
+                  {content.announcement}
+                </div>
+              </div>
+            )}
+            <div className="relative mx-auto w-full max-w-7xl">
+              <div className="max-w-3xl">
+                <div className="mb-6 flex items-center gap-3">
+                  <span className="h-px w-12 bg-amber-400" />
+                  <span className="text-xs font-bold uppercase tracking-[.24em] text-amber-300">
+                    {content.heroTagline}
+                  </span>
+                </div>
+                <h1
+                  id="homepage-title"
+                  tabIndex={-1}
+                  className="serif max-w-3xl text-[clamp(2rem,8.7vw,4.5rem)] leading-[1.08] tracking-tight text-balance drop-shadow-lg md:text-[clamp(3rem,8.8dvh,4.5rem)]"
+                >
+                  {titleLines.map((line, index) => (
+                    <span
+                      key={`${line}-${index}`}
+                      className={
+                        index === titleLines.length - 1
+                          ? "text-amber-300 italic"
+                          : ""
+                      }
+                    >
+                      {line}
+                      {index < titleLines.length - 1 && <br />}
+                    </span>
+                  ))}
+                </h1>
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg text-white/90 drop-shadow md:text-xl">
+                  {content.heroDescription}
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a
+                    href={primaryCtaHref}
+                    className="btn border border-amber-300 bg-amber-400 !px-6 !py-3 !text-slate-950 shadow-lg hover:!bg-amber-300"
+                  >
+                    {content.primaryCtaLabel}
+                    <ArrowRight size={17} />
+                  </a>
+                  <a
+                    href={validLink(content.secondaryCtaUrl) || "#heritage"}
+                    className="btn border border-white/40 bg-slate-950/35 !px-6 !py-3 !text-white backdrop-blur-sm hover:!bg-white/10"
+                  >
+                    {content.secondaryCtaLabel}
+                  </a>
+                </div>
+                <div className="mt-7 flex items-center gap-3 text-sm font-medium text-white/80">
+                  <Users size={19} className="text-amber-300" />
+                  <span>A community connected by purpose</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
       <main id="main-content" tabIndex={-1} className="min-h-screen">
         {section && (
           <div className="bg-[#102b3f] px-6 py-10 text-white">
@@ -455,91 +543,6 @@ export default async function PublicSite({
             ))}
           </section>
         )}
-        {!section && (
-          <>
-            {" "}
-            <section
-              aria-labelledby="homepage-title"
-              className="relative isolate flex min-h-[620px] w-full items-center overflow-hidden bg-slate-950 px-6 pb-20 pt-24 text-white sm:pt-24 md:min-h-[700px]"
-            >
-              <Image
-                src={content.heroImageUrl || fallbackContent.heroImageUrl}
-                alt=""
-                aria-hidden
-                fill
-                priority
-                unoptimized
-                sizes="100vw"
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-950/30" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/35" />
-              {content.announcement && (
-                <div
-                  id="announcements"
-                  role="status"
-                  className="absolute inset-x-0 top-52 z-10 mx-auto max-w-5xl px-4 sm:top-36"
-                >
-                  <div className="rounded-xl border border-amber-300/40 bg-amber-400 px-4 py-3 text-center text-sm font-semibold text-slate-950 shadow-lg">
-                    {content.announcement}
-                  </div>
-                </div>
-              )}
-              <div className="relative mx-auto w-full max-w-7xl py-16">
-                <div className="max-w-3xl">
-                  <div className="mb-6 flex items-center gap-3">
-                    <span className="h-px w-12 bg-amber-400" />
-                    <span className="text-xs font-bold uppercase tracking-[.24em] text-amber-300">
-                      {content.heroTagline}
-                    </span>
-                  </div>
-                  <h1
-                    id="homepage-title"
-                    tabIndex={-1}
-                    className="serif max-w-3xl text-5xl leading-[1.08] tracking-tight drop-shadow-lg sm:text-6xl md:text-7xl"
-                  >
-                    {titleLines.map((line, index) => (
-                      <span
-                        key={`${line}-${index}`}
-                        className={
-                          index === titleLines.length - 1
-                            ? "text-amber-300 italic"
-                            : ""
-                        }
-                      >
-                        {line}
-                        {index < titleLines.length - 1 && <br />}
-                      </span>
-                    ))}
-                  </h1>
-                  <p className="mt-7 max-w-2xl text-lg leading-8 text-white/90 drop-shadow md:text-xl">
-                    {content.heroDescription}
-                  </p>
-                  <div className="mt-9 flex flex-wrap gap-4">
-                    <a
-                      href={primaryCtaHref}
-                      className="btn border border-amber-300 bg-amber-400 !px-6 !py-3 !text-slate-950 shadow-lg hover:!bg-amber-300"
-                    >
-                      {content.primaryCtaLabel}
-                      <ArrowRight size={17} />
-                    </a>
-                    <a
-                      href={validLink(content.secondaryCtaUrl) || "#heritage"}
-                      className="btn border border-white/40 bg-slate-950/35 !px-6 !py-3 !text-white backdrop-blur-sm hover:!bg-white/10"
-                    >
-                      {content.secondaryCtaLabel}
-                    </a>
-                  </div>
-                  <div className="mt-12 flex items-center gap-3 text-sm font-medium text-white/80">
-                    <Users size={19} className="text-amber-300" />
-                    <span>A community connected by purpose</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
-
         {(!section || section === "about") && (
           <>
             {" "}

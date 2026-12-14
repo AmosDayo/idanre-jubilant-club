@@ -329,6 +329,40 @@ export default async function MemberDetailPage({
             )}
           </section>
 
+          {user.id === member.id && (
+            <div
+              id="profile-settings"
+              className="mt-5 flex scroll-mt-6 flex-wrap items-center gap-4"
+            >
+              <ProfileEditor
+                memberId={member.id}
+                initialAvatarPreviewUrl={avatarPreviewUrl}
+                initial={{
+                  full_name: member.full_name,
+                  phone: member.phone,
+                  bio: member.bio,
+                  occupation: member.occupation,
+                  home_address: member.home_address,
+                  avatar_url: member.avatar_url,
+                  date_of_birth: member.date_of_birth,
+                  gender: member.gender,
+                  marital_status: member.marital_status,
+                  nationality: member.nationality,
+                  state_of_origin: member.state_of_origin,
+                  local_government: member.local_government,
+                  emergency_contact_name: member.emergency_contact_name,
+                  emergency_contact_phone: member.emergency_contact_phone,
+                }}
+              />
+              <Link
+                href="/dashboard/settings"
+                className="text-sm font-semibold text-emerald-800 underline underline-offset-4"
+              >
+                Profile settings
+              </Link>
+            </div>
+          )}
+
           <section
             aria-label="Member engagement summary"
             className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -440,40 +474,6 @@ export default async function MemberDetailPage({
                   Based on your recorded dues, events, meetings and community
                   activities.
                 </p>
-                {user.id === member.id && isAdmin && (
-                  <div
-                    id="profile-settings"
-                    className="scroll-mt-6 border-t border-slate-100 pt-5"
-                  >
-                    <div className="eyebrow">Account settings</div>
-                    <h3 className="serif mt-1 text-xl text-[#102b3f]">
-                      Update your profile
-                    </h3>
-                    <div className="mt-3">
-                      <ProfileEditor
-                        memberId={member.id}
-                        initialAvatarPreviewUrl={avatarPreviewUrl}
-                        initial={{
-                          full_name: member.full_name,
-                          phone: member.phone,
-                          bio: member.bio,
-                          occupation: member.occupation,
-                          home_address: member.home_address,
-                          avatar_url: member.avatar_url,
-                          date_of_birth: member.date_of_birth,
-                          gender: member.gender,
-                          marital_status: member.marital_status,
-                          nationality: member.nationality,
-                          state_of_origin: member.state_of_origin,
-                          local_government: member.local_government,
-                          emergency_contact_name: member.emergency_contact_name,
-                          emergency_contact_phone:
-                            member.emergency_contact_phone,
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
                 <div className="mt-7 border-t border-slate-100 pt-5">
                   <h3 className="text-sm font-semibold text-[#102b3f]">
                     Private member information
@@ -523,8 +523,10 @@ export default async function MemberDetailPage({
                     readOnly={!isAdmin}
                   />
                 ) : (
-                  <><SharedActivityList entries={sharedActivity} /><MemberEntries member={member.id}/></>
-                
+                  <>
+                    <SharedActivityList entries={sharedActivity} />
+                    <MemberEntries member={member.id} />
+                  </>
                 )}
               </div>
             </section>

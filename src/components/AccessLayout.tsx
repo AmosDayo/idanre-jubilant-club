@@ -1,5 +1,5 @@
 import { homeHeroImage } from "@/lib/homeHero";
-import Image from "next/image";
+import SignInPhoto from "./SignInPhoto";
 import Link from "next/link";
 import { Inter, Playfair_Display } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
@@ -44,14 +44,7 @@ export async function AccessStory({
       className={["membership-access", sans.variable, serif.variable].join(" ")}
     >
       <aside className="access-story">
-        <Image
-          src={hero}
-          alt=""
-          fill
-          priority
-          unoptimized
-          className="access-photo object-cover object-center"
-        />
+        <SignInPhoto key={hero} src={hero} />
         {secondary && secondary !== hero && /^https:\/\//.test(secondary) && (
           <div
             aria-hidden="true"

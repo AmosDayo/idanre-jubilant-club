@@ -10,7 +10,14 @@ const serif = Playfair_Display({
   subsets: ["latin"],
   variable: "--access-serif",
 });
-export default async function AccessLayout({
+export default function AccessLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <AccessStory>{children}</AccessStory>;
+}
+export async function AccessStory({
   children,
   heroOnly = false,
 }: {

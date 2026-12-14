@@ -259,8 +259,16 @@ export default async function PublicSite({
   ];
   const publicNavigationLinks = pages
     .filter(([, key]) => key !== "leadership" || content.executives.length > 0)
-    .map(([label, key]) => ({ label, href: "/club/" + key }));
-  publicNavigationLinks.unshift({ label: "Home", href: "/" });
+    .map(([label, key]) => ({
+      label,
+      href: "/club/" + key,
+      current: section === key,
+    }));
+  publicNavigationLinks.unshift({
+    label: "Home",
+    href: "/",
+    current: !section,
+  });
   const contact = info.email || content.contactEmail;
   const extra = navigationLinks.filter(
     (l) =>
@@ -312,10 +320,8 @@ export default async function PublicSite({
                 <a
                   key={`${item.label}-${item.href}`}
                   href={item.href}
-                  aria-current={
-                    item.href === "/club/" + section ? "page" : undefined
-                  }
-                  className="rounded-sm hover:text-amber-300 aria-[current=page]:text-amber-200"
+                  aria-current={item.current ? "page" : undefined}
+                  className="relative rounded-sm py-1 transition-colors hover:text-amber-300 aria-[current=page]:text-amber-200 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-amber-300"
                 >
                   {item.label}
                 </a>

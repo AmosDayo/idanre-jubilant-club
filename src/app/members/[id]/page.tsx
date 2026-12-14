@@ -1,3 +1,4 @@
+import MemberEntries from "@/components/MemberEntries";
 import Accountability from "@/components/Accountability";
 import Image from "next/image";
 import Link from "next/link";
@@ -522,7 +523,8 @@ export default async function MemberDetailPage({
                     readOnly={!isAdmin}
                   />
                 ) : (
-                  <SharedActivityList entries={sharedActivity} />
+                  <><SharedActivityList entries={sharedActivity} /><MemberEntries member={member.id}/></>
+                
                 )}
               </div>
             </section>

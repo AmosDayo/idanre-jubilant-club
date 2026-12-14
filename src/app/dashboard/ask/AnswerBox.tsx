@@ -1,7 +1,23 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Copy, Sparkles, Send, ArrowUpRight, ShieldCheck } from "lucide-react";
+import {
+  Copy,
+  Sparkles,
+  ArrowUp,
+  ArrowUpRight,
+  ShieldCheck,
+  History,
+  ThumbsUp,
+  ThumbsDown,
+  RotateCcw,
+  Trash2,
+  ChevronRight,
+  Bookmark,
+  Globe2,
+  Library,
+  MessageSquarePlus,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 type Turn = {
   question: string;
@@ -10,6 +26,10 @@ type Turn = {
   href?: string;
   title?: string;
   retry?: boolean;
+  context?: Record<string, string>;
+  refs?: { title: string; href: string; excerpt: string }[];
+  gap?: boolean;
+  category?: string;
 };
 type Mode = "general" | "club";
 export default function AnswerBox({
@@ -23,7 +43,7 @@ export default function AnswerBox({
 }) {
   const path = usePathname();
   const [copied, copy] = useState("");
-  const Container = embedded ? "div" : "main";
+
   const prompts = guest
     ? [
         "How can I join?",
@@ -56,24 +76,99 @@ export default function AnswerBox({
   const [mode, select] = useState<Mode>("club"),
     [threads, set] = useState<Record<Mode, Turn[]>>({ club: [], general: [] }),
     [draft, type] = useState(""),
-    [busy, wait] = useState(false);
-  const bottom = useRef<HTMLDivElement>(null);
-  const club = mode === "club",
-    turns = threads[mode];
+    [busy, wait] = useState(false),
+    [lang, language] = useState("auto"),
+    [saved, history] = useState<
+      { thread: string; turns: Turn[]; changed: string }[]
+    >([]),
+    [drawer, toggle] = useState(false),
+    [name, identify] = useState(""),
+    [ratings, rate] = useState<Record<string, string>>({}),
+    [notice, say] = useState("");
+  const turns = threads[mode],
+    club = mode === "club";
+  const input = useRef<HTMLTextAreaElement>(null),
+    scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (turns.length) bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [turns]);
-  async function send(input: string) {
-    const question = input.trim();
+    if (guest) return;
+    const db = createClient();
+    let live = true;
+    void db.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      const p = await db
+        .from("profiles")
+        .select("full_name")
+        .eq("id", data.user.id)
+        .single();
+      if (live) identify(p.data?.full_name?.split(" ")[0] || "");
+    });
+    return () => {
+      live = false;
+    };
+  }, [guest]);
+  useEffect(() => {
+    const n = scroll.current;
+    if (n) n.scrollTop = n.scrollHeight;
+  }, [turns, busy]);
+  function metric(subject: string, event_name: string) {
+    void createClient()
+      .rpc("jubilant_metric", { subject, event_name })
+      .then(() => {});
+  }
+  async function recall() {
+    const r = await createClient()
+      .from("jubilant_history")
+      .select("thread,turns,changed")
+      .eq("mode", mode)
+      .order("changed", { ascending: false })
+      .limit(40);
+    if (r.error) return say("Saved conversations unavailable.");
+    history(r.data);
+    toggle(true);
+  }
+  async function save() {
+    const clean = turns
+      .filter((t) => !t.retry)
+      .map((t) =>
+        club
+          ? { question: t.question, topic: t.topic, context: t.context }
+          : { question: t.question, answer: t.answer },
+      );
+    if (!clean.length) return;
+    const r = await createClient()
+      .from("jubilant_history")
+      .insert({ thread: crypto.randomUUID(), mode, turns: clean });
+    say(
+      r.error
+        ? "Could not save this conversation."
+        : club
+          ? "Questions saved privately. Reopen for current answers."
+          : "Private conversation saved.",
+    );
+  }
+  async function send(raw: string, replace = false, prior?: Turn) {
+    const question = raw.trim();
     if (!question || busy) return;
+    const before = replace ? turns.slice(0, -1) : turns;
+    const last = prior || before.at(-1);
     wait(true);
+    say("");
     type("");
+    toggle(false);
     const body = club
-      ? { mode, question, topic: turns.filter((t) => t.topic).at(-1)?.topic }
+      ? {
+          version: 2,
+          mode,
+          question,
+          topic: last?.topic,
+          context: last?.context,
+          language: lang,
+        }
       : {
           mode,
           question,
-          history: threads.general
+          language: lang,
+          history: before
             .filter((t) => !t.retry)
             .slice(-4)
             .flatMap((t) => [
@@ -81,197 +176,359 @@ export default function AnswerBox({
               { role: "assistant", content: t.answer.slice(0, 1000) },
             ]),
         };
-    const append = (t: Turn) =>
-      set((prev) => ({ ...prev, [mode]: [...turns.slice(-29), t] }));
-    append({ question, answer: "Thinking…" });
+    const update = (t: Turn) =>
+      set((prev) => ({ ...prev, [mode]: [...before.slice(-29), t] }));
+    const pending = { question, answer: "" };
+    update(pending);
     try {
       const { data, error } = await createClient().functions.invoke(
         guest ? "jubilant-public" : "jubilant-chat",
         { body: { ...body, guest } },
       );
       if (error || typeof data?.answer !== "string") throw Error();
-      append({
-        question,
-        answer: data.answer,
-        retry: data.retry,
-        topic: club ? data.topic : undefined,
-        href: club && data.href?.startsWith("/") ? data.href : undefined,
-        title: data.title,
-      });
+      const category = !club
+        ? "General"
+        : guest
+          ? "Public"
+          : /cash|register|report|investment|personal|outstanding|maturity/.test(
+                data.topic,
+              )
+            ? "Finance"
+            : (
+                {
+                  meetings: "Meetings",
+                  accountability: "Membership",
+                  welfare: "Welfare",
+                  projects: "Projects",
+                  elections: "Elections",
+                  documents: "Documents",
+                } as Record<string, string>
+              )[data.topic] || "Other";
+      metric(category, "question");
+      if (!before.length && !replace) metric(category, "conversation");
+      if (data.gap || /^no matching|couldn.t find/i.test(data.answer))
+        metric(category, "gap");
+      if (data.retry)
+        metric(
+          category,
+          /limit|wait/i.test(data.answer) ? "limit" : "unavailable",
+        );
+      else if (!club) metric(category, "model");
+      update({ ...data, question, category });
     } catch {
-      append({
-        question,
+      metric(club ? "Other" : "General", "unavailable");
+      update({
+        ...pending,
         answer:
-          "Could not reach the assistant. Check your connection and sign-in, then retry.",
+          "I couldn’t verify a response. Check your connection and try again.",
         retry: true,
       });
     } finally {
       wait(false);
     }
   }
+  const suggestions = club
+    ? prompts
+    : [
+        "Help me draft a meeting agenda",
+        "Explain compound interest",
+        "Suggest community projects",
+      ];
   return (
-    <Container
-      className={
-        embedded
-          ? "chat-content"
-          : "mx-auto max-w-4xl space-y-5 px-4 py-8 pb-28"
-      }
-    >
-      <section className="rounded-3xl bg-[#102b3f] p-6 text-white">
-        {!embedded && (
-          <>
-            <Sparkles className="text-amber-200" />
-            <h1 className="serif mt-3 text-4xl">Ask Jubilant</h1>
-          </>
-        )}
-        <div className="mt-5 flex flex-wrap gap-3">
-          {(["club", "general"] as const).map((m) => (
+    <div className={"j-chat " + (embedded ? "" : "j-standalone")}>
+      {!embedded && <h1 className="serif text-3xl">Ask Jubilant</h1>}
+      <div className="j-tools">
+        <div className="j-switch">
+          {(["club", "general"] as const).map((v) => (
             <button
-              key={m}
-              aria-pressed={m === mode}
+              key={v}
               disabled={busy}
-              className="rounded-xl border px-4 py-3 aria-pressed:bg-amber-200 aria-pressed:text-slate-950"
+              aria-pressed={mode === v}
               onClick={() => {
-                select(m);
+                select(v);
                 type("");
+                say("");
+                toggle(false);
               }}
             >
-              {m === "club"
+              {v === "club" ? <Library size={15} /> : <Globe2 size={15} />}
+              {v === "club"
                 ? guest
-                  ? "Public club info"
+                  ? "Club guide"
                   : "Club records"
-                : "General chat"}
+                : "General AI"}
             </button>
           ))}
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-slate-200">
-          {club
-            ? guest
-              ? "Public information only. Sign in for authorised member records."
-              : "Club records stay in Supabase. Access follows your current permissions."
-            : "Groq receives what you type here and up to four recent exchanges in General chat. Keep names, financial details and other private information out of this conversation. The model can make mistakes."}
-        </p>
-      </section>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-2">
-          <ShieldCheck size={18} />
-          Read-only · No payments or votes
-        </span>
-        <button
-          disabled={busy}
-          className="underline"
-          onClick={() => {
-            set({ ...threads, [mode]: [] });
-            type("");
-          }}
-        >
-          Clear this conversation
-        </button>
+        {!guest && (
+          <button
+            aria-label="Saved conversations"
+            title="Saved conversations"
+            disabled={busy}
+            onClick={() => (drawer ? toggle(false) : recall())}
+          >
+            <History size={18} />
+          </button>
+        )}
+        {!embedded && (
+          <button
+            title="New chat"
+            onClick={() => set({ club: [], general: [] })}
+            disabled={busy}
+          >
+            <MessageSquarePlus size={18} />
+          </button>
+        )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {(club
-          ? prompts
-          : [
-              "Help me draft a meeting agenda",
-              "Explain compound interest",
-              "Suggest community projects",
-            ]
-        )
-          .slice(0, turns.length ? 0 : 5)
-          .map((s) => (
-            <button
-              key={s}
-              disabled={busy}
-              className="rounded-xl border bg-white p-3 text-sm"
-              onClick={() => send(s)}
-            >
-              {s}
-            </button>
-          ))}
-      </div>
-      <div role="log" className="space-y-4">
-        {turns.map((t, i) => (
-          <section className="space-y-3 break-words" key={i}>
-            <p className="ml-auto w-fit max-w-[88%] rounded-2xl bg-[#102b3f] p-4 text-white">
-              {t.question}
-            </p>
-            <article className="panel p-5">
-              <p className="whitespace-pre-line">{t.answer}</p>
-              {busy && i === turns.length - 1 ? (
-                <span className="thinking" aria-label="Writing a response">
-                  •••
-                </span>
-              ) : (
+      <div ref={scroll} className="j-stream" role="log">
+        {drawer ? (
+          <div className="j-history">
+            <h3>Saved {club ? "questions" : "conversations"}</h3>
+            {!saved.length && (
+              <p>You haven’t saved anything in this mode yet.</p>
+            )}
+            {saved.map((row) => (
+              <div key={row.thread}>
                 <button
-                  className="mt-2 flex items-center gap-2 text-xs"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(t.answer);
-                      copy("Copied");
-                    } catch {
-                      copy("Select the answer to copy it");
-                    }
-                    setTimeout(() => copy(""), 1500);
+                  onClick={() => {
+                    toggle(false);
+                    if (club) {
+                      set({ ...threads, club: [] });
+                      const last = row.turns.at(-1);
+                      if (last) {
+                        type(last.question);
+                        say("Send again to check current records.");
+                        set({
+                          ...threads,
+                          club: row.turns
+                            .slice(0, -1)
+                            .map((t) => ({
+                              ...t,
+                              answer:
+                                "Saved question · Use retry for a fresh answer.",
+                            })),
+                        });
+                      }
+                    } else set({ ...threads, general: row.turns });
                   }}
                 >
-                  <Copy size={14} />
-                  {copied || "Copy"}
+                  {row.turns[0]?.question} · {row.changed.slice(0, 10)}
                 </button>
-              )}
-              {t.href && (
-                <a
-                  className="mt-3 inline-flex items-center text-teal-800"
-                  href={t.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t.title}
-                  <ArrowUpRight size={16} />
-                </a>
-              )}
-              {t.retry && (
                 <button
-                  className="mt-2 underline"
-                  disabled={busy}
-                  onClick={() => send(t.question)}
+                  title="Delete saved chat"
+                  onClick={async () => {
+                    const r = await createClient()
+                      .from("jubilant_history")
+                      .delete()
+                      .eq("thread", row.thread);
+                    if (!r.error) await recall();
+                  }}
                 >
-                  Retry
+                  <Trash2 size={16} />
                 </button>
-              )}
-            </article>
-          </section>
-        ))}
+              </div>
+            ))}
+          </div>
+        ) : !turns.length ? (
+          <div className="j-welcome">
+            <span>
+              <Sparkles size={26} />
+            </span>
+            <h2>
+              {lang === "yo"
+                ? "Ẹ káàbọ̀"
+                : lang === "pcm"
+                  ? "How far"
+                  : "Welcome"}
+              {name ? ", " + name : ""}.
+            </h2>
+            <p>
+              {club
+                ? guest
+                  ? "Explore Idanre Jubilant Club."
+                  : "What would you like to know about the club?"
+                : "How can I help today?"}
+            </p>
+            <div>
+              {suggestions.map((t) => (
+                <button key={t} onClick={() => send(t)}>
+                  {t}
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turns.map((t, i) => {
+            const key = mode + i + t.question;
+            return (
+              <div key={key} className="j-turn">
+                <div className="j-prompt">{t.question}</div>
+                {!t.answer ? (
+                  <span className="thinking">Checking…</span>
+                ) : (
+                  <>
+                    <div className="j-response">
+                      {t.answer.split("\n").map((line, j) => {
+                        const bits = line.split(" · ");
+                        return bits.length === 2 && bits[1].startsWith("₦") ? (
+                          <div className="j-value" key={j}>
+                            {bits[0]}
+                            <strong>{bits[1]}</strong>
+                          </div>
+                        ) : (
+                          <div key={j}>{line}</div>
+                        );
+                      })}
+                    </div>
+                    {t.refs?.map((r, k) => (
+                      <blockquote key={k}>
+                        {r.excerpt}
+                        <a href={r.href} target="_blank" rel="noreferrer">
+                          {r.title} ↗
+                        </a>
+                      </blockquote>
+                    ))}
+                    {t.href?.startsWith("/") && !t.href.startsWith("//") && (
+                      <a href={t.href} target="_blank" rel="noreferrer">
+                        {t.title}
+                        <ArrowUpRight size={14} />
+                      </a>
+                    )}
+                    <div className="j-actions">
+                      <button
+                        title="Copy answer"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(
+                              [
+                                t.answer,
+                                ...(t.refs || []).map(
+                                  (r) => r.excerpt + " — " + r.title,
+                                ),
+                              ].join("\n"),
+                            );
+                            copy(key);
+                            setTimeout(() => copy(""), 1200);
+                          } catch {
+                            say("Select the answer to copy it.");
+                          }
+                        }}
+                      >
+                        {copied === key ? "Copied" : <Copy size={15} />}
+                      </button>
+                      {i === turns.length - 1 && (
+                        <button
+                          title="Regenerate"
+                          disabled={busy}
+                          onClick={() => send(t.question, true)}
+                        >
+                          <RotateCcw size={15} />
+                        </button>
+                      )}
+                      {(["helpful", "unhelpful"] as const).map((v) => (
+                        <button
+                          key={v}
+                          disabled={!!ratings[key]}
+                          aria-pressed={ratings[key] === v}
+                          title={v}
+                          onClick={() => {
+                            rate({ ...ratings, [key]: v });
+                            metric(t.category || "Other", v);
+                          }}
+                        >
+                          {v === "helpful" ? (
+                            <ThumbsUp size={15} />
+                          ) : (
+                            <ThumbsDown size={15} />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })
+        )}
       </div>
-      <div ref={bottom} />
-      <form
-        className="sticky bottom-20 flex gap-2 rounded-2xl border bg-white p-3 shadow-lg min-[1050px]:bottom-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(draft);
-        }}
-      >
-        <input
-          aria-label="Ask a question"
-          className="min-w-0 flex-1 px-3"
-          maxLength={1500}
-          value={draft}
-          placeholder={
-            guest && club
-              ? "Ask about the club…"
-              : club
-                ? "Ask about club records…"
-                : "Message Jubilant…"
-          }
-          onChange={(e) => type(e.target.value)}
-        />
-        <button
-          disabled={busy || !draft.trim()}
-          className="btn btn-primary disabled:opacity-50"
+      <div className="j-bottom">
+        {notice && <div role="status">{notice}</div>}
+        <div className="j-meta">
+          <select
+            aria-label="Reply language"
+            value={lang}
+            onChange={(e) => language(e.target.value)}
+          >
+            <option value="auto">Auto</option>
+            <option value="en">English</option>
+            <option value="yo">Yorùbá</option>
+            <option value="pcm">Pidgin</option>
+          </select>
+          <span>
+            <ShieldCheck size={14} />
+            {club ? (guest ? "Public only" : "Read only") : "Groq"}
+          </span>
+          {!!turns.length && !guest && (
+            <button title="Save privately" disabled={busy} onClick={save}>
+              <Bookmark size={15} />
+            </button>
+          )}
+          {!!turns.length && (
+            <button
+              title="Clear chat"
+              disabled={busy}
+              onClick={() => {
+                set({ ...threads, [mode]: [] });
+                type("");
+                say("");
+              }}
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+        </div>
+        {!club && (
+          <small>
+            Groq receives your message and four recent exchanges. Keep private
+            records out of this chat.
+          </small>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
+          }}
         >
-          <Send size={16} />
-          Send
-        </button>
-      </form>
-    </Container>
+          <textarea
+            ref={input}
+            rows={1}
+            aria-label="Ask a question"
+            maxLength={1500}
+            placeholder={club ? "Ask about the club…" : "Message Jubilant…"}
+            value={draft}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                send(draft);
+              }
+            }}
+            onChange={(e) => {
+              type(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height =
+                Math.min(115, e.target.scrollHeight) + "px";
+            }}
+          />
+          <button disabled={busy || !draft.trim()} aria-label="Send message">
+            <ArrowUp size={20} />
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }

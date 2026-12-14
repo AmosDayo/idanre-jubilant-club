@@ -313,6 +313,26 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
         title: "Member sign in",
       });
     if (guest && restricted.test(q)) return denied();
+    if (
+      body.mode === "club" &&
+      body.version === 2 &&
+      !/audit|reconcil|pending applications?|applicants?|membership applications?/i.test(
+        q,
+      )
+    ) {
+      const post = async (name, params) => {
+        const r = await request(env("SUPABASE_URL") + "/rest/v1/rpc/" + name, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(params),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!r.ok) throw Error();
+        return r.json();
+      };
+      const smart = await clubAnswer(q, body, user, guest, rpc, post);
+      if (smart) return reply(smart);
+    }
     if (guest && body.mode === "club") {
       const pub = (answer, path, title) =>
         reply({ answer, href: "/club/" + path, title });
@@ -480,6 +500,13 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
         ...past,
         { role: "user", content: q },
       ];
+      if (["yo", "pcm", "en"].includes(body.language))
+        messages[0].content +=
+          " Reply in " +
+          { yo: "Yoruba", pcm: "Nigerian Pidgin", en: "English" }[
+            body.language
+          ] +
+          ".";
       const res = await request(
         "https://api.groq.com/openai/v1/chat/completions",
         {
@@ -673,4 +700,529 @@ export function activityAnswer({ events, members }, q, id) {
       .filter(Boolean)
       .join(", ")
   );
+}
+// Keep authorised extracts and ledger data inside Supabase. The public entry
+// point has already replaced any caller credentials with anonymous credentials.
+export async function clubAnswer(q, body, user, guest, rpc, post) {
+  if (guest && /join|apply|membership application|financial summary|published report|club finances|cash balance|leadership/i.test(q)) return null;
+  const clean = (s) =>
+    String(s || "")
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase();
+  const s = clean(q),
+    now = Number(date().slice(0, 4));
+  const yo =
+    /\b(elo ni|egbe|odun|ipade|owo|ofin|asanwo|gbese)\b/.test(s) ||
+    body.language === "yo";
+  const pid =
+    /\b(abeg|dey|wetin|how far|don pay|wey|una)\b/.test(s) ||
+    body.language === "pcm";
+  const say = (en, y, p) => (yo ? y : pid ? p : en);
+  const prev = body.context || {};
+  const follow =
+    /\b(he|his|her|she|they|him|it|that|those|compare|what about|how about|last year|same|nko|last payment)\b/.test(
+      s,
+    );
+  const yrs = [...new Set(s.match(/\b20\d{2}\b/g) || [])];
+  const year =
+    yrs[0] ||
+    (/last year|odun to koja/.test(s)
+      ? String(now - 1)
+      : /this year|odun yii/.test(s)
+        ? String(now)
+        : follow && /^20\d\d$/.test(prev.year)
+          ? prev.year
+          : "");
+  const result = (answer, topic, context = {}, extra = {}) => ({
+    answer,
+    topic,
+    title: sources[topic]?.[0],
+    href: sources[topic]?.[1],
+    context: { year, ...context },
+    ...extra,
+  });
+  const gap = () => ({
+    gap: true,
+    topic: "documents",
+    answer: say(
+      "I couldn't verify this in an approved club record. Please ask the General Secretary.",
+      "Mi ò rí ìdáhùn nínú àkọsílẹ̀ tí ẹgbẹ́ fọwọ́ sí. Ẹ béèrè lọ́wọ́ Akọ̀wé.",
+      "I no see approved club record for this one. Abeg ask the General Secretary.",
+    ),
+  });
+  const policy =
+    /quorum|constitution|polic|rule|bylaw|article|responsibilit|eligib|qualify|disqualif|contest|permitted|penalt|fine for|can (i|a|we|members?)|standing order|ofin|welfare benefit|what is the annual|approved rate|how much is (the|our)|must a|requirements/.test(
+      s,
+    );
+  const personal =
+    /owe|financially|up to date|don pay|outstanding|debt|payment|paid|pay\b|dues|arrears|balance|gbese|elo ni mo|cleared|left to pay|levies/.test(
+      s,
+    );
+  if (
+    /who (did|has).*vot|ballot choice|vote for whom|secret vote|bank account|medical|password|home address|phone number|private welfare/.test(
+      s,
+    )
+  )
+    return {
+      answer: "I cannot disclose confidential information or ballot choices.",
+    };
+  if (
+    /how (do|can) i (find|open|see|view|download)|where (do|can|is)/.test(s)
+  ) {
+    const route = [
+      [
+        /statement|dues|financial|payment/,
+        "Statements",
+        "/dashboard/finance/members",
+      ],
+      [/meeting/, "Meetings", "/dashboard/office/meetings"],
+      [/document|constitution/, "Documents", "/resources"],
+      [/elect|vote/, "Elections", "/dashboard/elections"],
+      [/profile|settings/, "Settings", "/dashboard/settings"],
+      [
+        /attendance|accountability/,
+        "Accountability",
+        "/dashboard/accountability",
+      ],
+    ].find(([re]) => re.test(s));
+    if (route && !guest)
+      return {
+        answer:
+          "Open " + route[1] + " from the portal. Use the shortcut below.",
+        title: route[1],
+        href: route[2],
+      };
+  }
+  if (!guest && !policy) {
+    if (
+      /how many (active )?members|active member count|who joined|joined (this|last)|anniversar|years of membership|every meeting|all meetings|my attendance|attendance percentage/.test(
+        s,
+      )
+    ) {
+      const report = await post("accountability", {
+        report_year: year ? Number(year) : null,
+      });
+      const members = report.members;
+      let names = members;
+      if (/joined/.test(s))
+        names = members.filter((m) =>
+          m.joined?.startsWith(year || String(now)),
+        );
+      else if (/anniversar|years of membership/.test(s)) {
+        const n = Number(
+          s.match(/\d{1,2}(?= years|th anniversary)/)?.[0] || 10,
+        );
+        names = members.filter(
+          (m) =>
+            m.joined?.startsWith(String(Number(year || now) - n)) &&
+            m.joined.slice(5) <= date().slice(5),
+        );
+      } else if (
+        /every meeting|all meetings|my attendance|attendance percentage/.test(s)
+      ) {
+        const all = /every meeting|all meetings/.test(s);
+        const events = report.events.filter(
+          (e) => !all || /meeting|agm/i.test(e.title),
+        );
+        const rates = members.map((m) => {
+          const possible = events.filter((e) => !m.joined || e.day >= m.joined);
+          return {
+            ...m,
+            count: possible.length,
+            n: possible.filter((e) => m.attended.includes(e.id)).length,
+          };
+        });
+        if (!all) {
+          const m = rates.find((m) => m.id === user.id);
+          return result(
+            m?.count
+              ? m.n +
+                  " of " +
+                  m.count +
+                  " event check-ins · " +
+                  Math.round((100 * m.n) / m.count) +
+                  "%"
+              : "No eligible event records.",
+            "accountability",
+          );
+        }
+        names = rates.filter((m) => m.count && m.n === m.count);
+      } else
+        return result(
+          members.length + " active members in the current register.",
+          "accountability",
+        );
+      return result(
+        names.length +
+          " matching active members · " +
+          names
+            .slice(0, 30)
+            .map((m) => m.name)
+            .join(", "),
+        "accountability",
+      );
+    }
+    if (/election|nominee|candidate/.test(s)) {
+      const { elections } = await rpc("election_list");
+      return result(
+        elections
+          .filter(
+            (c) =>
+              !c.cancelled && (!/result/.test(s) || c.phase === "Published"),
+          )
+          .slice(0, 5)
+          .map(
+            (c) =>
+              c.title +
+              " · " +
+              c.phase +
+              " · " +
+              c.starts.slice(0, 10) +
+              " to " +
+              c.ends.slice(0, 10) +
+              "\n" +
+              c.candidates
+                .map(
+                  (n) =>
+                    n.name +
+                    (c.phase === "Published"
+                      ? " · " + (c.results?.[n.code] ?? 0)
+                      : ""),
+                )
+                .join(", "),
+          )
+          .join("\n\n") || "No matching elections have been recorded.",
+        "elections",
+      );
+    }
+    if (
+      /ipade|last meeting|last general meeting|latest meeting|resolution|decisions|what did we agree/.test(
+        s,
+      )
+    ) {
+      const rows = (await rpc("club_overview")).cases
+        .filter(
+          (c) =>
+            c.kind === "Meeting" &&
+            c.day <= date() &&
+            (!year || c.day.startsWith(year)),
+        )
+        .sort((a, b) => b.day.localeCompare(a.day));
+      const terms = s
+        .split(/\W+/)
+        .filter(
+          (w) =>
+            w.length > 4 &&
+            !/meeting|general|latest|decision|resolut|about|concerning|summari/.test(
+              w,
+            ),
+        );
+      const found = rows.filter(
+        (c) =>
+          !terms.length ||
+          terms.some((w) =>
+            clean(c.label + " " + c.detail + " " + c.response).includes(
+              w.replace(/s$/, ""),
+            ),
+          ),
+      );
+      if (found.length)
+        return result(
+          found
+            .slice(0, /last|latest/.test(s) ? 1 : 3)
+            .map((c) =>
+              [
+                c.day,
+                c.label,
+                c.detail?.slice(0, 650),
+                c.response?.slice(0, 650),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            )
+            .join("\n\n"),
+          "meetings",
+        );
+    }
+    if (
+      /collected|collection rate|percentage.*dues|income|expenditure|expenses|cash position|interest.*invest|expected interest|projected interest|everyone pays|all members pay/.test(
+        s,
+      ) &&
+      !/my | did i |do i /.test(s)
+    ) {
+      const snapshot = await rpc("finance_read"),
+        reversed = new Set(
+          snapshot.events
+            .filter((e) => e.kind === "Reverse")
+            .map((e) => e.target),
+        );
+      const rows = snapshot.events.filter(
+        (e) => !reversed.has(e.seq) && e.kind !== "Reverse",
+      );
+      const sum = (list, kinds) =>
+        list.reduce(
+          (a, e) =>
+            a + (kinds.includes(e.kind) ? Math.round(e.amount * 100) : 0),
+          0,
+        );
+      if (/interest/.test(s)) {
+        const loans = rows.filter(
+          (e) => e.kind === "Investment" && (!year || e.day.startsWith(year)),
+        );
+        return result(
+          loans
+            .map(
+              (e) =>
+                "IJC-" +
+                e.seq +
+                " · projected full-term interest " +
+                currency(
+                  Math.round(
+                    (Math.round(e.amount * 100) *
+                      e.rate *
+                      (Date.parse(e.maturity) - Date.parse(e.day))) /
+                      86400000 /
+                      36500,
+                  ),
+                ) +
+                " · matures " +
+                e.maturity,
+            )
+            .join("\n") || "No investments recorded.",
+          "investment",
+        );
+      }
+      if (/everyone pays|all members pay|cash position/.test(s)) {
+        const cash =
+            sum(rows, [
+              "Opening",
+              "Payment",
+              "Income",
+              "Interest",
+              "Redemption",
+            ]) - sum(rows, ["Expense", "Investment"]),
+          left = sum(rows, ["Dues", "Levy"]) - sum(rows, ["Payment"]);
+        return result(
+          "Current ledger cash " +
+            currency(cash) +
+            " · Outstanding " +
+            currency(left) +
+            " · If all billed balances are paid " +
+            currency(cash + left) +
+            " before any new expenses.",
+          "cash",
+        );
+      }
+      const years = /three years|3 years/.test(s)
+        ? [now, now - 1, now - 2].map(String)
+        : yrs.length > 1
+          ? yrs
+          : /compare/.test(s)
+            ? [String(now), String(now - 1)]
+            : [year];
+      return result(
+        years
+          .map((y) => {
+            const period = rows.filter((e) => e.period?.startsWith(y)),
+              days = rows.filter((e) => e.day?.startsWith(y));
+            const billed = sum(period, ["Dues", "Levy"]),
+              paid = sum(period, ["Payment"]);
+            return (
+              (y || "All years") +
+              " · Income " +
+              currency(sum(days, ["Payment", "Interest", "Income"])) +
+              " · Expenses " +
+              currency(sum(days, ["Expense"])) +
+              "\nDues and levies collected by billing period " +
+              currency(paid) +
+              (billed
+                ? " of " +
+                  currency(billed) +
+                  " (" +
+                  ((100 * paid) / billed).toFixed(1) +
+                  "%)"
+                : " · No charges recorded")
+            );
+          })
+          .join("\n\n"),
+        "report",
+      );
+    }
+    if (
+      (personal || (follow && prev.person)) &&
+      !/(club cash|bank|invest|all members|which members|who |show members|list |club balance|total outstanding|club dues)/.test(
+        s,
+      )
+    ) {
+      const people = await rpc("club_roster");
+      const words = clean(s).split(/[^\p{L}\d]+/u);
+      const self = /\b(i|my|me|mo|mi)\b/.test(s);
+      const matches = people.filter((m) =>
+        clean(m.name)
+          .split(" · ")[0]
+          .split(/\s+/)
+          .some((w) => w.length > 2 && words.includes(w)),
+      );
+      if (!self && matches.length > 1)
+        return result(
+          "More than one member matches. Choose the correct name in Statements.",
+          "register",
+        );
+      const person = people.find(
+        (m) =>
+          m.id ===
+          (self ? user.id : matches[0]?.id || (follow ? prev.person : null)),
+      );
+      if (person) {
+        const snap = await rpc("finance_read"),
+          skip = new Set(
+            snap.events
+              .filter((e) => e.kind === "Reverse")
+              .map((e) => e.target),
+          );
+        const rows = snap.events.filter(
+          (e) => e.member === person.id && !skip.has(e.seq) && e.period,
+        );
+        const context = { person: person.id };
+        const extra = {
+          href: finance + "/members?member=" + person.id,
+          title: "View statement",
+        };
+        const who = person.name.split(" · ")[0];
+        if (/last pay|last.*paid|when.*pay|most recent pay/.test(s)) {
+          const last = rows
+            .filter((e) => e.kind === "Payment" && e.day.startsWith(year))
+            .sort((a, b) => b.day.localeCompare(a.day))[0];
+          return result(
+            last
+              ? who +
+                  " · " +
+                  say(
+                    "Last payment",
+                    "Ìsanwó tó kẹ́yìn",
+                    "Last money wey dem pay",
+                  ) +
+                  " · " +
+                  currency(Math.round(last.amount * 100)) +
+                  " · " +
+                  last.day
+              : "No payment found in this period.",
+            "register",
+            context,
+            extra,
+          );
+        }
+        const years =
+          yrs.length > 1
+            ? yrs
+            : /compare/.test(s)
+              ? [String(now), String(now - 1)]
+              : [year];
+        return result(
+          who +
+            "\n" +
+            years
+              .map((y) => {
+                const period = rows.filter((e) => e.period.startsWith(y));
+                const amount = (k) =>
+                  period
+                    .filter((e) => e.kind === k)
+                    .reduce((a, e) => a + Math.round(e.amount * 100), 0);
+                const dues = amount("Dues"),
+                  levy = amount("Levy"),
+                  paid = amount("Payment");
+                return (
+                  (y || say("All years", "Gbogbo ọdún", "All years")) +
+                  "\n" +
+                  (!period.length
+                    ? say(
+                        "No charges recorded.",
+                        "Kò sí owó tí a kọ sílẹ̀.",
+                        "No bill dey for this period.",
+                      )
+                    : [
+                        say("Dues", "Owó ẹgbẹ́", "Club dues") +
+                          " · " +
+                          currency(dues),
+                        say("Levies", "Àfikún owó", "Extra levy") +
+                          " · " +
+                          currency(levy),
+                        say("Paid", "A ti san", "Money wey dem don pay") +
+                          " · " +
+                          currency(paid),
+                        say("Outstanding", "Owó tó kù", "Money wey remain") +
+                          " · " +
+                          currency(dues + levy - paid),
+                      ].join("\n"))
+                );
+              })
+              .join("\n\n"),
+          "register",
+          context,
+          extra,
+        );
+      }
+      if (/does|his |her |\bhe\b|\bshe\b/.test(s))
+        return result("Please specify a member in the register.", "register");
+    }
+  }
+  const knowledge =
+    policy ||
+    /minutes|resolutions?|history|founder|terminology|guidelines?|decision|what did we agree/.test(
+      s,
+    ) ||
+    intent(q, body.topic) === "documents";
+  if (knowledge) {
+    let vec = null;
+    try {
+      const model = new globalThis.Supabase.ai.Session("gte-small");
+      vec = JSON.stringify(
+        Array.from(
+          await model.run(q.slice(0, 800), {
+            mean_pool: true,
+            normalize: true,
+          }),
+        ),
+      );
+    } catch {
+      /* Keyword search remains available. */
+    }
+    const hits = await post("jubilant_search", { phrase: q, vec });
+    if (hits.length) {
+      const hit = hits[0];
+      const refs = hits
+        .slice(0, 2)
+        .map((h) => ({
+          title: h.title + " · Passage " + h.part + " · " + h.approved.slice(0, 10),
+          href: "/knowledge/" + h.id,
+          excerpt: h.content,
+        }));
+      return {
+        answer: say(
+          "From the approved records",
+          "Láti inú àkọsílẹ̀ tí a fọwọ́ sí",
+          "Na wetin approved record talk be this",
+        ),
+        topic: "documents",
+        refs,
+        context: { source: hit.id },
+      };
+    }
+    if (policy || /decision|what did we agree/.test(s)) return gap();
+  }
+  if (
+    !guest &&
+    /history of the club|founders?|club history|executives|about the club/.test(
+      s,
+    )
+  )
+    return {
+      answer: "See the published club profile for the latest information.",
+      title: "About the club",
+      href: "/club/about",
+    };
+  if (!guest && knowledge && intent(q, body.topic) === "documents")
+    return gap();
+  return null;
 }

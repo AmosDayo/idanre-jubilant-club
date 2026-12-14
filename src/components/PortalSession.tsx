@@ -28,7 +28,7 @@ export default function PortalSession() {
         ending = true;
         void createClient()
           .auth.signOut({ scope: "local" })
-          .finally(() => location.replace("/login"));
+          .finally(() => location.replace("/login?expired=1"));
       }
     }
     function touch() {

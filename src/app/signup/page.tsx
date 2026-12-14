@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowLeft } from "lucide-react";
+import AccessField from "@/components/AccessField";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
 
 function getSignupErrorMessage(code?: string): string {
   if (code === "weak_password") {
@@ -26,8 +27,26 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  const [step, setStep] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function move(n: number) {
+    setError("");
+    setStep(n);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
+    if (step < 4) {
+      move(step + 1);
+      return;
+    }
+    if (!name.trim()) return move(0);
+    if (!email.trim()) return move(1);
+    if (password.length < 8) return move(3);
     setLoading(true);
     setError("");
     setMessage("");
@@ -64,169 +83,208 @@ export default function SignupPage() {
     }
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
-      <div className="panel w-full max-w-xl p-7 md:p-10">
-        <Link
-          href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-slate-500"
-        >
-          <ArrowLeft size={16} aria-hidden="true" /> Back to home
+  const titles = [
+    "Your name",
+    "Contact details",
+    "Club membership",
+    "Create a password",
+    "Review your details",
+  ];
+  const strength =
+    password.length < 8
+      ? 0
+      : 1 +
+        Number(password.length >= 12) +
+        Number(
+          password.length >= 16 ||
+            (/[A-Z]/.test(password) &&
+              /[0-9]/.test(password) &&
+              /[^A-Za-z0-9]/.test(password)),
+        );
+  if (message)
+    return (
+      <main role="status">
+        <div className="access-success">
+          <Check size={34} />
+        </div>
+        <div className="access-kicker">Membership application</div>
+        <h1>Request submitted</h1>
+        <p>{message}</p>
+        <Link className="access-primary" href="/login">
+          Go to sign in <ArrowRight size={18} />
         </Link>
-        <h1 className="serif mt-2 text-4xl text-[#102b3f]">
-          Apply for membership
-        </h1>
-        <p className="mt-3 leading-7 text-slate-600">
-          Request a member account for Idanre Jubilant Club. New requests start
-          as Pending while club administrators review them.
-        </p>
-
-        <p className="mt-4 text-sm">
-          All active members and verified administrators can see membership
-          numbers, joining dates, attendance, club service, dues, historical
-          contributions and outstanding balances. Personal sharing choices do
-          not hide official records.{" "}
-          <Link className="underline" href="/privacy">
-            Read the membership and privacy notice
-          </Link>
-          .
-        </p>
-        <form
-          onSubmit={submit}
-          className="mt-7 grid gap-4 sm:grid-cols-2"
-          aria-busy={loading}
-        >
-          <label
-            htmlFor="signup-name"
-            className="text-sm font-medium sm:col-span-2"
-          >
-            Full name
-            <input
-              id="signup-name"
-              className="field mt-2"
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoComplete="name"
-            />
-          </label>
-          <label htmlFor="signup-email" className="text-sm font-medium">
-            Email address
-            <input
-              id="signup-email"
-              className="field mt-2"
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
-            />
-          </label>
-          <div>
-            <label htmlFor="signup-phone" className="text-sm font-medium">
-              Phone number{" "}
-              <span className="font-normal text-slate-600">(optional)</span>
-            </label>
-            <input
-              id="signup-phone"
-              className="field mt-2"
-              type="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              autoComplete="tel"
-              aria-describedby="signup-phone-hint"
-            />
-            <p
-              id="signup-phone-hint"
-              className="mt-1 text-sm leading-5 text-slate-600"
-            >
-              You and club administrators can see this number; it isn&apos;t
-              shown in the member directory.
-            </p>
-          </div>
-          <label
-            htmlFor="signup-password"
-            className="text-sm font-medium sm:col-span-2"
-          >
-            Create password
-            <input
-              id="signup-password"
-              className="field mt-2"
-              type="password"
-              minLength={8}
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="new-password"
-              aria-describedby="signup-password-hint"
-            />
-            <span
-              id="signup-password-hint"
-              className="mt-1 block text-sm text-slate-600"
-            >
-              Use at least 8 characters.
-            </span>
-          </label>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 p-3 text-sm text-red-700 sm:col-span-2"
-            >
-              {error}
-            </p>
+      </main>
+    );
+  return (
+    <main>
+      <Link className="access-back" href="/">
+        <ArrowLeft size={16} /> Back to home
+      </Link>
+      <div className="access-pair access-kicker">
+        Apply for membership <span>{step + 1} / 5</span>
+      </div>
+      <div
+        className="access-progress"
+        role="progressbar"
+        aria-label="Application progress"
+        aria-valuenow={step + 1}
+        aria-valuemin={0}
+        aria-valuemax={5}
+      >
+        {titles.map((title, i) => (
+          <i key={title} data-active={i <= step} />
+        ))}
+      </div>
+      <h1 ref={heading} tabIndex={-1} aria-live="polite">
+        {titles[step]}
+      </h1>
+      <form method="post" onSubmit={submit} aria-busy={loading}>
+        <div key={step} className="access-step">
+          {step === 0 && (
+            <>
+              <p>
+                Enter your full name as it should appear in the club register.
+              </p>
+              <AccessField
+                signup
+                kind="name"
+                label="Full name"
+                value={name}
+                change={setName}
+              />
+            </>
           )}
-          {message && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 sm:col-span-2"
+          {step === 1 && (
+            <>
+              <p>
+                Use an email address you can access to confirm your account.
+              </p>
+              <AccessField
+                signup
+                kind="email"
+                label="Email address"
+                value={email}
+                change={setEmail}
+              />
+              <AccessField
+                signup
+                kind="tel"
+                label="Phone number (optional)"
+                value={phone}
+                change={setPhone}
+              />
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <p>
+                New applications start as <strong>Pending</strong>. Club
+                administrators review each request before granting member
+                access.
+              </p>
+              <div className="access-note">
+                <strong>What other members can see</strong>
+                <p>
+                  Active members and verified administrators can see membership
+                  numbers, joining dates, attendance, service, dues, historical
+                  contributions and outstanding balances. Personal sharing
+                  settings do not hide these records.
+                </p>
+                <Link href="/privacy" target="_blank" rel="noopener">
+                  Membership and privacy notice ↗
+                </Link>
+              </div>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <p>
+                Use at least 8 characters. A long, unique passphrase is best.
+              </p>
+              <AccessField
+                signup
+                kind="password"
+                label="Create password"
+                value={password}
+                change={setPassword}
+              />
+              <div role="status" className="access-meter">
+                <meter
+                  min={0}
+                  max={3}
+                  value={strength}
+                  aria-label="Estimated password strength"
+                />{" "}
+                {password.length
+                  ? ["Too short", "Basic", "Good", "Strong"][strength]
+                  : "Password strength"}
+              </div>
+            </>
+          )}
+          {step === 4 && (
+            <>
+              <p>Check your details before sending your application.</p>
+              <dl>
+                {[
+                  ["Full name", name, 0],
+                  ["Email address", email, 1],
+                  ["Phone", phone.trim() || "Not provided", 1],
+                  ["Password", "••••••••", 3],
+                ].map(([label, value, index]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{String(value).trim()}</dd>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => move(Number(index))}
+                      aria-label={"Edit " + label}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            {step === 4 && <Link href="/forgot-password">Reset password</Link>}
+          </p>
+        )}
+        <div className="access-actions">
+          {step > 0 && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => move(step - 1)}
             >
-              {message}
-            </p>
+              Back
+            </button>
           )}
           <button
-            disabled={loading}
-            className="btn btn-primary sm:col-span-2 disabled:opacity-60"
+            className="access-primary"
+            type="submit"
+            disabled={loading || (step === 3 && password.length < 8)}
           >
-            {loading ? "Submitting request…" : "Submit application"}
+            {loading ? (
+              <>
+                <LoaderCircle className="animate-spin" />
+                Submitting…
+              </>
+            ) : (
+              <>
+                {step === 4 ? "Submit application" : "Continue"}
+                <ArrowRight size={17} />
+              </>
+            )}
           </button>
-        </form>
-
-        <section
-          aria-labelledby="membership-next-steps"
-          className="mt-7 border-t border-slate-200 pt-5"
-        >
-          <h2
-            id="membership-next-steps"
-            className="font-semibold text-[#102b3f]"
-          >
-            What happens next
-          </h2>
-          <ol className="mt-2 list-inside list-decimal space-y-1 text-sm leading-6 text-slate-600">
-            <li>
-              Check your email and follow a confirmation link if one is sent.
-            </li>
-            <li>
-              Sign in to see your status; new requests start as Pending during
-              the club&apos;s review.
-            </li>
-          </ol>
-        </section>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-[#075e4b]">
-            Member sign in
-          </Link>
-          {" · "}
-          <Link
-            href="/forgot-password"
-            className="font-semibold text-[#075e4b]"
-          >
-            Reset password
-          </Link>
-        </p>
+        </div>
+      </form>
+      <div className="access-switch">
+        Already a member? <Link href="/login">Sign in</Link>
       </div>
     </main>
   );

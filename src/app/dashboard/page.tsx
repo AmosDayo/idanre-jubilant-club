@@ -154,6 +154,13 @@ export default async function DashboardPage() {
               </span>
             </div>
 
+            {profile.membership_status === "Pending" && (
+              <aside className="mt-6 rounded-2xl border border-emerald-900/15 bg-emerald-50 p-6 text-emerald-950">
+                <h2 className="text-2xl">Your application is under review</h2>
+                <p className="mt-2">The club administrators will review your details. You can check your status here. There’s no need to apply again.</p>
+                <Link className="mt-3 inline-block font-semibold underline" href="/club/contact">Contact the club</Link>
+              </aside>
+            )}
             <section
               aria-label="Membership summary"
               className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"

@@ -86,7 +86,7 @@ export default function AnswerBox({
     append({ question, answer: "Thinking…" });
     try {
       const { data, error } = await createClient().functions.invoke(
-        "jubilant-chat",
+        guest ? "jubilant-public" : "jubilant-chat",
         { body: { ...body, guest } },
       );
       if (error || typeof data?.answer !== "string") throw Error();

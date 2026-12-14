@@ -21,3 +21,5 @@ Apply supabase/elections.sql once after operations.sql using the migration syste
 ## Assurance limits
 
 Browsers encrypt candidate codes with RSA-OAEP before submission. Only encrypted envelopes are stored in the ballot table. A separate roll marks participation. Key files use PBKDF2 and AES-GCM. This is not a certified, coercion-resistant or independently verifiable election system. Key custodians can inspect individual decrypted choices. A compromised client or correlation of privileged infrastructure logs and keys could defeat secrecy. Two colluding tally officers could submit false matching totals. Small groups can allow inference. An independent security and governance review is necessary before relying on this for binding elections.
+
+Deploy jubilant-public with its shared engine and public gateway access. Its entry point forces anonymous reads for every caller, including signed-in callers. Keep JWT verification enabled on jubilant-chat for private records. Never pass a service key to either client.

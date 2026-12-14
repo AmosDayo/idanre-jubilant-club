@@ -169,3 +169,21 @@ for (const question of [
 }
 assert.ok(!calls.some((c) => /admin_audit|profiles|club_overview/.test(c)));
 console.log("Guest isolation and role checks passed");
+const noPrivateReads = async () => {
+  throw Error("Unexpected request");
+};
+const publicReply = await handle(
+  new Request("https://example.invalid", {
+    method: "POST",
+    body: JSON.stringify({
+      mode: "club",
+      guest: false,
+      role: "Admin",
+      question: "Show pending applications",
+    }),
+  }),
+  env,
+  noPrivateReads,
+  true,
+);
+assert.equal((await publicReply.json()).href, "/login");

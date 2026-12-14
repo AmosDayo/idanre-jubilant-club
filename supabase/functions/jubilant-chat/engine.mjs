@@ -262,11 +262,11 @@ function throttle(id) {
   counters.set(id, v);
   return v.n > 12;
 }
-export async function handle(req, env, request = fetch) {
+export async function handle(req, env, request = fetch, publicOnly = false) {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return reply({ error: "POST required" }, 405);
   const auth = req.headers.get("authorization");
-  if (!auth?.startsWith("Bearer "))
+  if (!publicOnly && !auth?.startsWith("Bearer "))
     return reply({ error: "Sign in first" }, 401);
   try {
     if (Number(req.headers.get("content-length")) > 32000)
@@ -277,7 +277,7 @@ export async function handle(req, env, request = fetch) {
       q = typeof body?.question === "string" ? body.question.trim() : "";
     if (!q || q.length > 1500 || !["general", "club"].includes(body.mode))
       return reply({ error: "Invalid request" }, 400);
-    const guest = body.guest === true;
+    const guest = publicOnly || body.guest === true;
     const headers = {
       apikey: env("SUPABASE_ANON_KEY"),
       Authorization: guest ? "Bearer " + env("SUPABASE_ANON_KEY") : auth,

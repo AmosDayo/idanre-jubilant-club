@@ -1,7 +1,7 @@
 /**
- * Return every member in the active roster for every office. If the current
- * office holder is no longer active, keep them visible so an administrator can
- * explicitly clear that stale appointment.
+ * Return every active directory member for every office. If the current office
+ * holder is no longer active, keep them visible but unavailable for selection
+ * so an administrator can explicitly clear that stale appointment.
  *
  * @param {{ id: string, name: string, role?: string, membership_status?: string }[]} people Members visible in the directory.
  * @param {Record<string, string>} officers Current elected-office assignments.
@@ -18,10 +18,7 @@ export function eligibleOfficerCandidates(
 ) {
   const candidates = people.map((person) => ({
     ...person,
-    assignable:
-      person.role === undefined ||
-      (person.role === "member" &&
-        ["Active", "Dues Paid"].includes(person.membership_status)),
+    assignable: ["Active", "Dues Paid"].includes(person.membership_status),
   }));
   const currentId = office === "Financial Secretary"
     ? financialSecretaryId
@@ -35,9 +32,9 @@ export function eligibleOfficerCandidates(
       name: currentProfile.full_name + " · No longer eligible",
       role: currentProfile.role,
       membership_status: currentProfile.membership_status,
-      assignable:
-        currentProfile.role === "member" &&
-        ["Active", "Dues Paid"].includes(currentProfile.membership_status),
+      assignable: ["Active", "Dues Paid"].includes(
+        currentProfile.membership_status,
+      ),
     });
   }
   return candidates;

@@ -2,12 +2,14 @@ import { PGlite } from "@electric-sql/pglite";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const db = new PGlite();
-const [admin, sec, user] = Array.from({ length: 3 }, () => crypto.randomUUID());
+const [admin, sec, user, suspendedAdmin] = Array.from({ length: 4 }, () =>
+  crypto.randomUUID(),
+);
 await db.exec(`create role anon;create role service_role; create role authenticated;create publication supabase_realtime;create schema auth;
 create function auth.uid() returns uuid language sql as $$select current_setting('app.id')::uuid$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('aal',current_setting('app.aal'))$$;
 create table profiles(id uuid primary key,full_name text, membership_number text, role text,membership_status text);
-insert into profiles values ('${admin}','Admin','1','admin','Active'),('${sec}','Sec','2','member','Active'),('${user}','User','3','member','Active');
+insert into profiles values ('${admin}','Admin','1','admin','Active'),('${sec}','Sec','2','member','Active'),('${user}','User','3','member','Active'),('${suspendedAdmin}','Suspended Admin','4','admin','Suspended');
 create function is_admin() returns boolean language sql as $$select auth.uid()='${admin}' and auth.jwt()->>'aal'='aal2'$$;`);
 await db.exec(
   fs
@@ -30,6 +32,9 @@ await db.exec(
     .replaceAll(" where singleton is true;", ";"),
 );
 await db.exec(fs.readFileSync("supabase/office_roles.sql", "utf8"));
+await db.exec(
+  fs.readFileSync("supabase/admin_officer_role_assignments.sql", "utf8"),
+);
 await db.exec(
   fs.readFileSync("supabase/financial_secretary_office_transfer.sql", "utf8"),
 );
@@ -100,6 +105,26 @@ await assert.rejects(db.query("select club_role_add($1)", ["events coordinator"]
 await login(user);
 await assert.rejects(db.query("select club_role_add($1)", ["Unauthorized role"]));
 await login(admin);
+await db.query("select club_role_assign($1,$2)", ["Events Coordinator", admin]);
+await db.exec("reset role");
+assert.equal(
+  (
+    await db.query("select office from club_ops.officers where person=$1", [
+      admin,
+    ])
+  ).rows[0].office,
+  "Events Coordinator",
+);
+await login(admin);
+assert.equal(await role(), "Admin");
+await db.query("select club_role_assign($1,$2)", ["Events Coordinator", null]);
+await assert.rejects(
+  db.query("select club_role_assign($1,$2)", [
+    "Events Coordinator",
+    suspendedAdmin,
+  ]),
+  /Choose an active member/,
+);
 await db.query("select club_role_assign($1,$2)", ["Events Coordinator", pres]);
 assert.equal(await currentOffice(pres), "Events Coordinator");
 await login(pres);

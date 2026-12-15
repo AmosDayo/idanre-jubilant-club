@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { ArrowRight, Download, Plus, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   ledger,
@@ -335,7 +336,9 @@ export default function OfficePage({ section }: { section: string }) {
                 : action === "Office"
                   ? fields.person
                     ? "Appoint " +
-                      (f.people.find((p) => p.id === fields.person)?.name ||
+                      (directoryMembers.find((p) => p.id === fields.person)
+                        ?.full_name ||
+                        f.people.find((p) => p.id === fields.person)?.name ||
                         appointedProfiles.find((p) => p.id === fields.person)?.full_name ||
                         "the selected member") +
                       " as " +
@@ -403,7 +406,13 @@ export default function OfficePage({ section }: { section: string }) {
     </button>
   );
   return (
-    <main className="office mx-auto max-w-5xl space-y-5 px-5 py-8">
+    <main
+      className={`office mx-auto px-5 py-8 ${
+        section === "roles"
+          ? "max-w-7xl space-y-6"
+          : "max-w-5xl space-y-5"
+      }`}
+    >
       {section && (
         <Link
           className="inline-block text-sm underline"
@@ -412,16 +421,64 @@ export default function OfficePage({ section }: { section: string }) {
           All office services →
         </Link>
       )}
-      <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
-        <p className="text-sm text-amber-200">{o.role}</p>
-        <h1 className="serif text-4xl">
-          {permitted ? title : "Section unavailable"}
-        </h1>
-        <p>
-          {permitted
-            ? description
-            : "This section is unavailable for your role."}
-        </p>
+      <header
+        className={
+          section === "roles"
+            ? "relative isolate overflow-hidden rounded-3xl border border-[#d6bd7a]/20 bg-[#102b3f] p-7 text-white shadow-[0_18px_48px_rgba(16,43,63,0.14)] sm:p-9"
+            : "rounded-3xl bg-[#102b3f] p-7 text-white"
+        }
+      >
+        {section === "roles" ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border border-[#d6bd7a]/15"
+            />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-3xl">
+                <h1 className="serif text-4xl leading-tight sm:text-5xl">
+                  Roles &amp; permissions
+                </h1>
+                <p className="mt-3 max-w-2xl text-sm leading-6 sm:text-base">
+                  {admin
+                    ? "Appoint club officers with clear responsibilities while keeping elevated permissions deliberate and secure."
+                    : "Administrator access is required to manage club roles."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                {admin ? (
+                  <>
+                    <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#d6bd7a]/35 bg-white/[.06] px-4 text-[#f2d693]">
+                      <ShieldCheck size={16} aria-hidden="true" />
+                      Administrator
+                    </span>
+                    <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-4 text-white/90">
+                      <Users size={16} aria-hidden="true" />
+                      {directoryMembers.length} directory members
+                    </span>
+                  </>
+                ) : (
+                  <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-4 text-white/90">
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    Administrator access required
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-amber-200">{o.role}</p>
+            <h1 className="serif text-4xl">
+              {permitted ? title : "Section unavailable"}
+            </h1>
+            <p>
+              {permitted
+                ? description
+                : "This section is unavailable for your role."}
+            </p>
+          </>
+        )}
       </header>
       {msg && (
         <p
@@ -489,104 +546,248 @@ export default function OfficePage({ section }: { section: string }) {
       {admin && (
         <>
           {section === "roles" && (
-            <details open>
-              <summary>Appoint officers</summary>
-              <p>
-                Members* is the default club position. Every active member is
-                available for each office. Assigning someone who already holds
-                an office moves them to the selected office. New roles start
-                with member-level access; they do not automatically grant finance,
-                audit, welfare, or administration permissions.
-              </p>
-              {roles.map((k) => k === "Members*" ? (
-                <section key={k} className="my-4 rounded-xl border border-slate-200 p-4">
-                  <strong>{k}</strong>
-                  <p className="my-2 text-sm">Default role for ordinary club membership; no officer appointment required.</p>
-                </section>
-              ) : k === "Financial Secretary" ? (
-                <section key={k} className="my-4 rounded-xl border border-slate-200 p-4">
-                  <strong>{k}</strong>
-                  <p className="my-2 text-sm">
-                    {f.secretary
-                      ? appointedProfiles.find((p) => p.id === f.secretary)?.full_name || "Current appointee"
-                      : "Vacant"}
-                  </p>
-                  <Link className="underline" href="/dashboard/finance/manage">
-                    Assign or change Financial Secretary →
-                  </Link>
-                </section>
-              ) : (
-                <form
-                  key={k + o.officers[k]}
-                  onSubmit={submit("Office", { kind: k })}
+            <div className="space-y-6">
+              <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+                <section
+                  aria-labelledby="office-appointments-heading"
+                  className="min-w-0 space-y-4"
                 >
-                  <label>
-                    {k}
-                    <select name="person" defaultValue={o.officers[k] || ""}>
-                      <option value="">Vacant</option>
-                      {eligibleOfficerCandidates(
-                        directoryMembers.map(
-                          ({ id, full_name, role, membership_status }) => ({
-                            id,
-                            name: full_name,
-                            role,
-                            membership_status,
-                          }),
-                        ),
-                        o.officers,
-                        f.secretary,
-                        k,
-                        appointedProfiles,
-                      ).map((p) => (
-                        <option
-                          key={p.id}
-                          value={p.id}
-                          disabled={p.assignable === false}
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="max-w-2xl">
+                      <h2
+                        id="office-appointments-heading"
+                        className="serif text-2xl sm:text-3xl"
+                      >
+                        Officer appointments
+                      </h2>
+                      <p className="mt-2 text-sm leading-6">
+                        Every active directory member, including administrator
+                        accounts, can hold an office. Reassigning a person moves
+                        them from their current appointment.
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                      {
+                        roles.filter(
+                          (role) =>
+                            role !== "Members*" &&
+                            role !== "Financial Secretary",
+                        ).length
+                      }{" "}
+                      assignable roles
+                    </span>
+                  </div>
+                  <div className="grid gap-3 xl:grid-cols-2">
+                    {roles
+                      .filter(
+                        (role) =>
+                          role !== "Members*" &&
+                          role !== "Financial Secretary",
+                      )
+                      .map((roleName) => (
+                        <form
+                          className="office-role-assignment-form"
+                          key={roleName + o.officers[roleName]}
+                          onSubmit={submit("Office", { kind: roleName })}
                         >
-                          {p.name}
-                          {p.assignable === false && p.role === "admin"
-                            ? " · Administrator (not assignable)"
-                            : null}
-                          {p.id === f.secretary
-                            ? " · currently Financial Secretary"
-                            : Object.entries(o.officers).find(([, id]) => id === p.id)?.[0]
-                              ? " · currently " + Object.entries(o.officers).find(([, id]) => id === p.id)?.[0]
-                              : ""}
-                        </option>
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <h3 className="font-semibold text-[#102b3f]">
+                                {roleName}
+                              </h3>
+                              <p className="mt-1 text-xs">
+                                Assign an active directory member
+                              </p>
+                            </div>
+                            <span
+                              className={
+                                o.officers[roleName]
+                                  ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                                  : "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                              }
+                            >
+                              {o.officers[roleName] ? "Assigned" : "Vacant"}
+                            </span>
+                          </div>
+                          <div className="office-role-assignment-controls">
+                            <label>
+                              Member
+                              <select
+                                name="person"
+                                defaultValue={o.officers[roleName] || ""}
+                              >
+                                <option value="">Vacant</option>
+                                {eligibleOfficerCandidates(
+                                  directoryMembers.map(
+                                    ({
+                                      id,
+                                      full_name,
+                                      role,
+                                      membership_status,
+                                    }) => ({
+                                      id,
+                                      name: full_name,
+                                      role,
+                                      membership_status,
+                                    }),
+                                  ),
+                                  o.officers,
+                                  f.secretary,
+                                  roleName,
+                                  appointedProfiles,
+                                ).map((person) => (
+                                  <option
+                                    key={person.id}
+                                    value={person.id}
+                                    disabled={person.assignable === false}
+                                  >
+                                    {person.name}
+                                    {person.id === f.secretary
+                                      ? " · currently Financial Secretary"
+                                      : Object.entries(o.officers).find(
+                                            ([, id]) => id === person.id,
+                                          )?.[0]
+                                        ? " · currently " +
+                                          Object.entries(o.officers).find(
+                                            ([, id]) => id === person.id,
+                                          )?.[0]
+                                        : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              className="office-role-save"
+                              disabled={busy}
+                            >
+                              Save appointment
+                            </button>
+                          </div>
+                        </form>
                       ))}
-                    </select>
+                    {roles.includes("Financial Secretary") && (
+                      <article className="office-role-finance-card">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="font-semibold text-[#102b3f]">
+                              Financial Secretary
+                            </h3>
+                            <p className="mt-1 text-xs">
+                              Managed separately in Club finances
+                            </p>
+                          </div>
+                          <span
+                            className={
+                              f.secretary
+                                ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                                : "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                            }
+                          >
+                            {f.secretary ? "Assigned" : "Vacant"}
+                          </span>
+                        </div>
+                        <p className="mt-4 text-sm">
+                          {f.secretary
+                            ? appointedProfiles.find(
+                                (person) => person.id === f.secretary,
+                              )?.full_name || "Current appointee"
+                            : "No current appointee"}
+                        </p>
+                        <Link
+                          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#075e4b] underline underline-offset-4"
+                          href="/dashboard/finance/manage"
+                        >
+                          Manage finance assignment
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                      </article>
+                    )}
+                  </div>
+                </section>
+
+                <aside className="space-y-4">
+                  <section className="office-role-guidance rounded-2xl border border-[#d7e1e4] bg-[#f1f5f5] p-5">
+                    <div className="flex items-center gap-2 text-[#102b3f]">
+                      <ShieldCheck size={18} aria-hidden="true" />
+                      <h2 className="text-lg">How permissions work</h2>
+                    </div>
+                    <ul className="mt-4 space-y-3 text-sm leading-6">
+                      <li>
+                        Officer appointments do not change an administrator’s
+                        existing privileges.
+                      </li>
+                      <li>
+                        New roles start with member-level permissions; they do
+                        not automatically grant finance, audit, welfare, or
+                        administration access.
+                      </li>
+                      <li>
+                        Financial Secretary assignments use the separate
+                        finance workflow.
+                      </li>
+                    </ul>
+                  </section>
+                  <section className="office-role-default rounded-2xl border border-[#d7e1e4] bg-white p-5">
+                    <h2 className="text-lg">Members*</h2>
+                    <p className="mt-2 text-sm leading-6">
+                      The standard member role needs no officer appointment and
+                      keeps the existing member-level access.
+                    </p>
+                  </section>
+                </aside>
+              </div>
+
+              <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <form
+                  className="office-role-create-form"
+                  onSubmit={submit("AddRole")}
+                >
+                  <div className="office-role-create-heading">
+                    <h2 className="serif text-2xl">Create a future role</h2>
+                    <p className="mt-1 text-sm leading-6">
+                      New roles begin with member-level permissions.
+                    </p>
+                  </div>
+                  <label>
+                    Role name
+                    <input
+                      name="name"
+                      maxLength={48}
+                      minLength={2}
+                      pattern="[A-Za-z0-9][A-Za-z0-9 /&amp;'.-]{1,47}"
+                      title="Use 2–48 letters, numbers, spaces, or / & . - punctuation"
+                      required
+                    />
                   </label>
-                  <button disabled={busy}>Update office</button>
+                  <button className="office-role-save" disabled={busy}>
+                    <Plus size={16} aria-hidden="true" />
+                    Add role
+                  </button>
                 </form>
-              ))}
-              <form
-                className="my-5 flex flex-wrap items-end gap-3"
-                onSubmit={submit("AddRole")}
-              >
-                <label>
-                  Add a future role
-                  <input
-                    name="name"
-                    maxLength={48}
-                    minLength={2}
-                    pattern="[A-Za-z0-9][A-Za-z0-9 /&amp;'.-]{1,47}"
-                    title="Use 2–48 letters, numbers, spaces, or / & . - punctuation"
-                    required
-                  />
-                </label>
-                <button disabled={busy}>Add role</button>
-              </form>
-              <button
-                onClick={() =>
-                  download(
-                    [["Member", "ID"], ...f.people.map((p) => [p.name, p.id])],
-                    "active-members",
-                  )
-                }
-              >
-                Export active roster
-              </button>
-            </details>
+                <article className="office-role-export-card">
+                  <h2 className="text-lg">Active roster</h2>
+                  <p className="mt-1 text-sm leading-6">
+                    Download the current active member list for offline review.
+                  </p>
+                  <button
+                    className="office-role-export"
+                    type="button"
+                    onClick={() =>
+                      download(
+                        [
+                          ["Member", "ID"],
+                          ...f.people.map((person) => [person.name, person.id]),
+                        ],
+                        "active-members",
+                      )
+                    }
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    Export active roster
+                  </button>
+                </article>
+              </div>
+            </div>
           )}
           {section === "website" && (
             <details open>

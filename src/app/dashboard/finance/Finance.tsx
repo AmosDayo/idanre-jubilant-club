@@ -645,6 +645,10 @@ export default function Finance({ section }: { section: string }) {
                   <input type="hidden" name="kind" value="Assign" />
                   <label>
                     Assign Financial Secretary
+                    <span className="mt-1 block text-xs text-slate-600">
+                      Every active member is selectable. Assigning a current
+                      officer moves them from their existing office.
+                    </span>
                     <select name="member" defaultValue={data.secretary || ""}>
                       <option value="">
                         {data.secretary
@@ -656,15 +660,7 @@ export default function Finance({ section }: { section: string }) {
                           (k) => officers[k] === p.id,
                         );
                         return (
-                          <option
-                            key={p.id}
-                            value={p.id}
-                            disabled={
-                              !!office ||
-                              (!!p.status &&
-                                !["Active", "Dues Paid"].includes(p.status))
-                            }
-                          >
+                          <option key={p.id} value={p.id}>
                             {p.name}
                             {office ? " · " + office : ""}
                           </option>

@@ -31,6 +31,9 @@ await db.exec(
 );
 await db.exec(fs.readFileSync("supabase/office_roles.sql", "utf8"));
 await db.exec(
+  fs.readFileSync("supabase/financial_secretary_office_transfer.sql", "utf8"),
+);
+await db.exec(
   "alter table profiles add column date_of_birth date default '1990-01-02'",
 );
 await db.exec(fs.readFileSync("supabase/portal.sql", "utf8"));
@@ -52,7 +55,7 @@ const controls = (
 ).rows.flatMap(
   (r) => r.prosrc.match(/update public\.finance_control set [^;]+;/gi) || [],
 );
-assert.equal(controls.length, 5);
+assert.equal(controls.length, 6);
 assert(controls.every((s) => s.includes("where singleton is true")));
 const action = (a) => db.query("select club_action($1)", [JSON.stringify(a)]);
 const overview = async () =>
@@ -174,19 +177,22 @@ await db.query(
 assert.equal(await currentOffice(pres), null);
 await action({ action: "Office", kind: "President", person: pres });
 assert.equal(await currentOffice(pres), "President");
-await assert.rejects(post("Assign", { member: pres }));
+await post("Assign", { member: pres });
+assert.equal(await currentOffice(pres), "Financial Secretary");
+await post("Assign", { member: "" });
+assert.equal(await currentOffice(pres), null);
 await action({ action: "Office", kind: "President", person: "" });
 assert.equal(await currentOffice(pres), null);
 await post("Assign", { member: sec });
 assert.equal(await currentOffice(sec), "Financial Secretary");
-await assert.rejects(
-  action({ action: "Office", kind: "President", person: sec }),
-);
+await action({ action: "Office", kind: "President", person: sec });
+assert.equal(await currentOffice(sec), "President");
 await post("Assign", { member: "" });
 await login(sec);
-assert.equal(await role(), "Member");
+assert.equal(await role(), "President");
 await assert.rejects(post("Income"), /Secretary/);
 await login(admin);
+await action({ action: "Office", kind: "President", person: "" });
 assert.equal(await currentOffice(sec), null);
 await post("Assign", { member: sec });
 await assert.rejects(post("Income"), /Secretary/);

@@ -63,6 +63,20 @@ begin
   ), '[]'::jsonb);
 end $$;
 
+create or replace function club_ops.release_office_for_financial_secretary()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.secretary is not null and new.secretary is distinct from old.secretary then
+    delete from club_ops.officers where person = new.secretary;
+  end if;
+  return new;
+end $$;
+revoke all on function club_ops.release_office_for_financial_secretary() from public, anon, authenticated;
+drop trigger if exists release_office_for_financial_secretary on public.finance_control;
+create trigger release_office_for_financial_secretary
+  after update of secretary on public.finance_control
+  for each row execute function club_ops.release_office_for_financial_secretary();
+
 create or replace function public.club_role_add(p_name text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare role_name text := btrim(coalesce(p_name, ''));
@@ -177,11 +191,12 @@ begin
     if person_id is not null and not exists (
       select from public.profiles p where p.id = person_id and p.role = 'member'
         and p.membership_status in ('Active','Dues Paid')
-        and p.id is distinct from (select secretary from public.finance_control)
-    ) then raise exception 'Choose an active member without a finance appointment'; end if;
-    if person_id is not null and exists (
-      select from club_ops.officers o where o.person = person_id and o.office <> k
-    ) then raise exception 'Remove the other office before appointing this member'; end if;
+    ) then raise exception 'Choose an active member'; end if;
+    if person_id is not null then
+      delete from club_ops.officers where person = person_id;
+      update public.finance_control set secretary = null where singleton is true and secretary = person_id;
+      delete from club_ops.billing where owner_id = person_id;
+    end if;
     delete from club_ops.officers where office = k;
     if person_id is not null then insert into club_ops.officers(office, person) values (k, person_id); end if;
   elsif op = 'Schedule' and role_name = 'Financial Secretary' then

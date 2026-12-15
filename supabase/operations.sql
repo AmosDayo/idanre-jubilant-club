@@ -47,7 +47,6 @@ begin
  if jsonb_array_length(items) not between 1 and 500 then raise exception 'Expected 1–500 rows'; end if;
  if exists(select from public.finance_events where request_id=token) then raise exception 'Request already posted'; end if;
  for j in select * from jsonb_array_elements(items) loop
- if j->>'kind'='Assign' and exists(select from club_ops.officers where person=nullif(j->>'member','')::uuid) then raise exception 'Remove the other office before appointing this secretary'; end if;
  if j->>'kind'='Legacy' then
  if club_ops.office()<>'Financial Secretary' or jsonb_array_length(items)<>1 then raise exception 'Secretary only'; end if;
  select * into strict a from public.contributions where id=(j->>'source')::uuid and status='Paid';

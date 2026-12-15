@@ -355,16 +355,31 @@ select {
 }
 .member-cards li {
   border: 1px solid #d8e2e8;
-  border-radius: 20px;
+  border-radius: 16px;
   background: white;
 }
 .member-cards li > a {
-  height: 100%;
-  flex-direction: column;
-  align-items: start;
+  min-height: 0;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
 }
 .member-cards li > a > span:last-child {
-  margin-left: 0;
+  margin-left: auto;
+  align-self: center;
+}
+.member-cards li > a > span:first-child {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+@media (max-width: 380px) {
+  .member-cards li > a {
+    gap: 9px;
+    padding: 11px;
+  }
 }
 .office button[aria-pressed="true"] {
   background: #edcf8b;
@@ -942,6 +957,18 @@ select {
   .chat-launch,
   .chat-window {
     right: 12px;
+  }
+  .chat-window.chat-full {
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .chat-full .chat-title {
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .chat-full .chat-content {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
 }
 @media print {

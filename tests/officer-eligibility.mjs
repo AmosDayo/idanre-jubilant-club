@@ -27,26 +27,21 @@ const assignments = {
 };
 
 for (const office of offices) {
-  test(`${office} shows its current holder and available members only`, () => {
+  test(`${office} shows every active member, including current office holders`, () => {
     const choices = eligibleOfficerCandidates(
       roster,
       assignments,
       "financial-secretary",
       office,
     );
-    const ids = choices.map((person) => person.id);
-    assert.ok(ids.includes(assignments[office]), "current holder stays visible");
-    assert.ok(ids.includes("available"), "unassigned active member is selectable");
-    assert.ok(!ids.includes("financial-secretary"), "Financial Secretary is excluded");
-    for (const otherOffice of offices) {
-      if (otherOffice !== office) {
-        assert.ok(!ids.includes(assignments[otherOffice]), `${otherOffice} holder excluded`);
-      }
-    }
+    assert.deepEqual(
+      choices.map((person) => person.id),
+      roster.map((person) => person.id),
+    );
   });
 }
 
-test("clearing an office makes its former active member available to another office", () => {
+test("clearing an office does not remove its former member from other choices", () => {
   const vacant = { ...assignments, President: "" };
   const choices = eligibleOfficerCandidates(
     roster,
@@ -57,7 +52,7 @@ test("clearing an office makes its former active member available to another off
   assert.ok(choices.some((person) => person.id === "president"));
 });
 
-test("an inactive current office holder stays identifiable but is marked ineligible", () => {
+test("an inactive current office holder stays identifiable for cleanup", () => {
   const activeRoster = roster.filter((person) => person.id !== "president");
   const formerHolder = {
     id: "president",
@@ -78,7 +73,7 @@ test("an inactive current office holder stays identifiable but is marked ineligi
   );
 });
 
-test("an already-appointed member cannot be selected for a second office", () => {
+test("every active member stays available even when already appointed elsewhere", () => {
   const conflicting = { ...assignments, Treasurer: "president" };
   const choices = eligibleOfficerCandidates(
     roster,
@@ -87,14 +82,6 @@ test("an already-appointed member cannot be selected for a second office", () =>
     "Treasurer",
   );
   assert.ok(choices.some((person) => person.id === "president"));
-  assert.ok(
-    !eligibleOfficerCandidates(
-      roster,
-      conflicting,
-      "financial-secretary",
-      "Auditor",
-    ).some((person) => person.id === "president"),
-  );
 });
 
 console.log("Officer candidate filtering tests passed");

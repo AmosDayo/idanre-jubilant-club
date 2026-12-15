@@ -16,7 +16,7 @@ begin
        'update public.finance_control set '||assignment||' where singleton is true;');
    end loop;
    if new_def ~* 'update\s+public\.finance_control\s+set[^;]+;' and
-      regexp_replace(new_def,'update\s+public\.finance_control\s+set[^;]+where singleton is true;', '', 'gi')
+      regexp_replace(new_def,'update\s+public\.finance_control\s+set[^;]+where singleton is true(?:\s+and[^;]*)?;', '', 'gi')
         ~* 'update\s+public\.finance_control\s+set' then
      raise exception 'Unrecognized control update in %',fn;
    end if;

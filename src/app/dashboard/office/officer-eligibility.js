@@ -1,8 +1,7 @@
 /**
- * Restrict office dropdown choices to active roster members who do not hold a
- * different office or the Financial Secretary appointment. Keep the current
- * holder visible even when their profile is no longer in the active roster so
- * the administrator can identify and explicitly clear an outdated assignment.
+ * Return every member in the active roster for every office. If the current
+ * office holder is no longer active, keep them visible so an administrator can
+ * explicitly clear that stale appointment.
  *
  * @param {{ id: string, name: string, status?: string }[]} people Active member roster from finance_read().
  * @param {Record<string, string>} officers Current elected-office assignments.
@@ -17,31 +16,17 @@ export function eligibleOfficerCandidates(
   office,
   appointedProfiles = [],
 ) {
-  const candidates = people.filter(
-    (person) =>
-      person.id === officers[office] ||
-      (person.id !== financialSecretaryId &&
-        !Object.entries(officers).some(
-          ([assignedOffice, id]) =>
-            assignedOffice !== office && id === person.id,
-        )),
-  );
-
-  const currentId = officers[office];
+  const candidates = [...people];
+  const currentId = office === "Financial Secretary"
+    ? financialSecretaryId
+    : officers[office];
   const currentProfile = appointedProfiles.find(
     (profile) => profile.id === currentId,
   );
   if (currentProfile && !candidates.some((person) => person.id === currentId)) {
-    const active = ["Active", "Dues Paid"].includes(
-      currentProfile.membership_status,
-    );
     candidates.push({
       id: currentProfile.id,
-      name:
-        currentProfile.full_name +
-        (active && currentProfile.role === "member"
-          ? ""
-          : " · No longer eligible"),
+      name: currentProfile.full_name + " · No longer eligible",
     });
   }
   return candidates;

@@ -16,6 +16,7 @@ import {
   download,
   type Snapshot,
 } from "../finance/ledger";
+import { loadAllDirectoryMembers } from "./member-directory";
 import { eligibleOfficerCandidates } from "./officer-eligibility";
 type Case = {
   id: string;
@@ -158,10 +159,16 @@ export default function OfficePage({ section }: { section: string }) {
     if (o.data.role === "Admin") {
       const [roleResult, directoryResult] = await Promise.all([
         db.rpc("club_role_list"),
-        db
-          .from("member_directory")
-          .select("id,full_name,role,membership_status")
-          .order("full_name"),
+        loadAllDirectoryMembers((from: number, to: number) =>
+          db
+            .from("member_directory")
+            .select("id,full_name,role,membership_status", {
+              count: "exact",
+            })
+            .order("full_name")
+            .order("id")
+            .range(from, to),
+        ),
       ]);
       if (roleResult.error) {
         set(null);

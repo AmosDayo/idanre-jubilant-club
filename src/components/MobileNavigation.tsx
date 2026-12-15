@@ -107,14 +107,13 @@ export default function MobileNavigation({
         aria-controls="mobile-primary-navigation"
         aria-label={open ? "Close site navigation" : "Open site navigation"}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/35 bg-slate-950/50 px-3 text-sm font-semibold text-white hover:bg-slate-950/80"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/35 bg-slate-950/50 text-white hover:bg-slate-950/80"
       >
         {open ? (
           <X size={18} aria-hidden="true" />
         ) : (
           <Menu size={18} aria-hidden="true" />
         )}
-        <span>{open ? "Close" : "Menu"}</span>
       </button>
       <div
         hidden={!open}

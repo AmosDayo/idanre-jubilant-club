@@ -19,11 +19,11 @@ export default function ResponsiveAccountNavigation(props: Props) {
   const unreadCount = useUnreadNotificationCount(props.userId);
 
   return <>
-    <div className="hidden items-center gap-2 md:flex">
+    <div className="hidden items-center gap-2 lg:flex">
       <HomeAccountMenu {...props} unreadCount={unreadCount}/>
       {!props.userId && <Link className="btn !bg-[#d4b66e] !px-4 !py-3 !text-sm !text-[#142d37]" href="/signup">Apply for membership<ArrowRight size={16}/></Link>}
     </div>
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <MobileNavigation {...props} unreadCount={unreadCount}/>
     </div>
   </>;

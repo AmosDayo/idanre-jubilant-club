@@ -69,7 +69,13 @@ test("an inactive current office holder stays identifiable for cleanup", () => {
   );
   assert.deepEqual(
     choices.find((person) => person.id === "president"),
-    { id: "president", name: "Former President · No longer eligible" },
+    {
+      id: "president",
+      name: "Former President · No longer eligible",
+      role: "member",
+      membership_status: "Suspended",
+      assignable: false,
+    },
   );
 });
 
@@ -82,6 +88,30 @@ test("every active member stays available even when already appointed elsewhere"
     "Treasurer",
   );
   assert.ok(choices.some((person) => person.id === "president"));
+});
+
+test("all directory profiles remain visible while non-members cannot be assigned", () => {
+  const directory = [
+    {
+      id: "directory-member",
+      name: "Directory Member",
+      role: "member",
+      membership_status: "Active",
+    },
+    {
+      id: "directory-admin",
+      name: "Directory Admin",
+      role: "admin",
+      membership_status: "Active",
+    },
+  ];
+  const choices = eligibleOfficerCandidates(directory, {}, null, "President");
+  assert.deepEqual(
+    choices.map(({ id }) => id),
+    directory.map(({ id }) => id),
+  );
+  assert.equal(choices.find(({ id }) => id === "directory-member").assignable, true);
+  assert.equal(choices.find(({ id }) => id === "directory-admin").assignable, false);
 });
 
 console.log("Officer candidate filtering tests passed");

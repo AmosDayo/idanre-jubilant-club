@@ -17,6 +17,7 @@ type Member = {
   occupation: string | null;
   join_date: string | null;
   role: string;
+  club_position: string;
 };
 
 type ProgressEntry = { member_id: string };
@@ -56,7 +57,7 @@ export default async function MemberDirectoryPage({
     supabase
       .from("member_directory")
       .select(
-        "id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status",
+        "id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status,club_position",
       )
       .order("full_name"),
     supabase.from("member_shared_progress").select("member_id"),
@@ -255,7 +256,7 @@ export default async function MemberDirectoryPage({
                   >
                     <Link
                       href={`/members/${member.id}`}
-                      className="group flex min-h-24 flex-col gap-4 px-4 py-5 transition-colors hover:bg-[#fbfaf6] focus-visible:bg-[#fbfaf6] sm:flex-row sm:items-center sm:px-6"
+                      className="group flex min-h-0 min-w-0 flex-col gap-3 px-4 py-3 transition-colors hover:bg-[#fbfaf6] focus-visible:bg-[#fbfaf6] sm:flex-row sm:items-center sm:px-6 sm:py-4"
                     >
                       <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d8bd76]/60 bg-[#e8f1ec] text-xl font-semibold text-[#075e4b]">
                         {avatarUrls.has(member.id) ? (
@@ -271,7 +272,10 @@ export default async function MemberDirectoryPage({
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="rounded-full bg-[#f5efdf] px-2 py-0.5 text-[11px] font-semibold text-[#76551d]">
+                            {member.club_position || "Members*"}
+                          </span>
                           <span className="font-semibold text-[#102b3f] group-hover:text-[#075e4b]">
                             {member.full_name || "Club member"}
                           </span>

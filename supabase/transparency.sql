@@ -14,7 +14,11 @@ create or replace view public.member_directory with (security_barrier=true) as
  join_date,role,membership_status,
  (select coalesce(sum(c.amount),0) from public.contributions c where c.user_id=p.id and c.status='Paid') recorded_payment,
  (select count(*) from public.member_progress m where m.member_id=p.id and m.entry_type in ('attendance','meeting','project','community_service')) club_participation,
- greatest(0,extract(year from age(current_date,join_date))::int) years_in_club,membership_number
+ greatest(0,extract(year from age(current_date,join_date))::int) years_in_club,membership_number,
+ case when p.id=(select c.secretary from public.finance_control c where c.singleton)
+   then 'Financial Secretary'
+   else coalesce((select o.office from club_ops.officers o where o.person=p.id),'Members*')
+ end club_position
  from public.profiles p where public.finance_allowed() and membership_status in ('Active','Dues Paid');
 revoke all on public.member_directory,public.member_shared_progress,public.member_shared_contributions from public,anon,authenticated;
 grant select on public.member_directory,public.member_shared_progress,public.member_shared_contributions to authenticated;

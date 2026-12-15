@@ -477,8 +477,9 @@ export default function OfficePage({ section }: { section: string }) {
             <details open>
               <summary>Appoint officers</summary>
               <p>
-                Members* is the default account role, not an appointment. Each
-                officer role requires a separate active member. New roles start
+                Members* is the default club position. Every active member is
+                available for each office. Assigning someone who already holds
+                an office moves them to the selected office. New roles start
                 with member-level access; they do not automatically grant finance,
                 audit, welfare, or administration permissions.
               </p>
@@ -517,6 +518,11 @@ export default function OfficePage({ section }: { section: string }) {
                       ).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
+                          {p.id === f.secretary
+                            ? " · currently Financial Secretary"
+                            : Object.entries(o.officers).find(([, id]) => id === p.id)?.[0]
+                              ? " · currently " + Object.entries(o.officers).find(([, id]) => id === p.id)?.[0]
+                              : ""}
                         </option>
                       ))}
                     </select>

@@ -288,7 +288,7 @@ export default async function PublicSite({
         }
       >
         <header className="relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5">
+          <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-6 sm:py-5">
             <Link href="/" className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
                 {info.crest?.startsWith("https://") ? (
@@ -312,29 +312,31 @@ export default async function PublicSite({
                 </div>
               </div>
             </Link>
-            <nav
-              aria-label="Main navigation"
-              className="hidden items-center gap-4 text-sm text-white md:flex flex-wrap"
-            >
-              {publicNavigationLinks.map((item) => (
-                <a
-                  key={`${item.label}-${item.href}`}
-                  href={item.href}
-                  aria-current={item.current ? "page" : undefined}
-                  className="relative rounded-sm py-1 transition-colors hover:text-amber-300 aria-[current=page]:text-amber-200 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-amber-300"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-            <ResponsiveAccountNavigation
-              links={publicNavigationLinks}
-              userId={user?.id}
-              isAdmin={accountProfile?.role === "admin"}
-              name={accountProfile?.full_name || user?.user_metadata?.full_name}
-              email={user?.email}
-              avatarUrl={accountAvatarUrl}
-            />
+            <div className="ml-auto flex min-w-0 items-center justify-end gap-4">
+              <nav
+                aria-label="Main navigation"
+                className="hidden flex-wrap items-center justify-end gap-4 text-sm text-white lg:flex"
+              >
+                {publicNavigationLinks.map((item) => (
+                  <a
+                    key={`${item.label}-${item.href}`}
+                    href={item.href}
+                    aria-current={item.current ? "page" : undefined}
+                    className="relative rounded-sm py-1 transition-colors hover:text-amber-300 aria-[current=page]:text-amber-200 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-amber-300"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+              <ResponsiveAccountNavigation
+                links={publicNavigationLinks}
+                userId={user?.id}
+                isAdmin={accountProfile?.role === "admin"}
+                name={accountProfile?.full_name || user?.user_metadata?.full_name}
+                email={user?.email}
+                avatarUrl={accountAvatarUrl}
+              />
+            </div>
           </div>
         </header>
         {!section && (

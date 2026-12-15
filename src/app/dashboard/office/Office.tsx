@@ -125,6 +125,7 @@ export default function OfficePage({ section }: { section: string }) {
     f: Snapshot;
     info: Record<string, string>;
     appointedProfiles: AppointedProfile[];
+    directoryMembers: AppointedProfile[];
     roles: string[];
   } | null>(null);
   const [msg, say] = useState(""),
@@ -151,15 +152,28 @@ export default function OfficePage({ section }: { section: string }) {
       ),
     ];
     let appointedProfiles: AppointedProfile[] = [];
+    let directoryMembers: AppointedProfile[] = [];
     let roles: string[] = [];
     if (o.data.role === "Admin") {
-      const roleResult = await db.rpc("club_role_list");
+      const [roleResult, directoryResult] = await Promise.all([
+        db.rpc("club_role_list"),
+        db
+          .from("member_directory")
+          .select("id,full_name,role,membership_status")
+          .order("full_name"),
+      ]);
       if (roleResult.error) {
         set(null);
         say("Officer roles could not be loaded. Apply the office roles database update and retry.");
         return;
       }
+      if (directoryResult.error) {
+        set(null);
+        say("The member directory could not be loaded for role assignments. Please retry.");
+        return;
+      }
       roles = roleResult.data || [];
+      directoryMembers = directoryResult.data || [];
       if (appointedIds.length) {
         const current = await db
           .from("profiles")
@@ -178,6 +192,7 @@ export default function OfficePage({ section }: { section: string }) {
       f: f.data,
       info: info.data?.info || {},
       appointedProfiles,
+      directoryMembers,
       roles,
     });
   }, [db]);
@@ -197,7 +212,7 @@ export default function OfficePage({ section }: { section: string }) {
         <p>{msg || "Opening club office…"}</p>
       </main>
     );
-  const { o, f, info, appointedProfiles, roles } = state,
+  const { o, f, info, appointedProfiles, directoryMembers, roles } = state,
     admin = o.role === "Admin",
     secretary = o.role === "Financial Secretary",
     welfareOfficer = ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
@@ -510,14 +525,28 @@ export default function OfficePage({ section }: { section: string }) {
                     <select name="person" defaultValue={o.officers[k] || ""}>
                       <option value="">Vacant</option>
                       {eligibleOfficerCandidates(
-                        f.people,
+                        directoryMembers.map(
+                          ({ id, full_name, role, membership_status }) => ({
+                            id,
+                            name: full_name,
+                            role,
+                            membership_status,
+                          }),
+                        ),
                         o.officers,
                         f.secretary,
                         k,
                         appointedProfiles,
                       ).map((p) => (
-                        <option key={p.id} value={p.id}>
+                        <option
+                          key={p.id}
+                          value={p.id}
+                          disabled={p.assignable === false}
+                        >
                           {p.name}
+                          {p.assignable === false && p.role === "admin"
+                            ? " · Administrator (not assignable)"
+                            : null}
                           {p.id === f.secretary
                             ? " · currently Financial Secretary"
                             : Object.entries(o.officers).find(([, id]) => id === p.id)?.[0]

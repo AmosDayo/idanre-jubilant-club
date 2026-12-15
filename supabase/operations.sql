@@ -91,7 +91,7 @@ begin
  select full_name into nm from public.profiles where id=actor;
  if op='Office' and role_name='Admin' then
  if k is null or k not in ('President','Treasurer','Auditor','General Secretary','Welfare Officer') then raise exception 'Unknown office'; end if;
- if person is not null and not exists(select from public.profiles where id=person and role='member' and membership_status in ('Active','Dues Paid') and id is distinct from (select secretary from public.finance_control)) then raise exception 'Choose an active member without a finance appointment'; end if;
+ if person is not null and not exists(select from public.profiles where id=person and membership_status in ('Active','Dues Paid') and id is distinct from (select secretary from public.finance_control)) then raise exception 'Choose an active member without a finance appointment'; end if;
  delete from club_ops.officers where office=k;
  if person is not null then insert into club_ops.officers values(k,person); end if;
  elsif op='Schedule' and role_name='Financial Secretary' then

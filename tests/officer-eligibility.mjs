@@ -10,13 +10,48 @@ const offices = [
   "General Secretary",
 ];
 const roster = [
-  { id: "president", name: "President Member" },
-  { id: "treasurer", name: "Treasurer Member" },
-  { id: "auditor", name: "Auditor Member" },
-  { id: "welfare", name: "Welfare Member" },
-  { id: "secretary-general", name: "General Secretary Member" },
-  { id: "financial-secretary", name: "Financial Secretary Member" },
-  { id: "available", name: "Available Member" },
+  {
+    id: "president",
+    name: "President Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "treasurer",
+    name: "Treasurer Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "auditor",
+    name: "Auditor Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "welfare",
+    name: "Welfare Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "secretary-general",
+    name: "General Secretary Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "financial-secretary",
+    name: "Financial Secretary Member",
+    role: "member",
+    membership_status: "Active",
+  },
+  {
+    id: "available",
+    name: "Available Member",
+    role: "member",
+    membership_status: "Active",
+  },
 ];
 const assignments = {
   President: "president",
@@ -90,7 +125,7 @@ test("every active member stays available even when already appointed elsewhere"
   assert.ok(choices.some((person) => person.id === "president"));
 });
 
-test("all directory profiles remain visible while non-members cannot be assigned", () => {
+test("active administrators and members can both be assigned to office roles", () => {
   const directory = [
     {
       id: "directory-member",
@@ -111,7 +146,25 @@ test("all directory profiles remain visible while non-members cannot be assigned
     directory.map(({ id }) => id),
   );
   assert.equal(choices.find(({ id }) => id === "directory-member").assignable, true);
-  assert.equal(choices.find(({ id }) => id === "directory-admin").assignable, false);
+  assert.equal(choices.find(({ id }) => id === "directory-admin").assignable, true);
+});
+
+test("an inactive administrator already holding an office stays visible but unavailable", () => {
+  const formerHolder = {
+    id: "former-admin",
+    full_name: "Former Admin",
+    role: "admin",
+    membership_status: "Suspended",
+  };
+  const choices = eligibleOfficerCandidates(
+    [],
+    { President: "former-admin" },
+    null,
+    "President",
+    [formerHolder],
+  );
+  assert.equal(choices[0].id, "former-admin");
+  assert.equal(choices[0].assignable, false);
 });
 
 console.log("Officer candidate filtering tests passed");

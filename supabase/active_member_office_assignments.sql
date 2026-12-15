@@ -1,5 +1,5 @@
--- Every active member can be selected for every office. Existing appointments
--- are transferred atomically so one person still holds at most one office.
+-- Every active directory member can be selected for every office. Existing
+-- appointments are transferred atomically so one person holds at most one.
 
 create or replace view public.member_directory with (security_barrier=true) as
  select p.id,p.full_name,case when share_avatar then avatar_url end avatar_url,
@@ -31,7 +31,7 @@ begin
     raise exception 'Choose a managed officer role';
   end if;
   if p_person is not null and not exists (
-    select from public.profiles p where p.id = p_person and p.role = 'member'
+    select from public.profiles p where p.id = p_person
       and p.membership_status in ('Active','Dues Paid')
   ) then
     raise exception 'Choose an active member';

@@ -189,7 +189,7 @@ begin
         and (r.assignable or exists (select from club_ops.officers o where o.office = r.name))
     ) then raise exception 'Unknown or unavailable office role'; end if;
     if person_id is not null and not exists (
-      select from public.profiles p where p.id = person_id and p.role = 'member'
+      select from public.profiles p where p.id = person_id
         and p.membership_status in ('Active','Dues Paid')
     ) then raise exception 'Choose an active member'; end if;
     if person_id is not null then

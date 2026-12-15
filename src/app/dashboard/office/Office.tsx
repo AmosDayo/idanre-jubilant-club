@@ -15,6 +15,7 @@ import {
   download,
   type Snapshot,
 } from "../finance/ledger";
+import { eligibleOfficerCandidates } from "./officer-eligibility";
 type Case = {
   id: string;
   author: string;
@@ -51,13 +52,12 @@ type Office = {
     date: string;
   }[];
 };
-const offices = [
-  "President",
-  "Treasurer",
-  "Auditor",
-  "Welfare Officer",
-  "General Secretary",
-];
+type AppointedProfile = {
+  id: string;
+  full_name: string;
+  role: string;
+  membership_status: string;
+};
 const sections: Record<string, [string, string, string]> = {
   meetings: [
     "Meetings & minutes",
@@ -124,6 +124,8 @@ export default function OfficePage({ section }: { section: string }) {
     o: Office;
     f: Snapshot;
     info: Record<string, string>;
+    appointedProfiles: AppointedProfile[];
+    roles: string[];
   } | null>(null);
   const [msg, say] = useState(""),
     [busy, wait] = useState(false),
@@ -141,7 +143,43 @@ export default function OfficePage({ section }: { section: string }) {
       );
       return;
     }
-    set({ o: o.data, f: f.data, info: info.data?.info || {} });
+    const appointedIds = [
+      ...new Set(
+        [...Object.values(o.data.officers || {}), f.data.secretary || ""].filter(
+          Boolean,
+        ),
+      ),
+    ];
+    let appointedProfiles: AppointedProfile[] = [];
+    let roles: string[] = [];
+    if (o.data.role === "Admin") {
+      const roleResult = await db.rpc("club_role_list");
+      if (roleResult.error) {
+        set(null);
+        say("Officer roles could not be loaded. Apply the office roles database update and retry.");
+        return;
+      }
+      roles = roleResult.data || [];
+      if (appointedIds.length) {
+        const current = await db
+          .from("profiles")
+          .select("id,full_name,role,membership_status")
+          .in("id", appointedIds);
+        if (current.error) {
+          set(null);
+          say("Current officer assignments could not be loaded. Please retry.");
+          return;
+        }
+        appointedProfiles = current.data || [];
+      }
+    }
+    set({
+      o: o.data,
+      f: f.data,
+      info: info.data?.info || {},
+      appointedProfiles,
+      roles,
+    });
   }, [db]);
   useEffect(() => {
     load();
@@ -159,10 +197,11 @@ export default function OfficePage({ section }: { section: string }) {
         <p>{msg || "Opening club office…"}</p>
       </main>
     );
-  const { o, f, info } = state,
+  const { o, f, info, appointedProfiles, roles } = state,
     admin = o.role === "Admin",
     secretary = o.role === "Financial Secretary",
-    publish = ["Admin", "General Secretary", "President"].includes(o.role);
+    welfareOfficer = ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
+    publish = ["Admin", "General Secretary", "Secretary", "President"].includes(o.role);
   const options = [
     "Dispute",
     "Welfare",
@@ -281,13 +320,17 @@ export default function OfficePage({ section }: { section: string }) {
                 : action === "Office"
                   ? fields.person
                     ? "Appoint " +
-                      f.people.find((p) => p.id === fields.person)?.name +
+                      (f.people.find((p) => p.id === fields.person)?.name ||
+                        appointedProfiles.find((p) => p.id === fields.person)?.full_name ||
+                        "the selected member") +
                       " as " +
                       fields.kind +
                       "?"
                     : "Remove the current " +
                       fields.kind +
                       " and leave the office vacant?"
+                  : action === "AddRole"
+                    ? "Add “" + fields.name + "” as a new member-level role?"
                   : "Confirm " + action + "?",
           )
         )
@@ -297,7 +340,14 @@ export default function OfficePage({ section }: { section: string }) {
               items: batch,
               token: crypto.randomUUID(),
             })
-          : await db.rpc("club_action", { payload: { ...fields, action } });
+          : action === "Office"
+            ? await db.rpc("club_role_assign", {
+                p_role: fields.kind,
+                p_person: fields.person || null,
+              })
+            : action === "AddRole"
+              ? await db.rpc("club_role_add", { p_name: fields.name })
+              : await db.rpc("club_action", { payload: { ...fields, action } });
         if (result.error) throw result.error;
       }
       form?.reset();
@@ -305,6 +355,8 @@ export default function OfficePage({ section }: { section: string }) {
         action === "Office"
           ? fields.kind +
               (fields.person ? " appointment saved." : " is now vacant.")
+          : action === "AddRole"
+            ? "Role added. It has member-level permissions until explicitly configured."
           : "Saved.",
       );
       await load();
@@ -424,15 +476,30 @@ export default function OfficePage({ section }: { section: string }) {
           {section === "roles" && (
             <details open>
               <summary>Appoint officers</summary>
-              <Link className="underline" href="/dashboard/finance/manage">
-                Assign Financial Secretary →
-              </Link>
               <p>
-                Appointments update the member’s current office and permissions.
-                Each office requires a separate active member. Assign the
-                Financial Secretary under Club finances.
+                Members* is the default account role, not an appointment. Each
+                officer role requires a separate active member. New roles start
+                with member-level access; they do not automatically grant finance,
+                audit, welfare, or administration permissions.
               </p>
-              {offices.map((k) => (
+              {roles.map((k) => k === "Members*" ? (
+                <section key={k} className="my-4 rounded-xl border border-slate-200 p-4">
+                  <strong>{k}</strong>
+                  <p className="my-2 text-sm">Default role for ordinary club membership; no officer appointment required.</p>
+                </section>
+              ) : k === "Financial Secretary" ? (
+                <section key={k} className="my-4 rounded-xl border border-slate-200 p-4">
+                  <strong>{k}</strong>
+                  <p className="my-2 text-sm">
+                    {f.secretary
+                      ? appointedProfiles.find((p) => p.id === f.secretary)?.full_name || "Current appointee"
+                      : "Vacant"}
+                  </p>
+                  <Link className="underline" href="/dashboard/finance/manage">
+                    Assign or change Financial Secretary →
+                  </Link>
+                </section>
+              ) : (
                 <form
                   key={k + o.officers[k]}
                   onSubmit={submit("Office", { kind: k })}
@@ -441,25 +508,15 @@ export default function OfficePage({ section }: { section: string }) {
                     {k}
                     <select name="person" defaultValue={o.officers[k] || ""}>
                       <option value="">Vacant</option>
-                      {f.people.map((p) => (
-                        <option
-                          key={p.id}
-                          value={p.id}
-                          disabled={
-                            p.id === f.secretary ||
-                            Object.entries(o.officers).some(
-                              ([office, id]) => office !== k && id === p.id,
-                            )
-                          }
-                        >
+                      {eligibleOfficerCandidates(
+                        f.people,
+                        o.officers,
+                        f.secretary,
+                        k,
+                        appointedProfiles,
+                      ).map((p) => (
+                        <option key={p.id} value={p.id}>
                           {p.name}
-                          {p.id === f.secretary
-                            ? " · Financial Secretary"
-                            : Object.entries(o.officers).some(
-                                  ([office, id]) => office !== k && id === p.id,
-                                )
-                              ? " · Already appointed"
-                              : ""}
                         </option>
                       ))}
                     </select>
@@ -467,6 +524,23 @@ export default function OfficePage({ section }: { section: string }) {
                   <button disabled={busy}>Update office</button>
                 </form>
               ))}
+              <form
+                className="my-5 flex flex-wrap items-end gap-3"
+                onSubmit={submit("AddRole")}
+              >
+                <label>
+                  Add a future role
+                  <input
+                    name="name"
+                    maxLength={48}
+                    minLength={2}
+                    pattern="[A-Za-z0-9][A-Za-z0-9 /&amp;'.-]{1,47}"
+                    title="Use 2–48 letters, numbers, spaces, or / & . - punctuation"
+                    required
+                  />
+                </label>
+                <button disabled={busy}>Add role</button>
+              </form>
               <button
                 onClick={() =>
                   download(
@@ -779,7 +853,7 @@ export default function OfficePage({ section }: { section: string }) {
               {o.verified &&
                 c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||
-                  (c.kind === "Welfare" && o.role === "Welfare Officer") ||
+                  (c.kind === "Welfare" && welfareOfficer) ||
                   (["Meeting", "Project"].includes(c.kind) && publish)) && (
                   <form onSubmit={submit("Resolve", { id: c.id })}>
                     <label>

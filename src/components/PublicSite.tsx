@@ -958,7 +958,7 @@ export default async function PublicSite({
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-amber-300"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                   >
                     <SocialBrandIcon
                       brand={key}

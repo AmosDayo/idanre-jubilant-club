@@ -479,7 +479,7 @@ body:has(.membership-access) .chat-window:not(.chat-full) {
     margin-top: -26px;
     background: #faf9f6;
     border-radius: 26px 26px 0 0;
-    padding: 26px 22px 88px;
+    padding: 26px clamp(16px, 5vw, 22px) calc(88px + env(safe-area-inset-bottom));
   }
   .access-sheet .access-back {
     display: none;
@@ -488,7 +488,7 @@ body:has(.membership-access) .chat-window:not(.chat-full) {
     margin-top: 20px;
   }
   body:has(.membership-access) .chat-launch {
-    position: absolute;
+    position: fixed;
     top: 18px;
     left: auto;
     right: 16px;

@@ -185,7 +185,7 @@ select {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 61;
-  width: 246px;
+  width: 248px;
   overflow: auto;
   background: var(--ink);
   color: #e6edf2;
@@ -281,13 +281,13 @@ select {
 }
 @media screen and (min-width: 1050px) {
   body:has(.ijc-nav) {
-    padding-left: 246px;
+    padding-left: 248px;
   }
   body:has(.ijc-nav.compact) {
-    padding-left: 58px;
+    padding-left: 72px;
   }
   .ijc-nav.compact aside {
-    width: 58px;
+    width: 72px;
     padding: 22px 12px;
   }
   .ijc-nav.compact aside nav,

@@ -125,7 +125,7 @@ export default function MobileNavigation({
         aria-modal="true"
         aria-labelledby="mobile-navigation-title"
       >
-        <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-8 pt-[max(1.25rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
           <div className="flex items-center justify-between border-b border-white/15 pb-5">
             <div>
               <p id="mobile-navigation-title" className="serif text-xl">

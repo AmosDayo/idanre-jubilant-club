@@ -71,7 +71,7 @@ export default function Statements({
       </td>
     ));
   return (
-    <section className="statements space-y-4">
+    <section className="statements pd-page space-y-4"><header className="pd-intro"><div><h2>Contribution statements</h2><p>Review charges, receipts and outstanding balances by member and billing year.</p></div><ClipboardList size={32}/></header>
       <div className="controls">
         <div className="view-switch">
           {[
@@ -238,6 +238,7 @@ export default function Statements({
           Print / Save PDF
         </button>
       </div>
+      {view === "register" && <section className="pd-kpis" aria-label="Financial register summary">{[["Members",String(register.length)],["Expected",money(totals(rows)[0])],["Paid",money(totals(rows)[1])],["Outstanding",money(totals(rows)[2])]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
       {view === "register" && register.length > 20 && (
         <div className="controls">
           <button disabled={!current} onClick={() => go(current - 1)}>

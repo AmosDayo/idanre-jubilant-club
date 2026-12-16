@@ -1,0 +1,4 @@
+import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {buildPositionTree} from "../src/lib/position-tree.js";
+const a=buildPositionTree(["President","Secretary","Auditor","Treasurer"],{"President":"General assembly","Secretary":"President","Auditor":"General assembly","Treasurer":"Executive committee"});assert.equal(a.length,2);assert.equal(a.find(n=>n.label==="General assembly").children.find(n=>n.label==="President").children[0].label,"Secretary");assert.equal(a.find(n=>n.label==="General assembly").children.find(n=>n.label==="Auditor").children.length,0);
+const b=buildPositionTree(["A","B"],{A:"B",B:"A"});assert.equal(b[0].children.length,2);assert.match(b[0].label,/require review/);assert.equal(buildPositionTree(["A"],{})[0].children[0].label,"A");
+assert.match(readFileSync("src/components/ExecutiveOfficers.tsx","utf8"),/useState<"tree"\|"directory">\("tree"\)/);console.log("Position tree hierarchy contracts passed");

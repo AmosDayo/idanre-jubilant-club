@@ -161,10 +161,11 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
   }
 
   return <>
+    <section className="pd-kpis" aria-label="Membership summary">{[["Total accounts",members.length],["Active / dues paid",members.filter(m=>["Active","Dues Paid"].includes(m.membership_status||"")).length],["Pending",members.filter(m=>m.membership_status==="Pending").length],["Administrators",members.filter(m=>m.role==="admin").length]].map(([label,count])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{count}</strong></div>)}</section>
     {pageNotice && <p role="status" className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{pageNotice}</p>}
-    <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+    <section className="pd-invite mb-6 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="font-semibold text-[#102b3f]">Add a member</h3><p className="mt-1 text-sm text-slate-600">Send a secure invitation email so they can activate their account and complete their profile.</p></div>
+        <div><h3 className="font-semibold">Add a member</h3><p className="mt-1 text-sm text-slate-600">Send a secure invitation email so they can activate their account and complete their profile.</p></div>
         <button type="button" aria-expanded={inviteOpen} aria-controls="invite-member-form" className="btn btn-primary" onClick={() => { setInviteOpen((value) => !value); setInviteError(""); }}><UserPlus size={17} aria-hidden="true"/>{inviteOpen ? "Close invite form" : "Invite member"}</button>
       </div>
       <form id="invite-member-form" ref={inviteFormRef} hidden={!inviteOpen} onSubmit={inviteMember} className={`mt-5 gap-4 border-t border-amber-200 pt-5 sm:grid-cols-3 ${inviteOpen ? "grid" : ""}`}>
@@ -177,7 +178,7 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
       </form>
     </section>
 
-    <div className="portal-filterbar mb-5">
+    <div className="pd-section-head"><h2>Membership register</h2></div><div className="portal-filterbar mb-5">
       <div className="portal-search-field relative flex-1"><Search size={17} aria-hidden="true" className="text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" type="search" className="field" placeholder="Name, contact or position…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
       <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option><option>Rejected</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>
       <select aria-label="Filter club position" className="field" value={position} onChange={e => setPosition(e.target.value)}><option value="">All club positions</option>{positions.map(p => <option key={p}>{p}</option>)}</select>

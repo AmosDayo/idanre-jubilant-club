@@ -11,3 +11,18 @@
 @media(max-height:480px){.ijc-nav .ijc-brand{height:52px}.rail-account-footer{padding-block:4px}.ijc-nav aside .rail :is(a,button){min-height:34px}.rail-account-footer .rail-exit button{min-height:26px}}
 @media(prefers-reduced-motion:reduce){.ijc-nav .branch{animation:none}.ijc-nav .rail svg{transition:none}}
 }
+
+@media screen {
+.portal-bar .portal-breadcrumb{display:flex;align-items:center;gap:6px;min-width:0;flex:1;font-size:12px;white-space:nowrap}
+.portal-breadcrumb>a,.portal-crumb-group a{font-weight:600;color:inherit}
+.portal-crumb-group{display:flex;align-items:center;gap:6px;color:#647889;min-width:0}
+.portal-breadcrumb .portal-crumb{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.portal-breadcrumb svg{flex:none}
+.ijc-nav.night .portal-crumb-group{color:#b8cbd7}
+body:has(.ijc-nav) main :is(.view-switch,[role=tablist]){display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:thin;padding:4px;border-radius:12px;background:#edf2f5;color:#102b3f}
+body:has(.ijc-nav) main :is(.view-switch,[role=tablist]) :is(button,[role=tab]){flex:none;min-height:42px;border-radius:9px;padding:8px 12px;white-space:nowrap;font-weight:600}
+body:has(.ijc-nav) main :is(.view-switch,[role=tablist]) :is([aria-pressed=true],[aria-selected=true]){background:#075e4b;color:#fff}
+body:has(.ijc-nav.night) main :is(.view-switch,[role=tablist]){background:#162938;color:#edf5fa}
+body:has(.ijc-nav.night) main :is(.view-switch,[role=tablist]) :is(button,[role=tab]):not([aria-pressed=true],[aria-selected=true]){color:#edf5fa;background:transparent}
+@media(max-width:760px){.portal-bar .portal-crumb-group{display:none}.portal-bar .portal-breadcrumb{flex:1;max-width:45vw}.portal-breadcrumb .portal-crumb{font-size:11px}}
+}

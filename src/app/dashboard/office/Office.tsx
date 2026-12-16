@@ -8,7 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { Search, ArrowRight, Download, Plus, ShieldCheck, Users } from "lucide-react";
+import { Search, ArrowRight, Download, Plus, ShieldCheck, Users, Pencil, UserPlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import {
@@ -119,6 +119,13 @@ export default function OfficePage({ section }: { section: string }) {
   const [roleTab,setRoleTab]=useState("Appointments");
   const [roleQuery,setRoleQuery]=useState("");
   const [roleStatus,setRoleStatus]=useState("all");
+  const [selectedRole,setSelectedRole]=useState("");
+  const [selectedMember,setSelectedMember]=useState("");
+  const [appointmentReason,setAppointmentReason]=useState("");
+  const [createRoleOpen,setCreateRoleOpen]=useState(false);
+  const appointmentForm=useRef<HTMLFormElement>(null);
+  const createRoleDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const dialog=createRoleDialog.current;if(createRoleOpen && dialog && !dialog.open)dialog.showModal();else if(!createRoleOpen && dialog?.open)dialog.close();},[createRoleOpen]);
   const [filter, setFilter] = useState(""),
     [stage, setStage] = useState("all");
   const [title, kind, description] = sections[section] || [
@@ -254,6 +261,14 @@ export default function OfficePage({ section }: { section: string }) {
   const assignedId=(name:string)=>(name==="Financial Secretary"?f.secretary:o.officers[name])||"";
   const allRoles=roles.filter(name=>name!=="Members*");
   const shownRoles=allRoles.filter(name=>{const id=assignedId(name);return (roleStatus==="all"||(roleStatus==="assigned"?!!id:!id))&&(name+" "+(appointedProfiles.find(p=>p.id===id)?.full_name||"")).toLowerCase().includes(roleQuery.trim().toLowerCase());});
+  const memberName=(id:string)=>appointedProfiles.find(p=>p.id===id)?.full_name || directoryMembers.find(p=>p.id===id)?.full_name || (id ? "Current office holder" : "Not assigned");
+  function selectAppointment(role:string, clear=false) {
+    setSelectedRole(role);setSelectedMember(clear?"":assignedId(role));setAppointmentReason("");
+  }
+  function editAppointment(role:string, clear=false) {
+    selectAppointment(role,clear);
+    requestAnimationFrame(()=>{appointmentForm.current?.scrollIntoView({block:"nearest",behavior:"instant"});appointmentForm.current?.querySelector<HTMLSelectElement>(clear?'select[name="person"]':'select[name="kind"]')?.focus({preventScroll:true});});
+  }
   const options = [
     "Dispute",
     "Welfare",
@@ -358,6 +373,7 @@ export default function OfficePage({ section }: { section: string }) {
         if (action === "Post")
           batch = [{ kind: "Expense", approval: fields.id }];
         if (action === "Office") {
+          if (!allRoles.includes(fields.kind)) throw Error("Choose an available club role.");
           if (!admin || !o.verified) throw Error("Verified administrator required.");
           if (fields.person === undefined) throw Error("Select an active member or Vacant.");
           if (fields.person && !directoryMembers.some(p=>p.id===fields.person && ["Active","Dues Paid"].includes(p.membership_status))) throw Error("Choose an active member.");
@@ -420,6 +436,8 @@ export default function OfficePage({ section }: { section: string }) {
         }
       }
       form?.reset();
+      if(action==="Office") {setSelectedRole("");setSelectedMember("");setAppointmentReason("");}
+      if(action==="AddRole") setCreateRoleOpen(false);
       say(
         action === "Office"
           ? fields.kind +
@@ -460,7 +478,7 @@ export default function OfficePage({ section }: { section: string }) {
     <main
       className={`office mx-auto px-5 py-8 ${
         section === "roles"
-          ? "max-w-7xl space-y-6"
+          ? "max-w-7xl space-y-6 role-page"
           : "max-w-5xl space-y-5"
       }`}
     >
@@ -599,203 +617,34 @@ export default function OfficePage({ section }: { section: string }) {
         <>
           {section === "roles" && (
             <div className="space-y-6">
-              <div className="portal-filterbar">{["Appointments","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>setRoleTab(t)}>{t}</button>)}</div>
+              <div className="portal-filterbar">{["Appointments","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
               {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have ordinary member permissions.</p></section>}
               {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
-              {roleTab==="Appointments" && <><div className="finance-summary-grid">{[["Club roles",allRoles.length],["Assigned",allRoles.filter(r=>assignedId(r)).length],["Vacant",allRoles.filter(r=>!assignedId(r)).length]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className="portal-filterbar"><input type="search" aria-label="Search roles or members" placeholder="Search roles or members" value={roleQuery} onChange={e=>setRoleQuery(e.target.value)}/><select aria-label="Appointment status" value={roleStatus} onChange={e=>setRoleStatus(e.target.value)}><option value="all">All roles</option><option value="assigned">Assigned</option><option value="vacant">Vacant</option></select></div><div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-                <section
-                  aria-labelledby="office-appointments-heading"
-                  className="min-w-0 space-y-4"
-                >
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="max-w-2xl">
-                      <h2
-                        id="office-appointments-heading"
-                        className="serif text-2xl sm:text-3xl"
-                      >
-                        Officer appointments
-                      </h2>
-                      <p className="mt-2 text-sm leading-6">
-                        Every active directory member, including administrator
-                        accounts, can hold an office. Reassigning a person moves
-                        them from their current appointment.
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
-                      {
-                        allRoles.length
-                      }{" "}
-                      assignable roles
-                    </span>
-                  </div>
-                  <div className="grid gap-3 xl:grid-cols-2">
-                    {shownRoles.map((roleName) => (
-                        <form
-                          className="office-role-assignment-form"
-                          key={roleName + assignedId(roleName)}
-                          onSubmit={submit("Office", { kind: roleName })}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <h3 className="font-semibold text-[#102b3f]">
-                                {roleName}
-                              </h3>
-                              <p className="mt-1 text-xs">
-                                Assign an active directory member
-                              </p>
-                            </div>
-                            <span
-                              className={
-                                assignedId(roleName)
-                                  ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
-                                  : "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
-                              }
-                            >
-                              {assignedId(roleName) ? "Assigned" : "Vacant"}
-                            </span>
-                          </div>
-                          <div className="office-role-assignment-controls">
-                            <label>
-                              Member
-                              <select
-                                name="person"
-                                defaultValue={assignedId(roleName) || ""}
-                              >
-                                <option value="">Vacant</option>
-                                {eligibleOfficerCandidates(
-                                  directoryMembers.map(
-                                    ({
-                                      id,
-                                      full_name,
-                                      role,
-                                      membership_status,
-                                    }) => ({
-                                      id,
-                                      name: full_name,
-                                      role,
-                                      membership_status,
-                                    }),
-                                  ),
-                                  o.officers,
-                                  f.secretary,
-                                  roleName,
-                                  appointedProfiles,
-                                ).map((person) => (
-                                  <option
-                                    key={person.id}
-                                    value={person.id}
-                                    disabled={person.assignable === false}
-                                  >
-                                    {person.name}
-                                    {person.id === f.secretary
-                                      ? " · currently Financial Secretary"
-                                      : Object.entries(o.officers).find(
-                                            ([, id]) => id === person.id,
-                                          )?.[0]
-                                        ? " · currently " +
-                                          Object.entries(o.officers).find(
-                                            ([, id]) => id === person.id,
-                                          )?.[0]
-                                        : ""}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            {roleName==="Financial Secretary"&&<label>Reason for appointment change<input name="note" required minLength={2} maxLength={180}/></label>}
-                            <button
-                              className="office-role-save"
-                              disabled={busy || !!refreshError}
-                            >
-                              Save appointment
-                            </button>
-                          </div>
-                        </form>
-                      ))}
-
+              {roleTab==="Appointments" && <div className="role-workspace">
+                <div className="role-stat-grid">{[["Club roles",allRoles.length],["Assigned",allRoles.filter(r=>assignedId(r)).length],["Vacant",allRoles.filter(r=>!assignedId(r)).length]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+                <section className="role-appointment-panel" aria-labelledby="office-appointments-heading">
+                  <div className="role-section-heading"><div><h2 id="office-appointments-heading"><UserPlus size={19}/> Assign a club role</h2><p>Choose an active member and an office. Reassignment transfers their previous office.</p></div></div>
+                  <form ref={appointmentForm} className="role-single-form" onSubmit={submit("Office")}>
+                    <label>Club role<select name="kind" required value={selectedRole} onChange={e=>selectAppointment(e.target.value)}><option value="" disabled>Select a role</option>{allRoles.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+                    <label>Member<select name="person" disabled={!selectedRole||busy||!!refreshError} value={selectedMember} onChange={e=>setSelectedMember(e.target.value)}><option value="">Vacant / remove appointment</option>{eligibleOfficerCandidates(directoryMembers.map(p=>({id:p.id,name:p.full_name,role:p.role,membership_status:p.membership_status})),o.officers,f.secretary,selectedRole,appointedProfiles).map(person=><option key={person.id} value={person.id} disabled={person.assignable===false}>{person.name}{person.id===f.secretary?" · Financial Secretary":Object.entries(o.officers).find(([,id])=>id===person.id)?.[0]?" · "+Object.entries(o.officers).find(([,id])=>id===person.id)?.[0]:""}</option>)}</select></label>
+                    {selectedRole==="Financial Secretary"&&<label className="role-reason">Reason for appointment change<input name="note" required minLength={2} maxLength={180} value={appointmentReason} onChange={e=>setAppointmentReason(e.target.value)} placeholder="Enter the reason"/></label>}
+                    <div className="role-form-actions"><button type="submit" className="office-role-save" disabled={busy||!!refreshError||!selectedRole||selectedMember===assignedId(selectedRole)}>Save appointment</button><button type="button" className="role-secondary" disabled={busy} onClick={()=>selectAppointment("")}>Clear</button></div>
+                  </form>
+                </section>
+                <section className="role-register" aria-labelledby="role-register-heading">
+                  <div className="role-section-heading"><div><h2 id="role-register-heading">Club role register</h2><p>Review current appointments and vacant positions.</p></div><div className="role-register-actions"><button type="button" className="role-secondary" disabled={busy||!!refreshError} onClick={()=>setCreateRoleOpen(true)}><Plus size={16}/> New role</button><button type="button" className="role-secondary" disabled={!!refreshError} onClick={()=>download([["Role","Assigned member","Status"],...allRoles.map(name=>[name,assignedId(name)?memberName(assignedId(name)):"",""+(assignedId(name)?"Assigned":"Vacant")])],"officer-register")}><Download size={16}/> Export</button></div></div>
+                  <div className="portal-filterbar role-filters"><div className="portal-search-field"><Search size={17}/><input type="search" aria-label="Search roles or members" placeholder="Search roles or members" value={roleQuery} onChange={e=>setRoleQuery(e.target.value)}/></div><select aria-label="Appointment status" value={roleStatus} onChange={e=>setRoleStatus(e.target.value)}><option value="all">All statuses</option><option value="assigned">Assigned</option><option value="vacant">Vacant</option></select><span className="portal-result-count">{shownRoles.length} roles</span></div>
+                  <div className="role-register-list">
+                    {shownRoles.map(name=>{const id=assignedId(name);return <article className="role-register-row" key={name}><span className="role-register-icon"><ShieldCheck size={18}/></span><div className="role-register-name"><h3>{name}</h3><p>{memberName(id)}</p></div><span className="role-register-status" data-assigned={!!id}>{id?"Assigned":"Vacant"}</span><div className="role-row-actions"><button type="button" className="role-icon-action" aria-label={"Edit "+name} title={"Edit "+name} disabled={busy||!!refreshError} onClick={()=>editAppointment(name)}><Pencil size={16}/></button>{id&&<button type="button" className="role-icon-action role-remove" aria-label={"Remove "+name+" appointment"} title="Remove appointment" disabled={busy||!!refreshError} onClick={()=>editAppointment(name,true)}><X size={17}/></button>}</div></article>})}
+                    {!shownRoles.length&&<p className="role-empty">No roles match your filters.</p>}
                   </div>
                 </section>
-
-                <aside className="space-y-4">
-                  <section className="office-role-guidance rounded-2xl border border-[#d7e1e4] bg-[#f1f5f5] p-5">
-                    <div className="flex items-center gap-2 text-[#102b3f]">
-                      <ShieldCheck size={18} aria-hidden="true" />
-                      <h2 className="text-lg">How permissions work</h2>
-                    </div>
-                    <ul className="mt-4 space-y-3 text-sm leading-6">
-                      <li>
-                        Officer appointments do not change an administrator’s
-                        existing privileges.
-                      </li>
-                      <li>
-                        New roles start with member-level permissions; they do
-                        not automatically grant finance, audit, welfare, or
-                        administration access.
-                      </li>
-                      <li>
-                        Financial Secretary appointments use the audited finance workflow here.
-                      </li>
-                    </ul>
-                  </section>
-                  <section className="office-role-default rounded-2xl border border-[#d7e1e4] bg-white p-5">
-                    <h2 className="text-lg">Members*</h2>
-                    <p className="mt-2 text-sm leading-6">
-                      The standard member role needs no officer appointment and
-                      keeps the existing member-level access.
-                    </p>
-                  </section>
-                </aside>
-              </div>
-
-              <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <form
-                  className="office-role-create-form"
-                  onSubmit={submit("AddRole")}
-                >
-                  <div className="office-role-create-heading">
-                    <h2 className="serif text-2xl">Create a future role</h2>
-                    <p className="mt-1 text-sm leading-6">
-                      New roles begin with member-level permissions.
-                    </p>
-                  </div>
-                  <label>
-                    Role name
-                    <input
-                      name="name"
-                      maxLength={48}
-                      minLength={2}
-                      pattern="[A-Za-z0-9][A-Za-z0-9 /&amp;'.-]{1,47}"
-                      title="Use 2–48 letters, numbers, spaces, or / & . - punctuation"
-                      required
-                    />
-                  </label>
-                  <button className="office-role-save" disabled={busy || !!refreshError}>
-                    <Plus size={16} aria-hidden="true" />
-                    Add role
-                  </button>
-                </form>
-                <article className="office-role-export-card">
-                  <h2 className="text-lg">Active roster</h2>
-                  <p className="mt-1 text-sm leading-6">
-                    Download the current active member list for offline review.
-                  </p>
-                  <button
-                    className="office-role-export"
-                    type="button"
-                    onClick={() =>
-                      download(
-                        [
-                          ["Member", "ID"],
-                          ...directoryMembers.map((person) => [person.full_name, person.id]),
-                        ],
-                        "active-members",
-                      )
-                    }
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    Export active roster
-                  </button>
-                </article>
-              </div></>}
+                <dialog ref={createRoleDialog} className="role-create-dialog" onCancel={()=>setCreateRoleOpen(false)} onClose={()=>setCreateRoleOpen(false)}>
+                  <div className="role-section-heading"><h2>Create club role</h2><button type="button" className="role-icon-action" aria-label="Close" onClick={()=>setCreateRoleOpen(false)}><X size={19}/></button></div>
+                  <p>New roles begin with member-level permissions.</p>
+                  <form className="role-single-form" onSubmit={submit("AddRole")}><label>Role name<input name="name" maxLength={48} minLength={2} required placeholder="Enter role name"/></label><button className="office-role-save" disabled={busy||!!refreshError}>Add role</button></form>
+                </dialog>
+              </div>}
             </div>
           )}
           {section === "website" && (

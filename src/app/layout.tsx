@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./premium.css";
 import "./responsive.css";
+import "./mobile-system.css";
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",

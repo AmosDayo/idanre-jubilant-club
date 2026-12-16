@@ -82,7 +82,7 @@
  .directory-member-row {display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;padding:12px}
  .directory-member-row>span:first-child {width:48px;height:48px}
  .directory-member-row>span:last-child {margin-left:0;gap:4px}
- .directory-member-row>span:last-child>span {display:none}
+ .directory-member-row>span:last-child>span {display:inline;white-space:normal;text-align:right;font-size:11px}
  .club-position-badge {padding:4px 8px;font-size:11px}
  .notification-card :is(h3,p) {overflow-wrap:anywhere}
  .ijc-nav .portal-bar {display:flex;flex-wrap:wrap;gap:8px;padding:10px var(--portal-gutter)}

@@ -435,6 +435,7 @@ export default function Finance({ section }: { section: string }) {
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
+            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
             <div id="contributions" className="controls portal-filterbar">
               <input
                 type="search"

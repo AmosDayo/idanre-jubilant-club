@@ -278,7 +278,7 @@ export default function AnswerBox({
         {!embedded && (
           <button
             title="New conversation" aria-label="New conversation"
-            onClick={() => {set(p=>({...p,[mode]:[]}));type("");say("");toggle(false);}}
+            onClick={() => {if(turns.length&&!window.confirm("Start a new conversation? Save your current conversation first if you wish to keep it."))return;set(p=>({...p,[mode]:[]}));type("");say("");toggle(false);}}
             disabled={busy}
           >
             <MessageSquarePlus size={18} />

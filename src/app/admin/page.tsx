@@ -65,7 +65,9 @@ export default async function AdminOverviewPage() {
     throw new Error("Unable to load the administrator overview.");
   }
 
-  const officeResult=await supabase.rpc("club_overview");
+  const [officeResult,attendanceResult]=await Promise.all([supabase.rpc("club_overview"),supabase.rpc("accountability",{report_year:currentYear})]);
+  const attendanceData=attendanceResult.data as {events:{id:string;day:string}[];members:{joined:string|null;attended:string[]}[]}|null;
+  const attendance=attendanceResult.error||!attendanceData?null:attendanceData.members.reduce((out,m)=>{const eligible=attendanceData.events.filter(e=>!m.joined||e.day>=m.joined);const ids=new Set(m.attended);return {eligible:out.eligible+eligible.length,checked:out.checked+eligible.filter(e=>ids.has(e.id)).length};},{eligible:0,checked:0});
   const model = ledger(contributions);
   const duesCollected =
     sum(
@@ -91,7 +93,7 @@ export default async function AdminOverviewPage() {
           Overview dashboard
         </h1>
       </div>
-      <ExecutiveSummary finance={contributions} active={activeCount} actions={pendingTasks} cases={officeResult.error?null:officeResult.data?.cases||[]} attendance={null}/>
+      <ExecutiveSummary finance={contributions} active={activeCount} actions={pendingTasks} cases={officeResult.error?null:officeResult.data?.cases||[]} attendance={attendance}/>
       {position?.club_position && <MyResponsibilities role={position.club_position}/>}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[

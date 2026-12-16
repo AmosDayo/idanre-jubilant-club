@@ -109,6 +109,9 @@ const icons: Record<string, LucideIcon> = {
   Leadership: UsersRound,
   "Club finances": Wallet,
   "Payment submissions": Receipt,
+  "Review payments": Receipt,
+  "Submit & track payments": Receipt,
+  "Review pending payments": ClipboardCheck,
   "Club operations": Briefcase,
   "Elections & governance": Vote,
   "Document centre": FolderOpen,
@@ -278,7 +281,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   }, [q]);
   const groups: Record<string, string[][]> = {
     Membership: [["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"]],
-    "Club finances": [["Financial overview",finance],["Payment submissions","/dashboard/payments"],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
+    "Club finances": [["Financial overview",finance],[role==="Financial Secretary"?"Review payments":"Submit & track payments","/dashboard/payments"],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
     "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Executive Officers",office+"/officers"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
     "Elections & governance": [["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]],
     Welfare: [["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
@@ -293,7 +296,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ]} : {}),
     ...(admin ? {"Website & content":[["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]],"Communications & resources":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"]],"Knowledge & automation":[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
   };
-  const direct: string[][] = [["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
+  const direct: string[][] = [...(role==="Financial Secretary"?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
   const links = [...Object.values(groups).flat(),...direct];
   function isCurrent(href: string) {
     const [route, query] = href.split("?");
@@ -348,7 +351,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             aria-activedescendant={q.trim() && searchFocused && suggestions.length ? "portal-hit-"+Math.min(highlight,suggestions.length-1) : undefined}
             onFocus={()=>setSearchFocused(true)}
             onBlur={()=>setSearchFocused(false)}
-            placeholder="Find a page or record..."
+            placeholder="What would you like to do?"
             value={q}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {

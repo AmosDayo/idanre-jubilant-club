@@ -42,7 +42,8 @@ export async function POST(request: NextRequest) {
   });
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
   const invitationRedirect = new URL("/auth/callback", siteUrl);
-  invitationRedirect.searchParams.set("next", "/dashboard");
+  invitationRedirect.searchParams.set("next", "/reset-password");
+  invitationRedirect.searchParams.set("invite", "1");
   const { data, error } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName, phone },
     redirectTo: invitationRedirect.toString()
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
     console.error("Member invitation: Supabase could not send the invitation.", error);
     const status = /already|registered|exists/i.test(error.message) ? 409 : 502;
     return NextResponse.json({
-      error: status === 409 ? "An account already exists for that email address." : "The invitation could not be sent. Check Supabase email settings and try again."
+      error: status === 409 ? "An account already exists for that email address." : "The invitation could not be sent. Check the invitation settings and try again."
     }, { status });
   }
 

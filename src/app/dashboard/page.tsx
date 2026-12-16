@@ -235,6 +235,7 @@ export default async function DashboardPage() {
               </div>
             </section>
           )}
+          {active && <section aria-label="Quick actions" className="panel mt-5 p-5"><h2 className="serif text-2xl">What would you like to do?</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[[role==="Financial Secretary"?"Review payments":"Submit a payment","/dashboard/payments"],["Check my balance","/dashboard/ledger"],["Find a member","/members"],["Update my profile","/dashboard/settings"]].map(([label,href])=><Link key={href} href={href} className="btn btn-outline w-full">{label} →</Link>)}</div></section>}
           {active && <MemberWorkspace id={user.id}/>}
           {active && (
             <>

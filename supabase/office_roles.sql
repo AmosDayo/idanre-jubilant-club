@@ -26,10 +26,7 @@ insert into club_ops.role_catalog(name, permission_key, sort_order, assignable) 
   ('Chief Whip', 'member', 80, true),
   -- Keep existing finance workflow roles selectable for compatibility.
   ('Treasurer', 'treasurer', 90, true),
-  ('Auditor', 'auditor', 100, true),
-  -- Keep legacy title aliases assignable so existing installations can reassign them.
-  ('General Secretary', 'secretary', 900, true),
-  ('Welfare Officer', 'welfare', 910, true)
+  ('Auditor', 'auditor', 100, true)
 on conflict (name) do update set
   permission_key = excluded.permission_key,
   sort_order = excluded.sort_order,
@@ -88,7 +85,7 @@ begin
      or role_name !~ '^[A-Za-z0-9][A-Za-z0-9 /&''.-]{1,47}$' then
     raise exception 'Use 2–48 letters, numbers, spaces, or / & . - punctuation';
   end if;
-  if lower(role_name) in ('admin', 'member', 'members', 'member*', 'members*', 'ordinary member', 'financial secretary') then
+  if lower(role_name) in ('admin', 'member', 'members', 'member*', 'members*', 'ordinary member', 'financial secretary', 'general secretary', 'welfare officer', 'welfare') then
     raise exception 'That role name is reserved';
   end if;
   if exists (select from club_ops.role_catalog r where lower(r.name) = lower(role_name)) then

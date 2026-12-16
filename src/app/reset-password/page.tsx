@@ -6,6 +6,7 @@ import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
+  const [invitation, setInvitation] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +20,18 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let active = true;
     const supabase = createClient();
-    void supabase.auth.getUser().then(({ data, error: sessionError }) => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    setInvitation(new URLSearchParams(window.location.search).get("invite") === "1" || params.get("type") === "invite");
+    async function checkLink(){
+      const access_token=params.get("access_token"),refresh_token=params.get("refresh_token");
+      if(access_token&&refresh_token&&["invite","recovery"].includes(params.get("type")||"")){
+        const {error}=await supabase.auth.setSession({access_token,refresh_token});
+        window.history.replaceState(null,"",window.location.pathname+window.location.search);
+        if(error)throw error;
+      }
+      return supabase.auth.getUser();
+    }
+    void checkLink().then(({ data, error: sessionError }) => {
       if (!active) return;
       if (sessionError) console.error("Unable to check the password reset session.", sessionError);
       setHasSession(Boolean(data.user) && !sessionError);
@@ -65,16 +77,16 @@ export default function ResetPasswordPage() {
     <section className="panel w-full max-w-md p-7 md:p-10">
       <Link href="/login" className="access-back"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
       <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e5efe9] text-[#075e4b]"><ShieldCheck aria-hidden="true"/></div>
-      <div className="eyebrow">Account recovery</div>
-      <h1 className="serif mt-2 text-4xl text-[#102b3f]">Choose a new password</h1>
-      {checkingSession ? <p role="status" className="mt-4 text-sm text-slate-600">Verifying your reset link…</p>
+      <div className="eyebrow">{invitation?"Welcome to the club":"Account recovery"}</div>
+      <h1 className="serif mt-2 text-4xl text-[#102b3f]">{invitation?"Create your password":"Choose a new password"}</h1>
+      {checkingSession ? <p role="status" className="mt-4 text-sm text-slate-600">Verifying your secure link…</p>
         : updated ? <div className="mt-5 space-y-5">
-          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">Your password has been updated.</p>
+          <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">{invitation?"Your account password is ready. You can now sign in.":"Your password has been updated."}</p>
           {error&&<p role="alert">{error}</p>}
           <Link href="/login?password=updated" className="btn btn-primary w-full">Sign in with your new password</Link>
         </div>
         : !hasSession ? <div className="mt-5 space-y-5">
-          <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">This reset link is invalid or has expired. Request a new link to continue.</p>
+          <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">This link is invalid or has expired. Request a new link to continue.</p>
           <Link href="/forgot-password" className="btn btn-primary w-full">Request a new reset link</Link>
         </div>
         : <form onSubmit={submit} className="mt-6 space-y-5" aria-busy={saving}>
@@ -92,7 +104,7 @@ export default function ResetPasswordPage() {
             <input id="confirm-password" className="field mt-2" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={confirmation} onChange={(event) => setConfirmation(event.target.value)}/>
           </label>
           {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
-          <button disabled={saving} className="btn btn-primary w-full !py-3 disabled:opacity-60">{saving ? "Updating password…" : "Update password"}</button>
+          <button disabled={saving} className="btn btn-primary w-full !py-3 disabled:opacity-60">{saving ? "Updating password…" : invitation ? "Create password" : "Update password"}</button>
         </form>}
     </section>
   </main>;

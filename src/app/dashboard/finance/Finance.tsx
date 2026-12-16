@@ -10,6 +10,7 @@ import {
   Landmark as Bank,
   FileText,
   Settings,
+  Wallet, ShieldCheck, HandCoins, HeartHandshake, ClipboardList,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -29,7 +30,9 @@ import {
   type Snapshot,
 } from "./ledger";
 import "./finance.css";
+import "./finance-premium.css";
 import Overview from "./Overview";
+import RefundPayment from "./RefundPayment";
 import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
 const kinds = [
@@ -58,7 +61,7 @@ const hints: Record<string, string> = {
   Reconcile: "Record the closing statement balance for comparison with cash.",
   Close:
     "Permanently lock all postings through this date, including corrections.",
-  Reverse: "Cancel an entry in its original period. State the reason below.",
+  Reverse: "Reverse an incorrect entry in its original open period. Record the reason. This is not a bank transfer.",
 };
 const dateTime = (s: string) =>
   new Date(s).toLocaleString("en-GB", {
@@ -380,7 +383,7 @@ export default function Finance({ section }: { section: string }) {
     </option>
   ));
   return (
-    <main className="fin" id="main-content">
+    <main className="fin finance-premium" id="main-content">
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className="wrap">
         {tab !== "Overview" && (
@@ -393,7 +396,7 @@ export default function Finance({ section }: { section: string }) {
             <section className="hero">
               <Landmark size={34} />
               <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>Club finances</h1>
+              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Manage finances":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record transactions and review payments."} as Record<string,string>)[tab]}</p>
               <p>
                 {data.events.length
                   ? "Last entry · " + dateTime(data.events[0].created_at)
@@ -403,24 +406,8 @@ export default function Finance({ section }: { section: string }) {
           </>
         )}
         <nav aria-label="Finance sections">
-          {[
-            "Overview",
-            "Members",
-            "Transactions",
-            "Investments",
-            "Reports",
-
-            ...tabs.filter((t) => t === "Manage"),
-          ].map((t, i) => {
-            const Icon = [
-              ChartColumn,
-              Users,
-              Receipt,
-              Bank,
-              FileText,
-
-              Settings,
-            ][i];
+          {tabs.map((t) => {
+            const Icon = ({Overview:ChartColumn,Members:Users,Transactions:Receipt,Investments:Bank,Reports:FileText,Manage:Settings,Dues:Wallet,Outstanding:HandCoins,Welfare:HeartHandshake,Audit:ClipboardList} as Record<string,typeof ChartColumn>)[t] || ShieldCheck;
             return (
               <Link
                 key={t}
@@ -444,9 +431,10 @@ export default function Finance({ section }: { section: string }) {
               </Link>
             );
           })}
+          <Link className="finance-tab" href="/dashboard/payments"><Receipt size={16}/>{secretary?"Review & submit payments":"Submit & track payments"}</Link>
         </nav>
         {tab !== "Overview" && (
-          <h2>
+          <h2 className="finance-page-title">
             {tab === "Members"
               ? "Member statements"
               : tab === "Transactions"
@@ -460,7 +448,7 @@ export default function Finance({ section }: { section: string }) {
           </Link>
         )}
         {tab === "Members" ? (
-          <MemberStatements data={data} model={model} initial={section} />
+          <MemberStatements data={data} model={model} initial={section} onChanged={refresh} />
         ) : tab === "Overview" ? (
           <Overview
             data={data}
@@ -532,8 +520,9 @@ export default function Finance({ section }: { section: string }) {
                 <div className="finance-summary-grid">{[["Income",money(flow(list,1))],["Expenses",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
               </article>
             )}
+            {isDues&&<div className="finance-stat-grid">{[["Total charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Total paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]].map(([label,amount])=><article key={label}><span>{label}</span><strong>{amount}</strong></article>)}</div>}
             {tab === "Investments" ? (
-              <>
+              <div className="finance-investments-grid">
                 {portfolio.map((e) => (
                   <article key={e.seq}>
                     <small>
@@ -560,15 +549,15 @@ export default function Finance({ section }: { section: string }) {
                     <p>Interest received {money(e.received)}</p>
                   </article>
                 ))}
-              </>
+              </div>
             ) : (
-              <div className="scroll">
+              <div className="scroll finance-table">
                 <table>
                   <thead>
                     <tr>
                       {report[0].map((h) => (
                         <th key={h}>{h}</th>
-                      ))}
+                      ))}{tab==="Transactions"&&editor&&<th>Action</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -580,7 +569,7 @@ export default function Finance({ section }: { section: string }) {
                               ? money(Math.round(c * 100))
                               : c}
                           </td>
-                        ))}
+                        ))}{tab==="Transactions"&&editor&&<td data-label="Action">{list[i]?.kind==="Payment"&&<RefundPayment entry={list[i]} closed={data.closed} onChanged={refresh}/>}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -590,7 +579,7 @@ export default function Finance({ section }: { section: string }) {
             {report.length === 1 && <p>No matching entries.</p>}
           </>
         ) : null}
-        {tab === "Manage" && !secretary && data.admin && <article><Link href="/dashboard/office/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
+        {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
         {tab === "Manage" && secretary && (
           <article>
             {data.admin && !data.secretary && (
@@ -599,6 +588,7 @@ export default function Finance({ section }: { section: string }) {
                 entries. Pending entries do not affect balances.
               </p>
             )}
+            <div className="finance-info"><Link href="/dashboard/payments">Review submitted payments →</Link><p>Online payment submissions are reviewed separately from manual ledger entries.</p></div>
             {editor && <MemberEntries refresh={refresh} />}
             {editor && (
               <details>

@@ -1,18 +1,21 @@
 "use client";
 import { UserRound, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
+import RefundPayment from "./RefundPayment";
 import { useEffect, useState } from "react";
 import { type Snapshot, ledger, money, today, sum, download } from "./ledger";
 export default function Statements({
   data,
   model,
   initial,
+  onChanged,
 }: {
   data: Snapshot;
   model: ReturnType<typeof ledger>;
   initial: string;
+  onChanged:()=>Promise<void>;
 }) {
-  const [view, change] = useState(initial),
+  const [view, change] = useState(["mine","register","members"].includes(initial)?initial:"members"),
     [year, filter] = useState(""),
     [search, query] = useState(""),
     [selected, pick] = useState(data.me);
@@ -49,6 +52,7 @@ export default function Statements({
       (e) => e.member === id && e.period?.startsWith(year),
     );
   const [due, paid, out] = totals(items);
+  const canRefund=data.me===data.secretary&&data.verified&&!data.admin;
   const years = [
     ...new Set([
       today().slice(0, 4),
@@ -346,7 +350,7 @@ export default function Statements({
               ...(year ? [["Earlier years outstanding", previous]] : []),
             ].map(([k, v]) => (
               <div
-                className="rounded-xl bg-emerald-50 p-4 text-emerald-950"
+                className="finance-statement-metric"
                 key={k}
               >
                 {k}
@@ -415,7 +419,7 @@ export default function Statements({
                         "Amount",
                       ].map((t) => (
                         <th key={t}>{t}</th>
-                      ))}
+                      ))}{canRefund&&<th>Action</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -426,7 +430,7 @@ export default function Statements({
                         <td data-label="Period">{e.period?.slice(0, 7)}</td>
                         <td data-label="Type">{e.kind}</td>
                         <td data-label="Description">{e.note}</td>
-                        <td data-label="Amount">{money(sum([e]))}</td>
+                        <td data-label="Amount">{money(sum([e]))}</td>{canRefund&&<td data-label="Action">{e.kind==="Payment"&&<RefundPayment entry={e} closed={data.closed} onChanged={onChanged}/>}</td>}
                       </tr>
                     ))}
                   </tbody>

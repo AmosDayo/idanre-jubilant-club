@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
@@ -163,7 +165,7 @@ export default function OfficePage({ section }: { section: string }) {
     if (o.error || f.error || !o.data || !f.data) {
       const failures=[o.error,f.error].filter(Boolean);
       if (!failures.length || !failures.every(e=>isTransientRefresh(e))) set(null);
-      setRefreshError("Club office refresh failed. Retry before making changes.");
+      setRefreshError("Club office refresh failed. Reconnecting automatically; changes are paused.");
       say(
         "Club office requires active membership. Administrators should verify through the admin dashboard.",
       );
@@ -175,7 +177,7 @@ export default function OfficePage({ section }: { section: string }) {
         typeof o.data.officers !== "object" || Array.isArray(o.data.officers) ||
         !Array.isArray(f.data.events) || !Array.isArray(f.data.people)) {
       set(null);
-      setRefreshError("The office returned incomplete records. Retry to reload the verified workspace.");
+      setRefreshError("The office returned incomplete records. Reconnecting automatically.");
       return;
     }
     const appointedIds = [
@@ -196,18 +198,18 @@ export default function OfficePage({ section }: { section: string }) {
       if (request!==revision.current) return;
       if (roleResult.error) {
         if (!isTransientRefresh(roleResult.error)) set(null);
-        setRefreshError("Officer roles could not be loaded. Retry before making changes.");
+        setRefreshError("Officer roles could not be loaded. Reconnecting automatically; changes are paused.");
         return;
       }
       if (request!==revision.current) return;
       if (directoryResult.error) {
         if (!isTransientRefresh(directoryResult.error)) set(null);
-        setRefreshError("The member directory could not be loaded. Retry before making changes.");
+        setRefreshError("The member directory could not be loaded. Reconnecting automatically; changes are paused.");
         return;
       }
       if (!Array.isArray(roleResult.data) || !roleResult.data.every((role:unknown)=>typeof role==="string") || !Array.isArray(directoryResult.data)) {
         set(null);
-        setRefreshError("The appointment directory returned incomplete records. Please retry.");
+        setRefreshError("The appointment directory returned incomplete records. Reconnecting automatically.");
         return;
       }
       roles = roleResult.data;
@@ -220,7 +222,7 @@ export default function OfficePage({ section }: { section: string }) {
         if (request!==revision.current) return;
       if (current.error) {
         if (!isTransientRefresh(current.error)) set(null);
-        setRefreshError("Current officer assignments could not be loaded. Retry before making changes.");
+        setRefreshError("Current officer assignments could not be loaded. Reconnecting automatically; changes are paused.");
         return;
       }
         appointedProfiles = current.data || [];
@@ -238,16 +240,11 @@ export default function OfficePage({ section }: { section: string }) {
     });
   }, [db]);
   useEffect(() => {
-    load();
-    const t = setInterval(load, 30000);
-    window.addEventListener("focus", load);
-    window.addEventListener("club-members-changed", load);
+    const stop = startAutoRefresh(load);
     const channel = db.channel("office-member-updates").on("postgres_changes", { event: "UPDATE", schema: "public", table: "finance_control" }, load).subscribe();
     return () => {
       revision.current++;
-      clearInterval(t);
-      window.removeEventListener("focus", load);
-      window.removeEventListener("club-members-changed", load);
+      stop();
       void db.removeChannel(channel);
     };
   }, [db, load]);
@@ -255,7 +252,7 @@ export default function OfficePage({ section }: { section: string }) {
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p>{refreshError || msg || "Opening club office…"}</p>{(refreshError || msg) && <button onClick={load}>Retry</button>}
+        <p>{refreshError || msg || "Opening club office…"}</p>
       </main>
     );
   const { o, f, info, appointedProfiles, directoryMembers, roles } = state,
@@ -310,7 +307,7 @@ export default function OfficePage({ section }: { section: string }) {
     fields: Record<string, string> = {},
     form?: HTMLFormElement,
   ) {
-    if (busy || refreshError) {if(refreshError) say("Retry the refresh before making changes.");return;}
+    if (busy || refreshError) {if(refreshError) say("Waiting for automatic workspace verification.");return;}
     wait(true);
     say("");
     try {
@@ -555,7 +552,7 @@ export default function OfficePage({ section }: { section: string }) {
           </>
         )}
       </header>
-      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError} <button type="button" onClick={load}>Retry</button></div>}
+      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError}</div>}
       {msg && (
         <p
           role="status"
@@ -954,7 +951,7 @@ export default function OfficePage({ section }: { section: string }) {
                 c.stage === "Approved" &&
                 secretary &&
                 button("Post", c.id)}
-              {c.kind==="Meeting"&&o.verified&&publish&&!refreshError&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"}/>}
+              {c.kind==="Meeting"&&o.verified&&publish&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"||!!refreshError}/>}
               {o.verified &&
                 c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||

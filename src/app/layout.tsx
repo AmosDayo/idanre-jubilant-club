@@ -1,3 +1,4 @@
+import AutomaticPageRefresh from "@/components/AutomaticPageRefresh";
 import Assistant from "@/components/Assistant";
 import PortalSession from "@/components/PortalSession";
 import type { Metadata } from "next";
@@ -37,6 +38,7 @@ export default function RootLayout({
       <body>
         {children}
         <PortalSession />
+        <AutomaticPageRefresh />
         <Assistant />
       </body>
     </html>

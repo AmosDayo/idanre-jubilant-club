@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 type Row = {
@@ -36,9 +38,7 @@ export default function MemberEntries({
     fail("");
   }, [member]);
   useEffect(() => {
-    void load();
-    const timer = setInterval(load, 30000);
-    return () => clearInterval(timer);
+    return startAutoRefresh(load);
   }, [load]);
   async function review(op: string, id: string) {
     if (
@@ -71,9 +71,7 @@ export default function MemberEntries({
       </h3>
       {error && <p role="alert">{error}</p>}
       {!member && (
-        <button type="button" onClick={load}>
-          Refresh queue ({rows.length})
-        </button>
+        <p role="status">Automatically updated queue ({rows.length})</p>
       )}
       {rows.map((r) => (
         <div

@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import PositionTree from "./PositionTree";
@@ -10,7 +12,7 @@ export default function ExecutiveOfficers({appointments}:{appointments:Record<st
  const [duties,setDuties]=useState<Duty[]>([]),[names,setNames]=useState<Record<string,string>>({}),[query,setQuery]=useState(""),[filter,setFilter]=useState("all"),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  const [view,setView]=useState<"tree"|"directory">("tree"),[avatars,setAvatars]=useState<Record<string,string>>({});
  const ids=Array.from(new Set(Object.values(appointments).filter(Boolean))).sort().join(",");
- useEffect(()=>{let current=true;async function load(){setLoading(true);setError("");const db=createClient();const [d,m]=await Promise.all([db.from("club_role_duties").select("role_name,description,duties,reports_to").order("role_name"),ids?db.from("member_directory").select("id,full_name,avatar_url").in("id",ids.split(",")):Promise.resolve({data:[],error:null})]);if(!current)return;if(d.error||m.error){setError("Unable to load the leadership directory. Refresh to try again.");setLoading(false);return;}const photos=await signedAvatarUrls(db,m.data||[]);if(!current)return;setAvatars(Object.fromEntries(photos));setDuties(d.data||[]);setNames(Object.fromEntries((m.data||[]).map(p=>[p.id,p.full_name])));setLoading(false);}void load();const timer=setInterval(load,60000);return()=>{current=false;clearInterval(timer);};},[ids]);
+ useEffect(()=>{let current=true;async function load(){const db=createClient();const [d,m]=await Promise.all([db.from("club_role_duties").select("role_name,description,duties,reports_to").order("role_name"),ids?db.from("member_directory").select("id,full_name,avatar_url").in("id",ids.split(",")):Promise.resolve({data:[],error:null})]);if(!current)return;if(d.error||m.error){setError("Leadership records unavailable. Reconnecting automatically.");setLoading(false);return;}const photos=await signedAvatarUrls(db,m.data||[]);if(!current)return;setError("");setAvatars(Object.fromEntries(photos));setDuties(d.data||[]);setNames(Object.fromEntries((m.data||[]).map(p=>[p.id,p.full_name])));setLoading(false);}const stop=startAutoRefresh(load);return()=>{current=false;stop();};},[ids]);
  const order=["President","Vice President","Immediate Past President","General Secretary","Secretary","Financial Secretary","Treasurer","Auditor","PRO","Social/ Welfare Director","Welfare Officer","Chief Whip"];
  const all=[...new Set([...duties.map(d=>d.role_name),...Object.keys(appointments)])].filter(r=>!["Member","Members","Members*"].includes(r)).sort((a,b)=>(order.includes(a)?order.indexOf(a):100)-(order.includes(b)?order.indexOf(b):100)||a.localeCompare(b));
  const shown=all.filter(r=>{const id=appointments[r];return (filter==="all"||(filter==="assigned"?!!id:!id))&&(r+" "+(names[id]||"")).toLowerCase().includes(query.trim().toLowerCase());});

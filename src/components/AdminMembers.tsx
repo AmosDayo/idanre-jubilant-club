@@ -138,7 +138,7 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
   }
 
   async function deleteMember() {
-    if (!selected || !window.confirm(`Permanently delete ${selected.full_name || selected.email || "this member"} and their account data? This cannot be undone.`)) return;
+    if (!selected || !window.confirm(`Permanently delete ${selected.full_name || selected.email || "this member"} and their sign-in account? Financial history is retained. This cannot be undone.`)) return;
     setDeleting(true);
     setNotice("");
     try {
@@ -150,7 +150,7 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
       const result = await response.json();
       setMembers((current) => current.filter((member) => member.id !== selected.id));
       window.dispatchEvent(new Event("club-members-changed"));
-      if (result.auditWarning) setPageNotice(result.auditWarning);
+      setPageNotice(result.auditWarning || "Member account deleted successfully.");
       setSelected(null);
     } catch (failure) {
       console.error("Unable to delete member account.", failure);
@@ -189,7 +189,7 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
     {selected && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#102b3f]/70 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div ref={dialogRef} className="my-auto w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl sm:p-6" style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem)" }} role="dialog" aria-modal="true" aria-labelledby="manage-member-title" tabIndex={-1}>
       <div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 id="manage-member-title" className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name || "Member"}</h3><p className="mt-1 text-sm text-slate-600">{selected.email}</p></div><button type="button" className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={() => setSelected(null)} aria-label="Close dialog">✕</button></div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option><option>Rejected</option></select></label><label className="text-sm font-medium">System access<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
-      <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their Auth account and related club records.</p></div>
+      <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their sign-in account and profile. Financial and approval history is retained.</p></div>
       {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
       <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={deleting || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => void deleteMember()}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>
     </div></div>}

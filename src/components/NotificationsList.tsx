@@ -47,7 +47,7 @@ export default function NotificationsList({ userId, initial }: { userId: string;
           {!item.read_at && <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#075e4b]" aria-label="Unread notification"/>}
         </div>
       </li>)}
-      {!visible.length && <li className="portal-empty"><Bell size={28}/><h3>{items.length ? "No matching notifications" : "You’re all caught up"}</h3><p>{items.length ? "Try changing your search or filter." : "Club event and announcement updates will appear here."}</p></li>}
+      {!visible.length && <li className="portal-empty"><Bell size={28}/><h3>{items.length ? "No matching notifications" : "You’re all caught up"}</h3><p>{items.length ? "Try changing your search or filter." : "Payment updates, reminders and club announcements will appear here."}</p></li>}
     </ol>
   </div>;
 }

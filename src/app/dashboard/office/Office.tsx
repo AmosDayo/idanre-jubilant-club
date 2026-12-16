@@ -1,4 +1,5 @@
 "use client";
+import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
 import {
@@ -949,6 +950,7 @@ export default function OfficePage({ section }: { section: string }) {
                 c.stage === "Approved" &&
                 secretary &&
                 button("Post", c.id)}
+              {c.kind==="Meeting"&&o.verified&&publish&&!refreshError&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"}/>}
               {o.verified &&
                 c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||
@@ -993,7 +995,7 @@ function Evidence({ id, upload }: { id: string; upload: boolean }) {
   );
   async function list() {
     const r = await bucket.list(id, { limit: 100 });
-    if (r.error) say(r.error.message);
+    if (r.error) say("Unable to complete the request. Please try again.");
     else set(r.data.map((f) => f.name));
   }
   async function save(file: File) {
@@ -1011,7 +1013,7 @@ function Evidence({ id, upload }: { id: string; upload: boolean }) {
       id + "/" + crypto.randomUUID() + "." + ext[file.type],
       file,
     );
-    say(r.error?.message || "Uploaded.");
+    say(r.error ? "Upload failed. Please retry." : "Uploaded successfully.");
     await list();
   }
   async function open(name: string) {

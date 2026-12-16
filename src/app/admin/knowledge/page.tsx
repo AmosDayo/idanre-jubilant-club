@@ -90,7 +90,7 @@ export default function Knowledge() {
     <main className="mx-auto max-w-6xl space-y-6 p-6 pb-28">
       <header className="portal-hero">
         <small>ADMINISTRATION · ASK JUBILANT</small>
-        <h1>AI Knowledge Centre</h1>
+        <h1>Knowledge Centre</h1>
         <p>
           Review the exact text and audience before publishing. Never include
           bank details, medical records or ballots.

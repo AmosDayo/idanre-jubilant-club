@@ -46,7 +46,7 @@ export default function AdminAnnouncements() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Notifications could not be prepared.");
       const emailMessage = result.emailStatus === "not-configured"
-        ? " Email needs Resend configuration."
+        ? " Email delivery is currently unavailable."
         : result.emailStatus === "failed"
           ? ` ${result.emailPending} email${result.emailPending === 1 ? "" : "s"} still need delivery.`
           : result.emailSent

@@ -30,7 +30,7 @@ export default function AdminApplications({ initialApplications }: { initialAppl
       const emailMessage = result.emailStatus === "sent"
         ? " The applicant was emailed."
         : result.emailStatus === "not-configured"
-          ? " Email was not sent because Resend is not configured."
+          ? " Email delivery is currently unavailable."
           : " The decision was saved, but the email could not be sent.";
       setNotice(`Application ${outcome}.${emailMessage}`);
     } catch (failure) {

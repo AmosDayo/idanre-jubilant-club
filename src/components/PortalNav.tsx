@@ -90,6 +90,7 @@ const icons: Record<string, LucideIcon> = {
   Applications: Inbox,
   "Manage members": UserCog,
   "Roles & permissions": ShieldCheck,
+  "Executive Officers": UsersRound,
   "Manage events": CalendarDays,
   Communications: MessagesSquare,
   "Manage documents": FileText,
@@ -275,11 +276,11 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const groups: Record<string, string[][]> = {
     Membership: [["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"]],
     "Club finances": [["Financial overview",finance],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
-    "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
+    "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Executive Officers",office+"/officers"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
     "Elections & governance": [["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]],
     Welfare: [["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
     "Document centre": [["Document library","/resources"],["Constitution","/resources?q=constitution"]],
-    ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions",office+"/roles"]]} : {}),
+    ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions","/admin/roles"]]} : {}),
     ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? {"Financial administration":[
       ...(admin ? [["Audit trail","/admin/audit-log"]] : []),
       ...(role === "Financial Secretary" ? [["Post entries",finance+"/manage"]] : []),

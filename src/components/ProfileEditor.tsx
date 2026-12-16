@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import {useRouter} from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Camera, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -42,6 +43,7 @@ const emptyProfile: MemberProfile = {
 };
 
 export default function ProfileEditor({ memberId, initial, initialAvatarPreviewUrl = null }: Props) {
+  const router=useRouter();
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<MemberProfile>({ ...emptyProfile, ...initial });
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(initialAvatarPreviewUrl);
@@ -91,6 +93,7 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(saving)return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -115,10 +118,11 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
       if (saveError) throw saveError;
       setNotice("Your profile has been updated.");
       closeEditor();
-      window.location.reload();
+      router.refresh();
+      window.dispatchEvent(new Event("club-members-changed"));
     } catch (failure) {
       console.error("Unable to update member profile.", failure);
-      setError("Your profile could not be saved. Check that the latest database schema is installed, then try again.");
+      setError("Your profile could not be saved. Check your details and connection, then try again.");
     } finally {
       setSaving(false);
     }
@@ -126,8 +130,8 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
 
   async function uploadAvatar(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-      setError("Choose an image smaller than 5 MB.");
+    if (!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError("Choose a JPG, PNG, WebP or AVIF image smaller than 5 MB.");
       return;
     }
     setError("");

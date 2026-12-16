@@ -162,7 +162,7 @@ export default function Finance({ section }: { section: string }) {
     "Investments",
     "Transactions",
     "Audit",
-    ...(secretary || data.admin ? ["Manage"] : []),
+    ...(secretary ? ["Manage"] : []),
   ];
   const tab = ["mine", "register"].includes(section)
     ? "Members"
@@ -301,6 +301,7 @@ export default function Finance({ section }: { section: string }) {
           kind: row.kind,
           imported: true,
         }));
+        if (items.some((item) => item.kind === "Assign")) throw Error("Use Roles & Permissions to assign officers.");
         if (items.some((item) => item.kind === "Expense"))
           throw Error("Submit expenses in Club office for review.");
       } else {
@@ -586,7 +587,8 @@ export default function Finance({ section }: { section: string }) {
             {report.length === 1 && <p>No matching entries.</p>}
           </>
         ) : null}
-        {tab === "Manage" && (data.admin || secretary) && (
+        {tab === "Manage" && !secretary && data.admin && <article><Link href="/dashboard/office/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
+        {tab === "Manage" && secretary && (
           <article>
             {data.admin && !data.secretary && (
               <p role="status">
@@ -651,41 +653,7 @@ export default function Finance({ section }: { section: string }) {
                 void submit(e.currentTarget);
               }}
             >
-              {data.admin ? (
-                <>
-                  <input type="hidden" name="kind" value="Assign" />
-                  <div className="secretary-picker"><label htmlFor="secretary-search">Find an active member</label><input id="secretary-search" type="search" placeholder="Search name or current office" value={memberQuery} onChange={e => setMemberQuery(e.target.value)}/><label>
-                    Assign Financial Secretary
-                    <span className="mt-1 block text-xs text-slate-600">
-                      Every active member is selectable. Assigning a current
-                      officer moves them from their existing office.
-                    </span>
-                    {directory === null && <p role="alert">Active member directory unavailable. Refresh before assigning access.</p>}
-                    <select name="member" disabled={directory === null} defaultValue={data.secretary || ""} key={data.secretary || "vacant"}>
-                      <option value="">
-                        {data.secretary
-                          ? "Remove access"
-                          : "Select an active member"}
-                      </option>
-                      {(directory || []).filter(p => p.id === data.secretary || (p.full_name + " " + (Object.keys(officers).find(k => officers[k] === p.id) || "")).toLowerCase().includes(memberQuery.trim().toLowerCase())).map((p) => {
-                        const office = Object.keys(officers).find(
-                          (k) => officers[k] === p.id,
-                        );
-                        return (
-                          <option key={p.id} value={p.id}>
-                            {p.full_name}
-                            {office ? " · " + office : ""}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </label><small>{directory?.length ?? 0} active directory members</small></div>
-                  <label>
-                    Reason
-                    <input name="note" required minLength={2} />
-                  </label>
-                </>
-              ) : !editor ? (
+              {!editor ? (
                 <>
                   {factor.secret && (
                     <p>
@@ -867,9 +835,7 @@ export default function Finance({ section }: { section: string }) {
               <button disabled={busy} type="submit">
                 {busy
                   ? "Working…"
-                  : data.admin
-                    ? "Update access"
-                    : editor
+                  : editor
                       ? "Post to ledger"
                       : factor.id
                         ? "Verify code"

@@ -67,3 +67,6 @@ From Admin overview open Club finances → Manage. Assign an active non-admin me
 All active members see the posted names, notes, amounts and audit history. Never enter account numbers, credentials or personal contact details. Review club disclosure rules before import. Legacy contributions are separate. Use one cutover date and avoid double-counting opening cash, investments and historical payments.
 Charge dues or levies by billing month before recording payments. Payment counts as cash income. Investment principal transfers change cash but are excluded from income and expenses. Projections use simple actual/365 interest. Record interest and returned principal separately. Reconcile compares the statement to end-of-day ledger cash. Reverse errors before closing a period. Close is irreversible. Export filtered reports as CSV or print to PDF.
 For isolated database tests install @electric-sql/pglite temporarily and run node tests/finance.mjs from the project root. Before rollout test with two signed-in browsers, verify updates and check the Supabase backup and recovery plan.
+
+### Unified officer appointments
+Apply `supabase/secure_officer_permissions.sql` after the existing office and finance scripts before using the unified appointment interface. Run `npm test` on an isolated database (the tests use PGlite). Do not run appointment tests against production.

@@ -114,6 +114,9 @@ const sections: Record<string, [string, string, string]> = {
   ],
 };
 export default function OfficePage({ section }: { section: string }) {
+  const [roleTab,setRoleTab]=useState("Appointments");
+  const [roleQuery,setRoleQuery]=useState("");
+  const [roleStatus,setRoleStatus]=useState("all");
   const [filter, setFilter] = useState(""),
     [stage, setStage] = useState("all");
   const [title, kind, description] = sections[section] || [
@@ -156,7 +159,7 @@ export default function OfficePage({ section }: { section: string }) {
     let appointedProfiles: AppointedProfile[] = [];
     let directoryMembers: AppointedProfile[] = [];
     let roles: string[] = [];
-    if (o.data.role === "Admin") {
+    if (f.data.admin) {
       const [roleResult, directoryResult] = await Promise.all([
         db.rpc("club_role_list"),
         loadActiveDirectory(db),
@@ -216,10 +219,13 @@ export default function OfficePage({ section }: { section: string }) {
       </main>
     );
   const { o, f, info, appointedProfiles, directoryMembers, roles } = state,
-    admin = o.role === "Admin",
+    admin = f.admin,
     secretary = o.role === "Financial Secretary",
     welfareOfficer = ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
-    publish = ["Admin", "General Secretary", "Secretary", "President"].includes(o.role);
+    publish = admin || ["General Secretary", "Secretary", "President"].includes(o.role);
+  const assignedId=(name:string)=>(name==="Financial Secretary"?f.secretary:o.officers[name])||"";
+  const allRoles=roles.filter(name=>name!=="Members*");
+  const shownRoles=allRoles.filter(name=>{const id=assignedId(name);return (roleStatus==="all"||(roleStatus==="assigned"?!!id:!id))&&(name+" "+(appointedProfiles.find(p=>p.id===id)?.full_name||"")).toLowerCase().includes(roleQuery.trim().toLowerCase());});
   const options = [
     "Dispute",
     "Welfare",
@@ -323,6 +329,13 @@ export default function OfficePage({ section }: { section: string }) {
           ];
         if (action === "Post")
           batch = [{ kind: "Expense", approval: fields.id }];
+        if (action === "Office") {
+          if (!admin || !o.verified) throw Error("Verified administrator required.");
+          if (fields.person === undefined) throw Error("Select an active member or Vacant.");
+          if (fields.person && !directoryMembers.some(p=>p.id===fields.person && ["Active","Dues Paid"].includes(p.membership_status))) throw Error("Choose an active member.");
+          if ((fields.person||"")===assignedId(fields.kind)) {say("No appointment change needed.");return;}
+          if (fields.kind === "Financial Secretary") {const note=fields.note?.trim()||"";if(note.length<2||note.length>180)throw Error("Enter a reason (2–180 characters).");batch=[{kind:"Assign",member:fields.person,day:today(),note}];}
+        }
         if (
           !confirm(
             action === "Bill"
@@ -369,6 +382,14 @@ export default function OfficePage({ section }: { section: string }) {
               ? await db.rpc("club_role_add", { p_name: fields.name })
               : await db.rpc("club_action", { payload: { ...fields, action } });
         if (result.error) throw result.error;
+        if(action==="Office") {
+          const [nextOffice,nextFinance]=await Promise.all([db.rpc("club_overview"),db.rpc("finance_read")]);
+          if(nextOffice.error||nextFinance.error)throw Error("Appointment submitted but verification unavailable. Refresh before retrying.");
+          const actual=(fields.kind==="Financial Secretary"?nextFinance.data.secretary:nextOffice.data.officers[fields.kind])||"";
+          if(actual!==(fields.person||""))throw Error("Appointment could not be confirmed. Refresh before retrying.");
+          if(fields.person&&(Object.entries(nextOffice.data.officers).some(([name,id])=>id===fields.person&&name!==fields.kind)||(fields.kind!=="Financial Secretary"&&nextFinance.data.secretary===fields.person)))throw Error("Conflicting appointment detected. Refresh before retrying.");
+          window.dispatchEvent(new Event("club-members-changed"));
+        }
       }
       form?.reset();
       say(
@@ -549,7 +570,10 @@ export default function OfficePage({ section }: { section: string }) {
         <>
           {section === "roles" && (
             <div className="space-y-6">
-              <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+              <div className="portal-filterbar">{["Appointments","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>setRoleTab(t)}>{t}</button>)}</div>
+              {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have ordinary member permissions.</p></section>}
+              {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
+              {roleTab==="Appointments" && <><div className="finance-summary-grid">{[["Club roles",allRoles.length],["Assigned",allRoles.filter(r=>assignedId(r)).length],["Vacant",allRoles.filter(r=>!assignedId(r)).length]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><div className="portal-filterbar"><input type="search" aria-label="Search roles or members" placeholder="Search roles or members" value={roleQuery} onChange={e=>setRoleQuery(e.target.value)}/><select aria-label="Appointment status" value={roleStatus} onChange={e=>setRoleStatus(e.target.value)}><option value="all">All roles</option><option value="assigned">Assigned</option><option value="vacant">Vacant</option></select></div><div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
                 <section
                   aria-labelledby="office-appointments-heading"
                   className="min-w-0 space-y-4"
@@ -570,26 +594,16 @@ export default function OfficePage({ section }: { section: string }) {
                     </div>
                     <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
                       {
-                        roles.filter(
-                          (role) =>
-                            role !== "Members*" &&
-                            role !== "Financial Secretary",
-                        ).length
+                        allRoles.length
                       }{" "}
                       assignable roles
                     </span>
                   </div>
                   <div className="grid gap-3 xl:grid-cols-2">
-                    {roles
-                      .filter(
-                        (role) =>
-                          role !== "Members*" &&
-                          role !== "Financial Secretary",
-                      )
-                      .map((roleName) => (
+                    {shownRoles.map((roleName) => (
                         <form
                           className="office-role-assignment-form"
-                          key={roleName + o.officers[roleName]}
+                          key={roleName + assignedId(roleName)}
                           onSubmit={submit("Office", { kind: roleName })}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -603,12 +617,12 @@ export default function OfficePage({ section }: { section: string }) {
                             </div>
                             <span
                               className={
-                                o.officers[roleName]
+                                assignedId(roleName)
                                   ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
                                   : "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
                               }
                             >
-                              {o.officers[roleName] ? "Assigned" : "Vacant"}
+                              {assignedId(roleName) ? "Assigned" : "Vacant"}
                             </span>
                           </div>
                           <div className="office-role-assignment-controls">
@@ -616,7 +630,7 @@ export default function OfficePage({ section }: { section: string }) {
                               Member
                               <select
                                 name="person"
-                                defaultValue={o.officers[roleName] || ""}
+                                defaultValue={assignedId(roleName) || ""}
                               >
                                 <option value="">Vacant</option>
                                 {eligibleOfficerCandidates(
@@ -658,6 +672,7 @@ export default function OfficePage({ section }: { section: string }) {
                                 ))}
                               </select>
                             </label>
+                            {roleName==="Financial Secretary"&&<label>Reason for appointment change<input name="note" required minLength={2} maxLength={180}/></label>}
                             <button
                               className="office-role-save"
                               disabled={busy}
@@ -667,43 +682,7 @@ export default function OfficePage({ section }: { section: string }) {
                           </div>
                         </form>
                       ))}
-                    {roles.includes("Financial Secretary") && (
-                      <article className="office-role-finance-card">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <h3 className="font-semibold text-[#102b3f]">
-                              Financial Secretary
-                            </h3>
-                            <p className="mt-1 text-xs">
-                              Managed separately in Club finances
-                            </p>
-                          </div>
-                          <span
-                            className={
-                              f.secretary
-                                ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
-                                : "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
-                            }
-                          >
-                            {f.secretary ? "Assigned" : "Vacant"}
-                          </span>
-                        </div>
-                        <p className="mt-4 text-sm">
-                          {f.secretary
-                            ? appointedProfiles.find(
-                                (person) => person.id === f.secretary,
-                              )?.full_name || "Current appointee"
-                            : "No current appointee"}
-                        </p>
-                        <Link
-                          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#075e4b] underline underline-offset-4"
-                          href="/dashboard/finance/manage"
-                        >
-                          Manage finance assignment
-                          <ArrowRight size={15} aria-hidden="true" />
-                        </Link>
-                      </article>
-                    )}
+
                   </div>
                 </section>
 
@@ -724,8 +703,7 @@ export default function OfficePage({ section }: { section: string }) {
                         administration access.
                       </li>
                       <li>
-                        Financial Secretary assignments use the separate
-                        finance workflow.
+                        Financial Secretary appointments use the audited finance workflow here.
                       </li>
                     </ul>
                   </section>
@@ -778,7 +756,7 @@ export default function OfficePage({ section }: { section: string }) {
                       download(
                         [
                           ["Member", "ID"],
-                          ...f.people.map((person) => [person.name, person.id]),
+                          ...directoryMembers.map((person) => [person.full_name, person.id]),
                         ],
                         "active-members",
                       )
@@ -788,7 +766,7 @@ export default function OfficePage({ section }: { section: string }) {
                     Export active roster
                   </button>
                 </article>
-              </div>
+              </div></>}
             </div>
           )}
           {section === "website" && (

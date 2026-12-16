@@ -108,6 +108,7 @@ const icons: Record<string, LucideIcon> = {
   Notifications: Bell,
   Leadership: UsersRound,
   "Club finances": Wallet,
+  "Payment submissions": Receipt,
   "Club operations": Briefcase,
   "Elections & governance": Vote,
   "Document centre": FolderOpen,
@@ -277,7 +278,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   }, [q]);
   const groups: Record<string, string[][]> = {
     Membership: [["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"]],
-    "Club finances": [["Financial overview",finance],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
+    "Club finances": [["Financial overview",finance],["Payment submissions","/dashboard/payments"],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
     "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Executive Officers",office+"/officers"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
     "Elections & governance": [["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]],
     Welfare: [["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],

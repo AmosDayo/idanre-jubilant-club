@@ -95,6 +95,7 @@ export default async function MemberLedgerPage() {
               Dispute an entry
             </Link>
           </p>
+          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Notify the club of a payment</Link>}
           {model ? (
             <>
               <div className="my-5 grid gap-3 sm:grid-cols-2">

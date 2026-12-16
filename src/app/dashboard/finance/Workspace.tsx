@@ -14,7 +14,7 @@ export default async function FinancePage({
   ) {
     return (
       <main className="p-8">
-        This environment needs the club Supabase configuration.
+        The club finance workspace is temporarily unavailable.
       </main>
     );
   }

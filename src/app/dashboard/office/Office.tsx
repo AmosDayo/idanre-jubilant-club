@@ -157,6 +157,15 @@ export default function OfficePage({ section }: { section: string }) {
       );
       return;
     }
+    // Reject malformed or incomplete snapshots before the render path.
+    if (!Array.isArray(o.data.cases) || !Array.isArray(o.data.history) ||
+        !Array.isArray(o.data.archive) || !o.data.officers ||
+        typeof o.data.officers !== "object" || Array.isArray(o.data.officers) ||
+        !Array.isArray(f.data.events) || !Array.isArray(f.data.people)) {
+      set(null);
+      setRefreshError("The office returned incomplete records. Retry to reload the verified workspace.");
+      return;
+    }
     const appointedIds = [
       ...new Set(
         [...Object.values(o.data.officers || {}), f.data.secretary || ""].filter(
@@ -184,7 +193,12 @@ export default function OfficePage({ section }: { section: string }) {
         setRefreshError("The member directory could not be loaded. Retry before making changes.");
         return;
       }
-      roles = roleResult.data || [];
+      if (!Array.isArray(roleResult.data) || !roleResult.data.every((role:unknown)=>typeof role==="string") || !Array.isArray(directoryResult.data)) {
+        set(null);
+        setRefreshError("The appointment directory returned incomplete records. Please retry.");
+        return;
+      }
+      roles = roleResult.data;
       directoryMembers = directoryResult.data || [];
       if (appointedIds.length) {
         const current = await db

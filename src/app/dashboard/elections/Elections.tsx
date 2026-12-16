@@ -5,10 +5,12 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type FormEvent,
 } from "react";
 import { LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isTransientRefresh } from "@/lib/refresh-errors";
 import { count, prepare, seal, unlock } from "./ballot";
 
 type Candidate = { code: string; name: string; statement: string };
@@ -108,21 +110,27 @@ export default function Elections() {
     id: string;
     counts: Record<string, number>;
   } | null>(null);
+  const revision=useRef(0);
+  const [refreshError,setRefreshError]=useState("");
   const load = useCallback(async () => {
+    const request=++revision.current;
     const { data, error } = await db.rpc("election_list");
-    if (error) {
-      set(null);
+    if (request!==revision.current) return;
+    if (error || !data) {
+      if (!isTransientRefresh(error)) set(null);
+      setRefreshError("Election records could not be refreshed. Retry before taking action.");
       say(
         "Elections are unavailable. Check membership, connection and election setup.",
       );
       return;
     }
+    setRefreshError("");
     set(data);
   }, [db]);
   useEffect(() => {
     load();
     const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    return () => {revision.current++;clearInterval(t);};
   }, [load]);
   async function post(payload: Record<string, unknown>) {
     const { error } = await db.rpc("election_action", { payload });
@@ -132,7 +140,7 @@ export default function Elections() {
   const submit =
     (action: string, c?: Contest) => async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-      if (busy) return;
+      if (busy || refreshError) return;
       const form = e.currentTarget,
         fields = new FormData(form),
         get = (s: string) => String(fields.get(s) || "");
@@ -269,6 +277,7 @@ export default function Elections() {
         must still be active to participate. A minimum of two candidates and
         three submitted ballots is required for results.
       </p>
+      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError} <button type="button" onClick={load}>Retry</button></div>}
       {notice && (
         <div
           className="sticky top-2 z-20 rounded-xl bg-amber-100 p-4 text-slate-900"
@@ -308,7 +317,7 @@ export default function Elections() {
                 autoComplete="new-password"
               />
             </label>
-            <button disabled={busy}>Download encrypted key</button>
+            <button disabled={busy || !!refreshError}>Download encrypted key</button>
           </form>
           <form onSubmit={submit("create")}>
             <h2>2. Verify key & open nominations</h2>
@@ -325,7 +334,7 @@ export default function Elections() {
               Voting ends (WAT)
               <input name="ends" type="datetime-local" required />
             </label>
-            <button disabled={busy}>Create election</button>
+            <button disabled={busy || !!refreshError}>Create election</button>
           </form>
         </details>
       )}
@@ -378,7 +387,7 @@ export default function Elections() {
             c.phase === "Nominations" &&
             (c.nominated ? (
               <form onSubmit={submit("withdraw", c)}>
-                <button disabled={busy}>Withdraw nomination</button>
+                <button disabled={busy || !!refreshError}>Withdraw nomination</button>
               </form>
             ) : (
               <form onSubmit={submit("stand", c)}>
@@ -391,7 +400,7 @@ export default function Elections() {
                     required
                   />
                 </label>
-                <button disabled={busy}>Submit nomination</button>
+                <button disabled={busy || !!refreshError}>Submit nomination</button>
               </form>
             ))}
           {c.phase === "Voting" && c.eligible && !c.voted && (
@@ -417,7 +426,7 @@ export default function Elections() {
                   ),
                 )}
               </fieldset>
-              <button disabled={busy}>Cast secret ballot</button>
+              <button disabled={busy || !!refreshError}>Cast secret ballot</button>
             </form>
           )}
           {state?.admin &&
@@ -431,7 +440,7 @@ export default function Elections() {
                     Public reason
                     <input name="text" required minLength={5} maxLength={250} />
                   </label>
-                  <button disabled={busy}>Cancel election</button>
+                  <button disabled={busy || !!refreshError}>Cancel election</button>
                 </form>
               </details>
             )}
@@ -449,12 +458,12 @@ export default function Elections() {
                   <>
                     <form onSubmit={submit("tally", c)}>
                       <KeyFields />
-                      <button disabled={busy}>Count locally</button>
+                      <button disabled={busy || !!refreshError}>Count locally</button>
                     </form>
                     {preview?.id === c.id && (
                       <form onSubmit={submit("count", c)}>
                         <Result contest={c} results={preview.counts} />
-                        <button disabled={busy}>
+                        <button disabled={busy || !!refreshError}>
                           {c.owner ? "Submit first count" : "Verify & publish"}
                         </button>
                       </form>

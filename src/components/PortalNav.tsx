@@ -1,5 +1,6 @@
 "use client";
 import { createClient } from "@/lib/supabase/client";
+import { isTransientRefresh } from "@/lib/refresh-errors";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -195,7 +196,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       const id = userId || (await db.auth.getUser()).data.user?.id;
       if (!id) return;
       const [{ data, error }, positionResult] = await Promise.all([db.rpc("portal_role"), db.from("member_directory").select("club_position").eq("id",id).maybeSingle()]);
-      if (alive && version === roleRequest) { assign(error ? "" : data || ""); setPosition(positionResult.error ? null : positionResult.data?.club_position || null); setAccountId(id); }
+      if (alive && version === roleRequest) { if (!error || !isTransientRefresh(error)) assign(error ? "" : data || ""); if (!positionResult.error || !isTransientRefresh(positionResult.error,positionResult.status)) setPosition(positionResult.error ? null : positionResult.data?.club_position || null); setAccountId(id); }
     }
     void refreshRole();
     const roleTimer = setInterval(refreshRole, 30000);

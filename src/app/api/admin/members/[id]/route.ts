@@ -51,7 +51,7 @@ export async function DELETE(
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(id);
   if (deleteError) {
     console.error("Admin member deletion: the Auth account could not be deleted.", deleteError);
-    return NextResponse.json({ error: "The member account could not be deleted." }, { status: 500 });
+    return NextResponse.json({ error: "Account removal was not completed. Related records or stored files may require review. No successful deletion has been confirmed." }, { status: 409 });
   }
 
   const { error: auditError } = await adminClient.from("admin_audit_log").insert({

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isTransientRefresh } from "@/lib/refresh-errors";
 import { money, today } from "@/app/dashboard/finance/ledger";
 type Person = {
   id: string;
@@ -33,14 +34,15 @@ export default function Accountability({ id }: { id?: string }) {
     [error, say] = useState(""),
     [revision, reload] = useState(0);
   useEffect(() => {
-    let alive = true;
+    let alive = true, request=0;
     const db = createClient();
     async function load() {
+      const seq=++request;
       const r = await db.rpc("accountability", {
         report_year: year ? Number(year) : null,
       });
-      if (alive) {
-        show(r.data);
+      if (alive && seq===request) {
+        if (!r.error || !isTransientRefresh(r.error,r.status)) show(r.data);
         say(
           r.error
             ? "Official records are unavailable. Check your membership and try again."
@@ -166,7 +168,7 @@ export default function Accountability({ id }: { id?: string }) {
           </>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error} <button type="button" onClick={()=>reload(n=>n+1)}>Retry</button></p>}
       {!data && !error && <p>Loading official records…</p>}
       {data && !id && (
         <>

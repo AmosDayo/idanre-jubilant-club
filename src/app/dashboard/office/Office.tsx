@@ -4,11 +4,13 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type FormEvent,
 } from "react";
 import Link from "next/link";
 import { Search, ArrowRight, Download, Plus, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isTransientRefresh } from "@/lib/refresh-errors";
 import {
   ledger,
   today,
@@ -136,14 +138,20 @@ export default function OfficePage({ section }: { section: string }) {
   const [msg, say] = useState(""),
     [busy, wait] = useState(false),
     [factor, enrol] = useState({ id: "", secret: "" });
+  const revision=useRef(0);
+  const [refreshError,setRefreshError]=useState("");
   const load = useCallback(async () => {
+    const request=++revision.current;
     const [o, f, info] = await Promise.all([
       db.rpc("club_overview"),
       db.rpc("finance_read"),
       db.from("club_identity").select("info").maybeSingle(),
     ]);
-    if (o.error || f.error) {
-      set(null);
+    if (request!==revision.current) return;
+    if (o.error || f.error || !o.data || !f.data) {
+      const failures=[o.error,f.error].filter(Boolean);
+      if (!failures.length || !failures.every(e=>isTransientRefresh(e))) set(null);
+      setRefreshError("Club office refresh failed. Retry before making changes.");
       say(
         "Club office requires active membership. Administrators should verify through the admin dashboard.",
       );
@@ -164,14 +172,16 @@ export default function OfficePage({ section }: { section: string }) {
         db.rpc("club_role_list"),
         loadActiveDirectory(db),
       ]);
+      if (request!==revision.current) return;
       if (roleResult.error) {
-        set(null);
-        say("Officer roles could not be loaded. Apply the office roles database update and retry.");
+        if (!isTransientRefresh(roleResult.error)) set(null);
+        setRefreshError("Officer roles could not be loaded. Retry before making changes.");
         return;
       }
+      if (request!==revision.current) return;
       if (directoryResult.error) {
-        set(null);
-        say("The member directory could not be loaded for role assignments. Please retry.");
+        if (!isTransientRefresh(directoryResult.error)) set(null);
+        setRefreshError("The member directory could not be loaded. Retry before making changes.");
         return;
       }
       roles = roleResult.data || [];
@@ -181,14 +191,17 @@ export default function OfficePage({ section }: { section: string }) {
           .from("profiles")
           .select("id,full_name,role,membership_status")
           .in("id", appointedIds);
-        if (current.error) {
-          set(null);
-          say("Current officer assignments could not be loaded. Please retry.");
-          return;
-        }
+        if (request!==revision.current) return;
+      if (current.error) {
+        if (!isTransientRefresh(current.error)) set(null);
+        setRefreshError("Current officer assignments could not be loaded. Retry before making changes.");
+        return;
+      }
         appointedProfiles = current.data || [];
       }
     }
+    if (request!==revision.current) return;
+    setRefreshError("");
     set({
       o: o.data,
       f: f.data,
@@ -205,6 +218,7 @@ export default function OfficePage({ section }: { section: string }) {
     window.addEventListener("club-members-changed", load);
     const channel = db.channel("office-member-updates").on("postgres_changes", { event: "UPDATE", schema: "public", table: "finance_control" }, load).subscribe();
     return () => {
+      revision.current++;
       clearInterval(t);
       window.removeEventListener("focus", load);
       window.removeEventListener("club-members-changed", load);
@@ -215,7 +229,7 @@ export default function OfficePage({ section }: { section: string }) {
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p>{msg || "Opening club office…"}</p>
+        <p>{refreshError || msg || "Opening club office…"}</p>{(refreshError || msg) && <button onClick={load}>Retry</button>}
       </main>
     );
   const { o, f, info, appointedProfiles, directoryMembers, roles } = state,
@@ -261,7 +275,7 @@ export default function OfficePage({ section }: { section: string }) {
     fields: Record<string, string> = {},
     form?: HTMLFormElement,
   ) {
-    if (busy) return;
+    if (busy || refreshError) {if(refreshError) say("Retry the refresh before making changes.");return;}
     wait(true);
     say("");
     try {
@@ -424,7 +438,7 @@ export default function OfficePage({ section }: { section: string }) {
       );
     };
   const button = (action: string, id: string) => (
-    <button disabled={busy} onClick={() => run(action, { id })}>
+    <button disabled={busy || !!refreshError} onClick={() => run(action, { id })}>
       {action}
     </button>
   );
@@ -503,6 +517,7 @@ export default function OfficePage({ section }: { section: string }) {
           </>
         )}
       </header>
+      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError} <button type="button" onClick={load}>Retry</button></div>}
       {msg && (
         <p
           role="status"
@@ -530,7 +545,7 @@ export default function OfficePage({ section }: { section: string }) {
               />
             </label>
           )}
-          <button disabled={busy}>
+          <button disabled={busy || !!refreshError}>
             {factor.id ? "Verify" : "Use authenticator"}
           </button>
         </form>
@@ -675,7 +690,7 @@ export default function OfficePage({ section }: { section: string }) {
                             {roleName==="Financial Secretary"&&<label>Reason for appointment change<input name="note" required minLength={2} maxLength={180}/></label>}
                             <button
                               className="office-role-save"
-                              disabled={busy}
+                              disabled={busy || !!refreshError}
                             >
                               Save appointment
                             </button>
@@ -739,7 +754,7 @@ export default function OfficePage({ section }: { section: string }) {
                       required
                     />
                   </label>
-                  <button className="office-role-save" disabled={busy}>
+                  <button className="office-role-save" disabled={busy || !!refreshError}>
                     <Plus size={16} aria-hidden="true" />
                     Add role
                   </button>
@@ -803,7 +818,7 @@ export default function OfficePage({ section }: { section: string }) {
                     />
                   </label>
                 ))}
-                <button disabled={busy}>Publish details</button>
+                <button disabled={busy || !!refreshError}>Publish details</button>
               </form>
             </details>
           )}
@@ -832,7 +847,7 @@ export default function OfficePage({ section }: { section: string }) {
                   required
                 />
               </label>
-              <button disabled={busy}>Update schedule</button>
+              <button disabled={busy || !!refreshError}>Update schedule</button>
             </form>
           </details>
           <details>
@@ -856,7 +871,7 @@ export default function OfficePage({ section }: { section: string }) {
                   required
                 />
               </label>
-              <button disabled={busy}>Review batch</button>
+              <button disabled={busy || !!refreshError}>Review batch</button>
             </form>
           </details>
           <details>
@@ -883,7 +898,7 @@ export default function OfficePage({ section }: { section: string }) {
                     <option>Income</option>
                   </select>
                 </label>
-                <button disabled={busy}>Publish once</button>
+                <button disabled={busy || !!refreshError}>Publish once</button>
               </form>
             ))}
           </details>
@@ -977,7 +992,7 @@ export default function OfficePage({ section }: { section: string }) {
                 name="detail"
               />
             </label>
-            <button disabled={busy}>Submit</button>
+            <button disabled={busy || !!refreshError}>Submit</button>
           </form>
         </details>
       )}
@@ -1079,7 +1094,7 @@ export default function OfficePage({ section }: { section: string }) {
                         : "Outcome"}
                       <textarea name="detail" required minLength={3} />
                     </label>
-                    <button disabled={busy}>Close item</button>
+                    <button disabled={busy || !!refreshError}>Close item</button>
                   </form>
                 )}
             </article>

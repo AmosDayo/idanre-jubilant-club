@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isTransientRefresh } from "@/lib/refresh-errors";
 import {
   ledger,
   money,
@@ -91,11 +92,17 @@ export default function Finance({ section }: { section: string }) {
       db.rpc("club_overview"),
       db.rpc("club_roster"),
     ]);
-    const directoryResult = data?.admin && !error ? await loadActiveDirectory(db) : null;
+    if (id !== version.current) return;
+    if (error || !data) {
+      if (!isTransientRefresh(error)) {set(null);setDirectory(null);setOfficers({});setBudgets(null);}
+      fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Retry before posting." : "Finance access could not be verified. Sign in or retry.");
+      return;
+    }
+    const directoryResult = data.admin ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
-    set(error ? null : { ...data, people: roster.data ?? data.people });
-    setOfficers(office.data?.officers || {});
+    set({ ...data, people: roster.data ?? data.people });
+    if (!office.error) setOfficers(office.data?.officers || {});
     setBudgets(
       office.error
         ? null
@@ -264,7 +271,7 @@ export default function Finance({ section }: { section: string }) {
           ]),
         ];
   async function submit(form: HTMLFormElement) {
-    if (busy) return;
+    if (busy || error) { if (error) say("Refresh and verify access before posting."); return; }
     const fields = new FormData(form);
     wait(true);
     say("");
@@ -375,6 +382,7 @@ export default function Finance({ section }: { section: string }) {
   ));
   return (
     <main className="fin" id="main-content">
+      {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error} <button type="button" onClick={refresh}>Retry</button></div>}
       <div className="wrap">
         {tab !== "Overview" && (
           <>
@@ -832,7 +840,7 @@ export default function Finance({ section }: { section: string }) {
                   )}
                 </>
               )}
-              <button disabled={busy} type="submit">
+              <button disabled={busy || !!error} type="submit">
                 {busy
                   ? "Working…"
                   : editor

@@ -581,7 +581,7 @@ body:has(.membership-access) .chat-window:not(.chat-full) {
 .access-sheet .access-kicker{font-size:11px;color:#79551e;letter-spacing:.15em;font-weight:700}
 .access-sheet form{gap:17px;margin-top:24px}
 .access-step{gap:15px}
-.access-field input{height:60px;border-radius:12px;border:1px solid #879b94;color:#102b3f;background:#fff;font-size:16px}
+.access-field input{height:60px;border-radius:12px;border:1px solid #71867e;color:#102b3f;background:#fff;font-size:16px}
 .access-field label{top:19px;font-size:15px;color:#435a53}
 .access-field>svg{color:#435a53}
 .access-field input:is(:focus,:not(:placeholder-shown),:autofill)+label{color:#064e3b}

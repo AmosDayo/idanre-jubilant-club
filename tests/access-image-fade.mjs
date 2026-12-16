@@ -3,11 +3,11 @@ const css=readFileSync("src/components/access.css","utf8"),layout=readFileSync("
 const inset=css.split("/* Inset heritage panel")[1];assert.ok(inset);
 assert.match(inset,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
 assert.match(inset,/border-radius:24px/);assert.match(inset,/width:min\(100%,480px\)/);
-assert.match(inset,/background:#fff/);assert.match(inset,/border:1px solid #879b94/);
+assert.match(inset,/background:#fff/);assert.match(inset,/border:1px solid #71867e/);
 assert.doesNotMatch(css,/mask-image:linear-gradient\(to right/);
 assert.match(inset,/@media\(max-width:880px\)/);
 assert.match(layout,/Rooted in heritage/);assert.match(layout,/SignInPhoto key=\{hero\}/);
 const lum=h=>{const c=h.match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 for(const c of ["102b3f","415669","435a53","79551e","064e3b"])assert.ok(contrast(c,"ffffff")>=4.5,c);
-assert.ok(contrast("879b94","ffffff")>=3);
+assert.ok(contrast("71867e","ffffff")>=3);
 console.log("Inset authentication layout and contrast contracts passed");

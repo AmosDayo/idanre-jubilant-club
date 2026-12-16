@@ -269,10 +269,7 @@ export default function Elections() {
           Participation is recorded separately.
         </p>
       </header>
-      <nav className="election-links">
-        <Link href="/dashboard/office/polls">Advisory polls</Link>
-        <Link href="/dashboard/office">Club office & verification</Link>
-      </nav>
+      
       <p>
         Active non-admin members at creation form the electoral roll. Members
         must still be active to participate. A minimum of two candidates and

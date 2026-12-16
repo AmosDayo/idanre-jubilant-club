@@ -219,6 +219,13 @@ export default async function PublicSite({
       ? storedContent.quickLinks
       : fallbackContent.quickLinks,
   };
+  const [{data:approvedLeadership,error:leadershipError},{data:publishedStories,error:storiesError}]=await Promise.all([
+    supabase.rpc("club_published_leadership"),
+    supabase.from("club_public_stories").select("id,kind,title,category,summary,body,image_url,project_status,published_at").not("published_at","is",null).lte("published_at",now).order("published_at",{ascending:false}).limit(section?100:12)
+  ]);
+  if(leadershipError||storiesError) console.error("Public editorial content unavailable",{leadershipError,storiesError});
+  content.executives=Array.isArray(approvedLeadership)?approvedLeadership:[];
+  const stories=(publishedStories||[]) as {id:string;kind:string;title:string;category:string;summary:string;body:string;image_url:string;project_status:string;published_at:string}[];
   const gallery = (galleryData || []) as GalleryItem[];
   const events = (eventsData || []) as EventItem[];
   const {data:pastEventsData}=section==="events"?await supabase.from("events").select("id,title,description,event_date,venue").is("cancelled_at",null).lt("event_date",now).order("event_date",{ascending:false}).limit(24):{data:[]};
@@ -631,6 +638,11 @@ export default async function PublicSite({
           </>
         )}
 
+        {(!section||section==="projects"||section==="events")&&["Project","News"].filter(kind=>!section||(section==="projects"?kind==="Project":kind==="News")).map(kind=>{
+          const items=stories.filter(story=>story.kind===kind).slice(0,section?100:3);
+          if(!items.length&&!section)return null;
+          return <section key={kind} className="public-editorial-section mx-auto max-w-7xl px-6 py-12"><div className="eyebrow">{kind==="News"?"Club updates":"Community impact"}</div><h2 className="serif text-3xl mt-2">{kind==="News"?"Latest news":"Published projects"}</h2>{items.length?<div className="public-editorial-grid">{items.map(story=><article className="panel overflow-hidden" key={story.id}>{story.image_url&&<div className="relative aspect-video"><Image src={story.image_url} alt="" fill unoptimized sizes="(min-width:768px) 33vw,100vw" className="object-cover"/></div>}<div className="public-editorial-copy"><div className="text-xs font-medium text-[#075e4b]">{story.category}{story.project_status&&" · "+story.project_status}</div><h3 className="text-xl font-semibold mt-2">{story.title}</h3><time className="text-xs text-slate-500" dateTime={story.published_at}>{new Date(story.published_at).toLocaleDateString("en-GB",{dateStyle:"long",timeZone:"Africa/Lagos"})}</time><p className="mt-3 text-sm leading-6">{story.summary}</p>{story.body&&<details className="mt-3"><summary className="font-semibold text-sm text-[#075e4b]">Read more</summary><p className="mt-3 whitespace-pre-wrap text-sm leading-7">{story.body}</p></details>}</div></article>)}</div>:<p className="mt-4 text-sm text-slate-600">No {kind==="News"?"public news articles":"public project updates"} have been published yet.</p>}</section>
+        })}
         {(!section || section === "leadership") && (
           <>
             {" "}

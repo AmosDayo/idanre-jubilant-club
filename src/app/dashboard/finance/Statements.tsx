@@ -1,7 +1,7 @@
 "use client";
 import { UserRound, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
-import RefundPayment from "./RefundPayment";
+
 import { useEffect, useState } from "react";
 import { type Snapshot, ledger, money, today, sum, download } from "./ledger";
 export default function Statements({
@@ -52,7 +52,7 @@ export default function Statements({
       (e) => e.member === id && e.period?.startsWith(year),
     );
   const [due, paid, out] = totals(items);
-  const canRefund=data.me===data.secretary&&data.verified&&!data.admin;
+  const canRefund=(data.me===data.secretary||data.admin)&&data.verified;
   const years = [
     ...new Set([
       today().slice(0, 4),
@@ -430,7 +430,7 @@ export default function Statements({
                         <td data-label="Period">{e.period?.slice(0, 7)}</td>
                         <td data-label="Type">{e.kind}</td>
                         <td data-label="Description">{e.note}</td>
-                        <td data-label="Amount">{money(sum([e]))}</td>{canRefund&&<td data-label="Action">{e.kind==="Payment"&&<RefundPayment entry={e} closed={data.closed} onChanged={onChanged}/>}</td>}
+                        <td data-label="Amount">{money(sum([e]))}</td>{canRefund&&<td data-label="Action">{e.kind==="Payment"&&<Link href={"/dashboard/finance/refunds?receipt="+e.seq}>Open refunds</Link>}</td>}
                       </tr>
                     ))}
                   </tbody>

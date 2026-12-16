@@ -257,8 +257,8 @@ export default function OfficePage({ section }: { section: string }) {
     );
   const { o, f, info, appointedProfiles, directoryMembers, roles } = state,
     admin = f.admin,
-    secretary = o.role === "Financial Secretary",
-    welfareOfficer = ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
+    secretary = o.role === "Financial Secretary" || (admin && o.verified),
+    welfareOfficer = (admin && o.verified) || ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
     publish = admin || ["General Secretary", "Secretary", "President"].includes(o.role);
   const assignedId=(name:string)=>(name==="Financial Secretary"?f.secretary:o.officers[name])||"";
   const allRoles=roles.filter(name=>!/^(ordinary member|members?\*?)$/i.test(name.trim()));
@@ -283,7 +283,7 @@ export default function OfficePage({ section }: { section: string }) {
     if (key === "billing") return secretary;
     if (key === "audit") return admin || o.role === "Auditor";
     if (key === "approvals")
-      return [
+      return (admin && o.verified) || [
         "Financial Secretary",
         "Treasurer",
         "President",
@@ -625,7 +625,7 @@ export default function OfficePage({ section }: { section: string }) {
               <div className="portal-filterbar">{["Appointments","Roles & duties","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
               {roleTab==="Roles & duties" && <RoleDuties roles={roles} disabled={!!refreshError}/>}
               {roleTab==="History" && <RoleDutyHistory/>}
-              {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have member permissions.</p></section>}
+              {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Verified administrators and the Financial Secretary may post ledger entries, manage billing and reconcile accounts. Independent reviewers remain required. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have member permissions.</p></section>}
               {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
               {roleTab==="Appointments" && <div className="role-workspace">
                 <div className="role-stat-grid">{[["Club roles",allRoles.length],["Assigned",allRoles.filter(r=>assignedId(r)).length],["Vacant",allRoles.filter(r=>!assignedId(r)).length]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
@@ -941,8 +941,8 @@ export default function OfficePage({ section }: { section: string }) {
                 ))}
               {o.verified &&
                 c.kind === "Expense" &&
-                ((c.stage === "Open" && o.role === "Treasurer") ||
-                  (c.stage === "Verified" && o.role === "President")) && (
+                c.author !== o.me && ((c.stage === "Open" && (admin || o.role === "Treasurer")) ||
+                  (c.stage === "Verified" && (admin || o.role === "President"))) && (
                   <>
                     {button("Approve", c.id)} {button("Reject", c.id)}
                   </>
@@ -950,7 +950,7 @@ export default function OfficePage({ section }: { section: string }) {
               {o.verified &&
                 c.kind === "Expense" &&
                 c.stage === "Approved" &&
-                secretary &&
+                c.author === o.me && secretary &&
                 button("Post", c.id)}
               {c.kind==="Meeting"&&o.verified&&publish&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"||!!refreshError}/>}
               {o.verified &&

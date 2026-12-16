@@ -2,8 +2,10 @@
 import { createClient } from "@/lib/supabase/client";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { displayClubPosition } from "@/lib/club-position";
+import "./portal-navigation.css";
 import {
   House,
   Wallet,
@@ -47,6 +49,9 @@ import {
   Bell,
   ChevronDown,
   X,
+  Sparkles,
+  ChevronRight,
+  Globe2,
 } from "lucide-react";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import SignOutButton from "./SignOutButton";
@@ -100,21 +105,42 @@ const icons: Record<string, LucideIcon> = {
   "Club office": Briefcase,
   Notifications: Bell,
   Leadership: UsersRound,
+  "Club finances": Wallet,
+  "Club operations": Briefcase,
+  "Elections & governance": Vote,
+  "Document centre": FolderOpen,
+  "Membership administration": UserCog,
+  "Financial administration": Landmark,
+  "Website & content": Globe2,
+  "Financial overview": ChartColumn,
+  "Member statements": BookOpen,
+  "Dues": HandCoins,
+  "Outstanding balances": Receipt,
+  "Member directory": Contact,
+  "Birthdays & celebrations": PartyPopper,
+  "Meetings & minutes": MessagesSquare,
+  "Advisory polls": ClipboardCheck,
+  "AI Knowledge Centre": Sparkles,
+  "Ask Jubilant AI": Sparkles,
 };
-export default function PortalNav({
-  admin = false,
-  userId,
-}: {
-  admin?: boolean;
-  userId?: string;
-}) {
-  const path = usePathname(),
-    unread = useUnreadNotificationCount(userId);
+export default function PortalNav(props: { admin?: boolean; userId?: string }) {
+  return <Suspense fallback={null}><PortalNavigation {...props}/></Suspense>;
+}
+function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?: string }) {
+  const path = usePathname(), params = useSearchParams(), router = useRouter();
+  const [accountId, setAccountId] = useState(userId || "");
+  const unread = useUnreadNotificationCount(accountId || undefined);
+  const [position, setPosition] = useState<string | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const mobileMenu = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+  const [highlight, setHighlight] = useState(0);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [small, collapse] = useState(false),
     [open, toggle] = useState(false);
   const [expanded, expand] = useState<string[]>([]);
   // Only menu labels are remembered. The current role still determines the links.
-  const storageKey = "ijc-sidebar-sections";
+  const storageKey = "ijc-sidebar-sections-v2";
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
@@ -138,7 +164,7 @@ export default function PortalNav({
   const home = admin ? "/admin" : "/dashboard";
   useEffect(() => {
     toggle(false);
-  }, [path]);
+  }, [path, params]);
   useEffect(() => {
     collapse(localStorage.getItem("ijc-nav") === "small");
   }, []);
@@ -152,18 +178,30 @@ export default function PortalNav({
     [hits, results] = useState<string[][]>([]);
   const election = "/dashboard/elections";
   useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {e.preventDefault(); toggle(false); searchInput.current?.focus();}
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  useEffect(() => {if (open) drawer.current?.querySelector<HTMLButtonElement>(".mobile")?.focus();}, [open]);
+  useEffect(() => {
     const db = createClient();
     let alive = true;
     theme(localStorage.getItem("ijc-theme") === "dark");
     let roleRequest = 0;
     async function refreshRole() {
       const version = ++roleRequest;
-      const { data, error } = await db.rpc("portal_role");
-      if (alive && version === roleRequest) assign(error ? "" : data || "");
+      const id = userId || (await db.auth.getUser()).data.user?.id;
+      if (!id) return;
+      const [{ data, error }, positionResult] = await Promise.all([db.rpc("portal_role"), db.from("member_directory").select("club_position").eq("id",id).maybeSingle()]);
+      if (alive && version === roleRequest) { assign(error ? "" : data || ""); setPosition(positionResult.error ? null : positionResult.data?.club_position || null); setAccountId(id); }
     }
     void refreshRole();
     const roleTimer = setInterval(refreshRole, 30000);
     window.addEventListener("focus", refreshRole);
+    window.addEventListener("club-members-changed", refreshRole);
+    const roleChannel = db.channel("sidebar-role-refresh").on("postgres_changes", {event:"UPDATE",schema:"public",table:"finance_control"},refreshRole).subscribe();
     async function refresh() {
       const { data } = await db.rpc("election_list");
       if (alive)
@@ -193,6 +231,8 @@ export default function PortalNav({
       alive = false;
       clearInterval(roleTimer);
       window.removeEventListener("focus", refreshRole);
+      window.removeEventListener("club-members-changed", refreshRole);
+      void db.removeChannel(roleChannel);
       clearInterval(timer);
     };
   }, [userId]);
@@ -207,7 +247,7 @@ export default function PortalNav({
         db.from("club_resources").select("title,category"),
         db.from("events").select("title").is("cancelled_at", null),
         db.from("announcements").select("title"),
-        db.rpc("club_roster"),
+        db.from("member_directory").select("id,full_name,club_position").ilike("full_name", "%" + term.replace(/[%_]/g,"") + "%").limit(10),
         db.rpc("portal_topics"),
       ]);
       const matches: string[][] = [];
@@ -216,7 +256,7 @@ export default function PortalNav({
       for (const r of events.data || []) matches.push([r.title, "/events"]);
       for (const r of news.data || []) matches.push([r.title, "/updates"]);
       for (const r of people.data || [])
-        matches.push([r.name, "/members/" + r.id]);
+        matches.push([r.full_name + (r.club_position ? " · " + displayClubPosition(r.club_position) : ""), "/members/" + r.id]);
       for (const r of meetings.data || [])
         matches.push([r.label, office + "/" + r.kind.toLowerCase() + "s"]);
       if (current)
@@ -232,96 +272,39 @@ export default function PortalNav({
     };
   }, [q]);
   const groups: Record<string, string[][]> = {
-    Finances: [
-      ["Overview", finance],
-      ["Statements", finance + "/members"],
-      ["Transactions", finance + "/transactions"],
-      ["Investments", finance + "/investments"],
-      ["Reports", finance + "/reports"],
-    ],
-    Membership: [
-      ["Directory", "/members"],
-      ["Accountability", "/dashboard/accountability"],
-      ["Celebrations", "/dashboard/community"],
-    ],
-    Activities: [
-      ["Meetings", office + "/meetings"],
-      ["Events", "/events"],
-      ["Announcements", "/updates"],
-      ["Projects", office + "/projects"],
-    ],
-    Elections: [
-      ["Vote & nominate", election],
-      ["Polls", office + "/polls"],
-      ["Results", election + "?view=history"],
-    ],
-    Welfare: [
-      ["Welfare fund", finance + "/welfare"],
-      ["Requests & history", office + "/welfare"],
-    ],
-    Documents: [
-      ["Document library", "/resources"],
-      ["Constitution", "/resources?q=constitution"],
-    ],
-    ...(admin ||
-    ["Financial Secretary", "Treasurer", "President", "Auditor"].includes(role)
-      ? {
-          Administration: [
-            ...(admin
-              ? [
-                  ["Applications", "/admin/applications"],
-                  ["AI Knowledge Centre", "/admin/knowledge"],
-                  ["Manage members", "/admin/members"],
-                  ["Roles & permissions", office + "/roles"],
-                  ["Manage events", "/admin/events"],
-                  ["Communications", "/admin/announcements"],
-                  ["Manage documents", "/admin/resources"],
-
-                  ["Secretary access", finance + "/manage"],
-                  ["Audit trail", "/admin/audit-log"],
-                  ["Club details", office + "/website"],
-                  ["Content management", "/admin/content"],
-                  ["Media", "/admin/media"],
-                ]
-              : []),
-            ...(role === "Financial Secretary"
-              ? [
-                  ["Post entries", finance + "/manage"],
-                  ["Billing", office + "/billing"],
-                ]
-              : []),
-            ...(role === "Auditor" ? [["Audit trail", office + "/audit"]] : []),
-
-            ...([
-              "Financial Secretary",
-              "Treasurer",
-              "President",
-              "Auditor",
-            ].includes(role)
-              ? [["Expense approvals", office + "/approvals"]]
-              : []),
-          ],
-        }
-      : {}),
-    "My account": admin
-      ? [["Settings", "/admin/settings"]]
-      : [
-          ["Profile", "/members/" + userId],
-          ["Settings", "/dashboard/settings"],
-          ["Club office", office],
-          ["Notifications", "/dashboard/notifications"],
-        ],
+    Membership: [["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"]],
+    "Club finances": [["Financial overview",finance],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
+    "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
+    "Elections & governance": [["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]],
+    Welfare: [["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
+    "Document centre": [["Document library","/resources"],["Constitution","/resources?q=constitution"]],
+    ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions",office+"/roles"]]} : {}),
+    ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? {"Financial administration":[
+      ...(admin ? [["Secretary access",finance+"/manage"],["Audit trail","/admin/audit-log"]] : []),
+      ...(role === "Financial Secretary" && !admin ? [["Post entries",finance+"/manage"]] : []),
+      ...(role === "Financial Secretary" ? [["Billing",office+"/billing"]] : []),
+      ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
+      ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
+    ]} : {}),
+    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["AI Knowledge Centre","/admin/knowledge"]]} : {}),
   };
-  const links = Object.values(groups).flat();
-  const suggestions = [
-    ...links.filter(([label]) =>
-      label.toLowerCase().includes(q.trim().toLowerCase()),
-    ),
-    ...hits,
-  ];
-  const crumb =
-    links.find(([, href]) => href === path)?.[0] ||
-    path.split("/").pop()?.replaceAll("-", " ");
+  const direct: string[][] = [["Ask Jubilant AI","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
+  const links = [...Object.values(groups).flat(),...direct];
+  function isCurrent(href: string) {
+    const [route, query] = href.split("?");
+    if (route !== path) return false;
+    if (query) return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
+    return !(route === election && params.get("view")==="history") && !(route === "/resources" && params.get("q")==="constitution");
+  }
+  function groupCurrent(items: string[][]) {
+    return items.some(([,href])=>isCurrent(href)) || (items.some(([,href])=>href==="/members") && path.startsWith("/members/") && path!=="/members/"+accountId);
+  }
+  const activeGroup = Object.entries(groups).find(([,items])=>groupCurrent(items))?.[0];
+  useEffect(()=>{if(activeGroup) expand(old=>old.includes(activeGroup)?old:[...old,activeGroup]);},[activeGroup]);
+  const suggestions = Array.from(new Map([[ "Dashboard",home],...links,...hits].filter(([label])=>label?.toLowerCase().includes(q.trim().toLowerCase())).map(item=>[item.join("|"),item])).values()).slice(0,12);
+  const crumb = links.find(([,href])=>isCurrent(href))?.[0] || path.split("/").pop()?.replaceAll("-"," ");
+  useEffect(()=>setHighlight(0),[q,hits]);
+  function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
   const shortcuts = [
     ["Home", home, House],
     ["Finances", finance, Wallet],
@@ -339,35 +322,47 @@ export default function PortalNav({
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          toggle(false);
+          if (open) closeDrawer();
         }
       }}
     >
       <div className="portal-bar">
         <Link href={home}>Home</Link>
         {path !== home && (
-          <span className="truncate capitalize"> / {crumb}</span>
+          <span className="portal-crumb truncate capitalize"><ChevronRight size={14}/>{crumb}</span>
         )}
         <div className="portal-search">
           <Search size={16} />
           <input
-            aria-label="Search club records"
-            placeholder="Search club"
+            ref={searchInput}
+            aria-label="Search pages and club records"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={!!q.trim() && searchFocused}
+            aria-controls="portal-search-results"
+            aria-activedescendant={q.trim() && searchFocused && suggestions.length ? "portal-hit-"+Math.min(highlight,suggestions.length-1) : undefined}
+            onFocus={()=>setSearchFocused(true)}
+            onBlur={()=>setSearchFocused(false)}
+            placeholder="Find a page or record..."
             value={q}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") search("");
+              if (e.key === "Escape") {search("");setSearchFocused(false);}
+              if(e.key === "ArrowDown"){e.preventDefault();setHighlight(i=>Math.min(i+1,Math.max(0,suggestions.length-1)));}
+              if(e.key === "ArrowUp"){e.preventDefault();setHighlight(i=>Math.max(0,i-1));}
+              if(e.key === "Enter" && q.trim() && suggestions.length){e.preventDefault();router.push(suggestions[Math.min(highlight,suggestions.length-1)][1]);search("");setSearchFocused(false);searchInput.current?.blur();}
             }}
           />
-          {q.trim() && (
-            <div>
+          <kbd className="portal-search-shortcut">Ctrl K</kbd>
+          {q.trim() && searchFocused && (
+            <div id="portal-search-results" role="listbox">
               {suggestions.length
                 ? suggestions.map(([label, href], i) => (
-                    <Link key={i} href={href} onClick={() => search("")}>
+                    <Link id={"portal-hit-"+i} role="option" aria-selected={i===highlight} key={label+href} href={href} onMouseDown={e=>e.preventDefault()} onClick={() => {search("");setSearchFocused(false);}}>
                       {label}
                     </Link>
                   ))
-                : "No matches yet"}
+                : <p className="p-3 text-sm">No matching pages or records.</p>}
             </div>
           )}
         </div>
@@ -404,10 +399,10 @@ export default function PortalNav({
           }}
         />
       )}
-      <aside aria-label="Portal navigation">
+      <aside ref={drawer} aria-label="Portal navigation" id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
         <div className="ijc-brand">
           <Link href="/">
-            IJ <span>Idanre Jubilant Club</span>
+            <strong className="ijc-monogram">IJ</strong><span>Idanre Jubilant Club<small>{admin ? "Management portal" : "Member portal"}</small></span>
           </Link>
           <button
             className="desk"
@@ -422,9 +417,7 @@ export default function PortalNav({
           <button
             className="mobile"
             aria-label="Close menu"
-            onClick={() => {
-              toggle(false);
-            }}
+            onClick={closeDrawer}
           >
             <X />
           </button>
@@ -438,6 +431,7 @@ export default function PortalNav({
             }
           }}
         >
+          <div className="rail-section-label">Workspace</div>
           <Link
             title="Dashboard"
             aria-label="Dashboard"
@@ -447,17 +441,19 @@ export default function PortalNav({
             <House size={18} />
             <span>Dashboard</span>
           </Link>
-          {Object.entries(groups).map(([title, items]) => {
-            const Icon = icons[title],
-              shown = expanded.includes(title);
+          {Object.entries(groups).map(([title, items], index) => {
+            const Icon = icons[title] || FolderOpen,
+              shown = expanded.includes(title), current = groupCurrent(items);
             return (
-              <div key={title}>
+              <div key={title} className="rail-group">
+                {index===6 && <div className="rail-section-label">Administration</div>}
                 <button
                   type="button"
                   title={title}
                   aria-label={title}
-                  aria-expanded={shown}
-                  aria-controls={"rail-" + title.replace(" ", "-")}
+                  aria-expanded={shown && (!small || open)}
+                  data-current={current}
+                  aria-controls={"rail-" + index}
                   onClick={() => {
                     const compact =
                       small && window.matchMedia("(min-width:1050px)").matches;
@@ -470,13 +466,13 @@ export default function PortalNav({
                 >
                   <Icon size={18} />
                   <span>{title}</span>
-                  {title === "Elections" && active > 0 && <b>{active}</b>}
+                  {title === "Elections & governance" && active > 0 && <b>{active}</b>}
                   <ChevronDown size={15} />
                 </button>
                 <div
                   hidden={!shown}
                   className="branch"
-                  id={"rail-" + title.replace(" ", "-")}
+                  id={"rail-" + index}
                 >
                   {items.map(([label, href]) => {
                     const Sub = icons[label] || FileText;
@@ -484,10 +480,11 @@ export default function PortalNav({
                       <Link
                         key={href}
                         href={href}
-                        aria-current={path === href ? "page" : undefined}
+                        title={label}
+                        aria-current={isCurrent(href) ? "page" : undefined}
                       >
                         <Sub size={15} />
-                        {label}
+                        <span>{label}</span>
                         {label === "Notifications" && unread > 0 && (
                           <b>{unread}</b>
                         )}
@@ -498,10 +495,10 @@ export default function PortalNav({
               </div>
             );
           })}
+          <div className="rail-section-label">Quick access</div>
+          {direct.filter(([label])=>label!=="Profile").map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={label} aria-label={label} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{label}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
-        <div className="rail-exit" title="Sign out">
-          <SignOutButton />
-        </div>
+        <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:admin?"/admin/settings":"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {admin?"Administrator":"Member access"}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
       <nav aria-label="Mobile shortcuts" className="ijc-dock">
         {shortcuts.map(([label, href, Icon]) => (
@@ -515,6 +512,8 @@ export default function PortalNav({
           </Link>
         ))}
         <button
+          ref={mobileMenu}
+          aria-controls="portal-sidebar"
           aria-expanded={open}
           onClick={() => {
             toggle(!open);

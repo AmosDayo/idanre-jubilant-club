@@ -1,3 +1,4 @@
+import MyResponsibilities from "@/components/MyResponsibilities";
 import { ShieldCheck as PageIcon } from "lucide-react";
 import {
   ledger,
@@ -12,6 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  const {data:position}=user?await supabase.from("member_directory").select("club_position").eq("id",user.id).maybeSingle():{data:null};
   const currentYear = new Date().getFullYear();
   const [
     { count: memberCount, error: membersError },
@@ -86,18 +89,7 @@ export default async function AdminOverviewPage() {
           Overview dashboard
         </h1>
       </div>
-      <Link
-        className="inline-block py-3 font-semibold text-emerald-800 underline"
-        href="/dashboard/finance/manage"
-      >
-        Financial Secretary access
-      </Link>
-      <Link
-        className="ml-4 font-semibold text-emerald-800 underline"
-        href="/dashboard/office/roles"
-      >
-        Roles & permissions
-      </Link>
+      {position?.club_position && <MyResponsibilities role={position.club_position}/>}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Cash balance", ngn(sum(model.live, cash))],

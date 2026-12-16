@@ -1,4 +1,6 @@
 "use client";
+import RoleDuties from "@/components/RoleDuties";
+import RoleDutyHistory from "@/components/RoleDutyHistory";
 import {
   useCallback,
   useEffect,
@@ -423,7 +425,7 @@ export default function OfficePage({ section }: { section: string }) {
                 p_person: fields.person || null,
               })
             : action === "AddRole"
-              ? await db.rpc("club_role_add", { p_name: fields.name })
+              ? await db.rpc("club_role_save_duties", { p_name: fields.name, p_description: fields.description, p_duties: fields.duties, p_reports_to: fields.reports_to, p_create:true })
               : await db.rpc("club_action", { payload: { ...fields, action } });
         if (result.error) throw result.error;
         if(action==="Office") {
@@ -617,7 +619,9 @@ export default function OfficePage({ section }: { section: string }) {
         <>
           {section === "roles" && (
             <div className="space-y-6">
-              <div className="portal-filterbar">{["Appointments","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
+              <div className="portal-filterbar">{["Appointments","Roles & duties","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
+              {roleTab==="Roles & duties" && <RoleDuties roles={roles} disabled={!!refreshError}/>}
+              {roleTab==="History" && <RoleDutyHistory/>}
               {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have ordinary member permissions.</p></section>}
               {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
               {roleTab==="Appointments" && <div className="role-workspace">
@@ -642,7 +646,7 @@ export default function OfficePage({ section }: { section: string }) {
                 <dialog ref={createRoleDialog} className="role-create-dialog" onCancel={()=>setCreateRoleOpen(false)} onClose={()=>setCreateRoleOpen(false)}>
                   <div className="role-section-heading"><h2>Create club role</h2><button type="button" className="role-icon-action" aria-label="Close" onClick={()=>setCreateRoleOpen(false)}><X size={19}/></button></div>
                   <p>New roles begin with member-level permissions.</p>
-                  <form className="role-single-form" onSubmit={submit("AddRole")}><label>Role name<input name="name" maxLength={48} minLength={2} required placeholder="Enter role name"/></label><button className="office-role-save" disabled={busy||!!refreshError}>Add role</button></form>
+                  <form className="role-single-form" onSubmit={submit("AddRole")}><label>Role name<input name="name" maxLength={48} minLength={2} required placeholder="Enter role name"/></label><label>Reporting authority<input name="reports_to" maxLength={150}/></label><label className="role-reason">Role description<input name="description" required minLength={3} maxLength={500}/></label><label className="role-reason">Duties and responsibilities<textarea name="duties" required minLength={3} maxLength={3000} className="field min-h-24"/></label><p className="role-reason text-sm">Access: ordinary member permissions. Appointment availability: active.</p><button className="office-role-save" disabled={busy||!!refreshError}>Add role</button></form>
                 </dialog>
               </div>}
             </div>

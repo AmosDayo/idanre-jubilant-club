@@ -1,3 +1,4 @@
+import MyResponsibilities from "@/components/MyResponsibilities";
 import { displayClubPosition } from "@/lib/club-position";
 import MemberCard from "@/components/MemberCard";
 import { ledger, money, today } from "./finance/ledger";
@@ -236,43 +237,7 @@ export default async function DashboardPage() {
           {active && (
             <>
               <section className="mt-5 grid gap-4 sm:grid-cols-2">
-                {role && role !== "Member" && (
-                  <div className="panel p-5 sm:col-span-2">
-                    <h2 className="serif text-2xl">{role} workspace</h2>
-                    <div className="mt-3 flex flex-wrap gap-4">
-                      {(role === "Financial Secretary"
-                        ? [
-                            ["Record payment", "finance/manage"],
-                            ["Billing", "office/billing"],
-                            ["Expenses", "office/approvals"],
-                            ["Disputes", "office/disputes"],
-                          ]
-                        : ["Welfare Officer", "Social/ Welfare Director"].includes(role)
-                          ? [["Review requests", "office/welfare"]]
-                          : ["General Secretary", "Secretary"].includes(role)
-                            ? [
-                                ["Meetings", "office/meetings"],
-                                ["Polls", "office/polls"],
-                                ["Projects", "office/projects"],
-                              ]
-                            : role === "Auditor"
-                              ? [
-                                  ["Audit trail", "finance/audit"],
-                                  ["Officer activity", "office/audit"],
-                                ]
-                              : [["Expense approvals", "office/approvals"]]
-                      ).map(([title, url]) => (
-                        <Link
-                          className="btn btn-outline"
-                          key={url}
-                          href={"/dashboard/" + url}
-                        >
-                          {title} →
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <MyResponsibilities role={role||"Member"} pending={openActionCount}/>
                 <Link
                   href="/dashboard/finance/investments"
                   className="panel p-5"

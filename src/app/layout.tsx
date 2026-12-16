@@ -3,6 +3,7 @@ import PortalSession from "@/components/PortalSession";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./premium.css";
+import "./responsive.css";
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",

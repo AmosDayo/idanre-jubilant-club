@@ -1,4 +1,5 @@
 import { loadAllDirectoryMembers } from "@/app/dashboard/office/member-directory";
+import {UsersRound} from "lucide-react";
 import AdminMembers from "@/components/AdminMembers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,10 +17,6 @@ export default async function AdminMembersPage() {
   }
 
   const positions = new Map<string,string>((directory.data || []).map((p: {id:string;club_position:string}) => [p.id,p.club_position]));
-  return <div className="mx-auto max-w-7xl px-5 py-9">
-    <div className="eyebrow">Membership administration</div>
-    <h1 className="serif mt-2 text-4xl text-slate-900">Member directory</h1>
-    <p className="mt-2 text-slate-500">Invite members, manage membership status and roles, and inspect individual progress.</p>
-    <section className="panel mt-7 p-5 md:p-7"><AdminMembers initialMembers={(members || []).map((m: {id:string; full_name:string|null; email:string|null; phone:string|null; role:string; membership_status:string|null; join_date:string|null}) => ({...m, club_position: positions.get(m.id) || null}))} configuredPositions={Array.isArray(catalog.data) ? catalog.data : []} currentUserId={user?.id || ""}/></section>
-  </div>;
+  return <main className="pd-page pd-members mx-auto max-w-7xl px-5 py-9"><header className="pd-intro"><div><small>MEMBERSHIP ADMINISTRATION</small><h1>Member directory</h1><p>Invite members, manage membership status and roles, and inspect individual progress.</p></div><UsersRound size={38}/></header><section className="panel pd-register p-5 md:p-7"><AdminMembers initialMembers={(members || []).map((m: {id:string; full_name:string|null; email:string|null; phone:string|null; role:string; membership_status:string|null; join_date:string|null}) => ({...m, club_position: positions.get(m.id) || null}))} configuredPositions={Array.isArray(catalog.data) ? catalog.data : []} currentUserId={user?.id || ""}/></section>
+  </main>;
 }

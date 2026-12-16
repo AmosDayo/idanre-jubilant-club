@@ -3,6 +3,7 @@ import {
   registerAnswer,
   handle,
   financialAnswer,
+  quarterlySummary,
 } from "../supabase/functions/jubilant-chat/engine.mjs";
 import assert from "node:assert/strict";
 const snapshot = {
@@ -198,3 +199,6 @@ assert.match((await askFixture("Ẹlò ni mo ṣì jẹ ẹgbẹ́?")).answer,/O
 assert.equal((await askFixture("What constitutes a quorum?")).gap,true);
 rosterFixture.push({id:"b",name:"Robert · 02"});
 assert.match((await askFixture("How much does Robert owe?")).answer,/More than one/);
+
+assert.deepEqual(quarterlySummary({events:[{kind:"Income",day:"2026-01-01",amount:100,seq:1},{kind:"Expense",day:"2026-03-01",amount:30,seq:2},{kind:"Reverse",target:2},{kind:"Investment",day:"2026-04-01",amount:90,seq:3},{kind:"Payment",day:"2026-04-01",amount:20,seq:4}]},"2026"),[{quarter:"Q1",income:10000,expenses:0},{quarter:"Q2",income:2000,expenses:0},{quarter:"Q3",income:0,expenses:0},{quarter:"Q4",income:0,expenses:0}]);
+console.log("Quarterly ledger calculation checks passed");

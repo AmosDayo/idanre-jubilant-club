@@ -33,7 +33,8 @@ export default function Accountability({ id }: { id?: string }) {
     [paid, payment] = useState(""),
     [attendance, attend] = useState(""),
     [data, show] = useState<Data | null>(null),
-    [error, say] = useState("");
+    [error, say] = useState(""),
+    [revision, reload] = useState(0);
   useEffect(() => {
     let alive = true, request=0;
     const db = createClient();
@@ -56,7 +57,7 @@ export default function Accountability({ id }: { id?: string }) {
       alive = false;
       stop();
     };
-  }, [year]);
+  }, [year, revision]);
   const rows = (data?.members || []).map((m) => {
     const count = data!.events.filter(
       (e) => !m.joined || e.day >= m.joined,

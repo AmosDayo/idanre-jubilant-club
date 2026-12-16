@@ -32,6 +32,7 @@ export const sign: Record<string, number> = {
   Payment: 1,
   Interest: 1,
   Expense: -1,
+  Refund: -1,
 };
 export const cash = (e: Entry) =>
   value(e) *
@@ -66,7 +67,8 @@ export function ledger(data: Snapshot) {
       due: 0,
       paid: 0,
     };
-    row[e.kind === "Payment" ? "paid" : "due"] += value(e);
+    if(e.kind==="Refund") row.paid-=value(e);
+    else row[e.kind === "Payment" ? "paid" : "due"] += value(e);
     bills.set(key, row);
   }
   const loans = live

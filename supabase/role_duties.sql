@@ -21,9 +21,7 @@ insert into public.club_role_duties(role_name,description,duties,reports_to) val
 ('PRO','Coordinate club communications and public relations.','Prepare approved publicity; Coordinate public communications; Support community engagement; Protect confidential information','President'),
 ('Chief Whip','Promote orderly proceedings and adherence to club rules.','Support meeting discipline; Encourage attendance and compliance; Report procedural concerns through approved channels','President'),
 ('Treasurer','Oversee custody and authorised disbursement of funds.','Monitor fund custody; Review eligible disbursements; Support reconciliation; Report treasury position','Executive committee'),
-('Auditor','Provide independent financial and compliance review.','Review financial records; Assess controls; Report audit findings; Review eligible expense approvals independently','General assembly'),
-('General Secretary','Coordinate official records and club administration.','Prepare minutes and notices; Maintain correspondence and resolutions; Coordinate meetings and approved initiatives','President'),
-('Welfare Officer','Coordinate member welfare support.','Review welfare requests; Coordinate approved support; Maintain welfare activity records; Escalate unresolved cases','Executive committee')
+('Auditor','Provide independent financial and compliance review.','Review financial records; Assess controls; Report audit findings; Review eligible expense approvals independently','General assembly')
 on conflict(role_name) do nothing;
 insert into public.club_role_duties(role_name,description,duties,reports_to)
 select name,'Support approved club activities.','Carry out assigned responsibilities; Follow club rules and report progress','Executive committee' from club_ops.role_catalog on conflict(role_name) do nothing;

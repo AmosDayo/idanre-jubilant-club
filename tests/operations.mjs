@@ -96,6 +96,9 @@ for (const required of [
   "Chief Whip",
 ])
   assert.ok(managedRoles.includes(required), `Missing role: ${required}`);
+assert.ok(!managedRoles.includes("General Secretary")&&!managedRoles.includes("Welfare Officer"));
+await assert.rejects(db.query("select club_role_add($1)", ["General Secretary"]));
+await assert.rejects(db.query("select club_role_add($1)", ["Welfare Officer"]));
 await db.query("select club_role_add($1)", ["Events Coordinator"]);
 assert.ok(
   (await db.query("select club_role_list() as roles")).rows[0].roles.includes(
@@ -139,9 +142,7 @@ await assert.rejects(db.query("select club_role_assign($1,$2)", ["Member", pres]
 for (const kind of [
   "President",
   "Treasurer",
-  "General Secretary",
   "Secretary",
-  "Welfare Officer",
   "Social/ Welfare Director",
   "Auditor",
 ]) {
@@ -160,7 +161,7 @@ for (const kind of [
   await assert.rejects(
     action({ action: "Office", kind: "President", person: user }),
   );
-  if (["General Secretary", "Secretary", "President"].includes(kind)) {
+  if (["Secretary", "President"].includes(kind)) {
     await action({ action: "Create", kind: "Meeting", detail: "Meeting test" });
     const meeting = (await overview()).cases.find(
       (c) => c.kind === "Meeting" && c.stage === "Open",
@@ -172,7 +173,7 @@ for (const kind of [
     });
   }
   if (kind === "Auditor") assert.ok((await overview()).history.length);
-  if (["Welfare Officer", "Social/ Welfare Director"].includes(kind)) {
+  if (["Social/ Welfare Director"].includes(kind)) {
     await login(user);
     await action({
       action: "Create",

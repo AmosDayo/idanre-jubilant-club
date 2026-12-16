@@ -609,6 +609,7 @@ export default function OfficePage({ section }: { section: string }) {
               )}
             </Link>
           ))}
+          {secretary && <Link className="btn btn-primary" href="/dashboard/payments">Review submitted payments →</Link>}
           {secretary && (
             <Link className="btn btn-primary" href="/dashboard/finance/manage">
               Post transactions

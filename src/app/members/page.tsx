@@ -161,7 +161,7 @@ export default async function MemberDirectoryPage({
                   <Search
                     size={17}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-3.5 text-slate-400"
+                    className="text-slate-400"
                   />
                   <input
                     id="member-search"
@@ -169,7 +169,7 @@ export default async function MemberDirectoryPage({
                     type="search"
                     defaultValue={searchQuery}
                     placeholder="Name, number or position…"
-                    className="field min-h-11 pl-10"
+                    className="field min-h-11"
                   />
                 </div>
                 <select

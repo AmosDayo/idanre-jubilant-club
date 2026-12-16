@@ -175,8 +175,8 @@ body:has(.ijc-nav) main table :is(th,td){padding:12px 14px;vertical-align:middle
 .portal-filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;border:1px solid #dce5e6;border-radius:18px;background:#fff;box-shadow:0 8px 24px #102b3f08;min-width:0}
 .portal-filterbar > :is(input,select),.portal-filterbar .portal-search-field{min-width:0;flex:1 1 175px;max-width:100%}
 .portal-filterbar .portal-search-field{flex:2 1 240px;position:relative}
-.portal-search-field svg{pointer-events:none;left:14px;top:50%;transform:translateY(-50%);position:absolute;color:#647b87}
-body:has(.ijc-nav) .portal-search-field input{padding-left:42px;width:100%;margin:0}
+.portal-search-field > svg{pointer-events:none;flex:none;color:#647b87}
+body:has(.ijc-nav) .portal-search-field input{width:100%;margin:0}
 body:has(.ijc-nav) .portal-filterbar :is(input,select){margin-top:0;min-height:46px}
 .portal-filterbar .portal-search-input{flex:2 1 240px}
 .portal-result-count{font-size:12px;font-weight:600;color:#526978;white-space:nowrap}

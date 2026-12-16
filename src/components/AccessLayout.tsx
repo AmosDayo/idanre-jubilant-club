@@ -84,7 +84,7 @@ export async function AccessStory({
           Unity <i /> Progress <i /> Service
         </div>
       </aside>
-      <div className="access-body"><div className="access-ambient" aria-hidden="true"/>
+      <div className="access-body">
         <div className="access-sheet">
           {children}
           <footer>

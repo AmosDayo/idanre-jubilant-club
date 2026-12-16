@@ -1,4 +1,5 @@
 "use client";
+import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
@@ -101,6 +102,7 @@ const sections: Record<string, [string, string, string]> = {
     "Budget",
     "Approved budget entries add to the total for their year.",
   ],
+  officers: ["Executive Officers","","View current office holders, vacant positions and their responsibilities."],
   roles: [
     "Roles & permissions",
     "",
@@ -279,7 +281,8 @@ export default function OfficePage({ section }: { section: string }) {
     ...(o.verified && secretary ? ["Expense", "Budget"] : []),
   ];
   const visible = Object.entries(sections).filter(([key]) => {
-    if (key === "roles" || key === "website") return admin;
+    if (key === "roles") return section === "roles" && admin && o.verified;
+    if (key === "website") return admin;
     if (key === "billing") return secretary;
     if (key === "audit") return admin || o.role === "Auditor";
     if (key === "approvals")
@@ -488,9 +491,9 @@ export default function OfficePage({ section }: { section: string }) {
       {section && (
         <Link
           className="inline-block text-sm underline"
-          href="/dashboard/office"
+          href={section === "roles" ? "/admin" : "/dashboard/office"}
         >
-          All office services →
+          {section === "roles" ? "Administration →" : "All office services →"}
         </Link>
       )}
       <header
@@ -616,9 +619,10 @@ export default function OfficePage({ section }: { section: string }) {
           )}
         </div>
       )}
+      {section === "officers" && permitted && <ExecutiveOfficers appointments={{...o.officers,"Financial Secretary":f.secretary||""}}/>}
       {admin && (
         <>
-          {section === "roles" && (
+          {section === "roles" && o.verified && (
             <div className="space-y-6">
               <div className="portal-filterbar">{["Appointments","Roles & duties","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
               {roleTab==="Roles & duties" && <RoleDuties roles={roles} disabled={!!refreshError}/>}

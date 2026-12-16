@@ -38,6 +38,7 @@ export default async function OfficePage({
   ) {
     redirect("/dashboard");
   }
+  if (section === "roles") redirect(data.role === "admin" ? "/admin/roles" : "/dashboard/office/officers");
   return (
     <>
       {process.env.VERCEL_ENV === "preview" && (

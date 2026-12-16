@@ -241,7 +241,7 @@ export default function AnswerBox({
       ];
   return (
     <div className={"j-chat " + (embedded ? "" : "j-standalone")}>
-      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant AI</h1><p>Your intelligent club assistant</p></div></header>}
+      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant Assistant</h1><p>Your intelligent club assistant</p></div></header>}
       <div className="j-tools">
         <div className="j-switch">
           {(["club", "general"] as const).map((v) => (
@@ -261,7 +261,7 @@ export default function AnswerBox({
                 ? guest
                   ? "Club guide"
                   : "Club records"
-                : "General AI"}
+                : "General assistance"}
             </button>
           ))}
         </div>
@@ -468,7 +468,7 @@ export default function AnswerBox({
           </select>
           <span>
             <ShieldCheck size={14} />
-            {club ? (guest ? "Public only" : "Verified records · Read only") : "General AI"}
+            {club ? (guest ? "Public only" : "Verified records · Read only") : "General assistance"}
           </span>
           {!!turns.length && !guest && (
             <button title="Save privately" disabled={busy} onClick={save}>

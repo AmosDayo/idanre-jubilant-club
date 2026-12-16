@@ -121,8 +121,8 @@ const icons: Record<string, LucideIcon> = {
   "Birthdays & celebrations": PartyPopper,
   "Meetings & minutes": MessagesSquare,
   "Advisory polls": ClipboardCheck,
-  "AI Knowledge Centre": Sparkles,
-  "Ask Jubilant AI": Sparkles,
+  "Knowledge Centre": Sparkles,
+  "Ask Jubilant": Sparkles,
 };
 export default function PortalNav(props: { admin?: boolean; userId?: string }) {
   return <Suspense fallback={null}><PortalNavigation {...props}/></Suspense>;
@@ -287,9 +287,9 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
       ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
     ]} : {}),
-    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["AI Knowledge Centre","/admin/knowledge"],["Automation monitor","/admin/automation"]]} : {}),
+    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
   };
-  const direct: string[][] = [["Ask Jubilant AI","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
+  const direct: string[][] = [["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
   const links = [...Object.values(groups).flat(),...direct];
   function isCurrent(href: string) {
     const [route, query] = href.split("?");

@@ -17,10 +17,11 @@ export async function GET(request:Request){
  const failures:string[]=[];
  try{
   const billing=await db.rpc("club_daily_monitored");
-  if(billing.error){failures.push("Billing: "+billing.error.code);}else{dues=Number(billing.data?.dues_created||0);notifications=Number(billing.data?.notifications_created||0);}
+  if(billing.error){failures.push("Billing could not be completed");}else{dues=Number(billing.data?.dues_created||0);notifications=Number(billing.data?.notifications_created||0);}
+  const personal=await db.rpc("club_personal_notices");if(personal.error){console.error("Personal notice routine failed",personal.error.code);failures.push("Member reminders could not be completed");}else if(notifications!==null)notifications+=Number(personal.data||0);
   const now=new Date(),end=new Date(now.getTime()+86400000);
   const events=await db.from("events").select("id").is("cancelled_at",null).gt("event_date",now.toISOString()).lte("event_date",end.toISOString()).is("reminder_sent_at",null);
-  if(events.error)failures.push("Event lookup: "+events.error.code);
+  if(events.error)failures.push("Upcoming events could not be checked");
   else for(const event of events.data||[]){
    try{
     const before=await db.from("notifications").select("id",{head:true,count:"exact"}).eq("type","event_reminder").eq("related_id",event.id);

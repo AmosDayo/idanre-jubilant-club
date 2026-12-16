@@ -1,3 +1,4 @@
+import { displayClubPosition } from "@/lib/club-position";
 import MemberCard from "@/components/MemberCard";
 import { ledger, money, today } from "./finance/ledger";
 import type { ReactNode } from "react";
@@ -94,6 +95,8 @@ export default async function DashboardPage() {
       ])
     : [{ data: null }, { count: 0 }, { data: null }];
   const role = office?.role as string | undefined;
+  const { data: positionRecord } = await supabase.from("member_directory").select("club_position").eq("id", user.id).maybeSingle();
+  const clubPosition = displayClubPosition(positionRecord?.club_position || role);
   const annual = mine.filter((b) => b.month.startsWith(today().slice(0, 4)));
   const due = annual.reduce((a, b) => a + b.due, 0),
     paid = annual.reduce((a, b) => a + b.paid, 0);
@@ -145,6 +148,7 @@ export default async function DashboardPage() {
                 </h1>
                 <p className="mt-2 text-slate-600">
                   Your membership at a glance.
+                  <span className="club-position-badge ml-2">{clubPosition}</span>
                 </p>
               </div>
               <span
@@ -203,6 +207,7 @@ export default async function DashboardPage() {
                 id={user.id}
                 name={profile.full_name}
                 number={profile.membership_number}
+                position={clubPosition}
               />{" "}
               {finance?.data ? (
                 <div className="my-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -357,6 +362,7 @@ export default async function DashboardPage() {
                 {profile.full_name || "Club member"}
               </h2>
               <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
+                <span className="club-position-badge">{clubPosition}</span>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1">
                   ID {profile.membership_number || "Pending"}
                 </span>

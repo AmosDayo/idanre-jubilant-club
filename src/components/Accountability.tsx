@@ -98,7 +98,7 @@ export default function Accountability({ id }: { id?: string }) {
       id="official"
       className="my-6 space-y-5 rounded-3xl border border-slate-200 bg-white p-5 text-[#102b3f]"
     >
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="portal-filterbar">
         {id && (
           <Link
             className="mr-auto font-semibold underline"
@@ -127,7 +127,7 @@ export default function Accountability({ id }: { id?: string }) {
         {!id && (
           <>
             <input
-              className={field}
+              className={field + " portal-search-input"}
               type="search"
               aria-label="Find member"
               placeholder="Name or number"

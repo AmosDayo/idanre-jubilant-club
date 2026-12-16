@@ -466,8 +466,10 @@ export default function Finance({ section }: { section: string }) {
           <Statements entries={entries} />
         ) : tab !== "Manage" ? (
           <>
-            <div id="contributions" className="controls">
+            <div id="contributions" className="controls portal-filterbar">
               <input
+                type="search"
+                className="portal-search-input"
                 placeholder="Search records"
                 aria-label="Search records"
                 value={q}
@@ -479,7 +481,7 @@ export default function Finance({ section }: { section: string }) {
                 value={period}
                 onChange={(e) => filter(e.target.value)}
               />
-              {tab === "Dues" && (
+              {isDues && (
                 <select
                   aria-label="Payment status"
                   value={status}
@@ -501,6 +503,7 @@ export default function Finance({ section }: { section: string }) {
                   My records
                 </label>
               )}
+              <button type="button" className="portal-clear-filter" onClick={() => {search("");filter("");choose("");personal(false);}}>Reset filters</button>
               <button onClick={() => download(report, tab)}>
                 <Download size={16} />
                 Excel CSV

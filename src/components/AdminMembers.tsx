@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { displayClubPosition } from "@/lib/club-position";
 import { ChevronDown, Search, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -11,14 +12,18 @@ type Member = {
   email: string | null;
   phone: string | null;
   role: string;
+  club_position?: string | null;
   membership_status: string | null;
   join_date: string | null;
 };
 
-export default function AdminMembers({ initialMembers, currentUserId }: { initialMembers: Member[]; currentUserId: string }) {
+export default function AdminMembers({ initialMembers, currentUserId, configuredPositions = [] }: { initialMembers: Member[]; currentUserId: string; configuredPositions?: string[] }) {
   const [members, setMembers] = useState(initialMembers);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
+  const [position, setPosition] = useState("");
+  const positions = Array.from(new Set([...configuredPositions.map(displayClubPosition), ...members.map(m => displayClubPosition(m.club_position))])).sort();
+  useEffect(() => setMembers(initialMembers), [initialMembers]);
   const [selected, setSelected] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -39,8 +44,8 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
   const selectedMemberId = selected?.id;
 
   const filtered = useMemo(
-    () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status)),
-    [members, search, status]
+    () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""} ${displayClubPosition(member.club_position)}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status) && (!position || displayClubPosition(member.club_position) === position)),
+    [members, search, status, position]
   );
 
   useEffect(() => {
@@ -172,15 +177,18 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
       </form>
     </section>
 
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-      <div className="relative flex-1"><Search size={17} aria-hidden="true" className="absolute left-3 top-3.5 text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" className="field pl-10" placeholder="Search by name, email or phone…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
+    <div className="portal-filterbar mb-5">
+      <div className="portal-search-field relative flex-1"><Search size={17} aria-hidden="true" className="absolute left-3 top-3.5 text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" className="field pl-10" placeholder="Name, contact or position…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
       <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option><option>Rejected</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>
+      <select aria-label="Filter club position" className="field" value={position} onChange={e => setPosition(e.target.value)}><option value="">All club positions</option>{positions.map(p => <option key={p}>{p}</option>)}</select>
+      <button type="button" className="portal-clear-filter" onClick={() => {setSearch("");setStatus("All");setPosition("");}}>Reset</button>
+      <span className="portal-result-count" aria-live="polite">{filtered.length} of {members.length} members</span>
     </div>
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1 text-xs text-slate-500">{member.role}</div></td><td className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{member.membership_status || "Pending"}</span></td><td className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
+    <div className="portal-table-shell overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1"><span className="club-position-badge">{displayClubPosition(member.club_position)}</span></div><div className="mt-1 text-xs text-slate-500">{member.role === "admin" ? "Administrator access" : "Member access"}</div></td><td className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{member.membership_status || "Pending"}</span></td><td className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
 
     {selected && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#102b3f]/70 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div ref={dialogRef} className="my-auto w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl sm:p-6" style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem)" }} role="dialog" aria-modal="true" aria-labelledby="manage-member-title" tabIndex={-1}>
       <div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 id="manage-member-title" className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name || "Member"}</h3><p className="mt-1 text-sm text-slate-600">{selected.email}</p></div><button type="button" className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={() => setSelected(null)} aria-label="Close dialog">✕</button></div>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option><option>Rejected</option></select></label><label className="text-sm font-medium">Account role<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option><option>Rejected</option></select></label><label className="text-sm font-medium">System access<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
       <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their Auth account and related club records.</p></div>
       {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
       <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={deleting || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => void deleteMember()}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>

@@ -1,3 +1,4 @@
+import { displayClubPosition } from "@/lib/club-position";
 import MemberEntries from "@/components/MemberEntries";
 import Accountability from "@/components/Accountability";
 import Image from "next/image";
@@ -107,6 +108,8 @@ export default async function MemberDetailPage({
   const isAdmin = viewer.role === "admin";
   const canViewPrivate = isAdmin || id === user.id;
 
+  const { data: positionRecord, error: positionError } = await supabase.from("member_directory").select("club_position").eq("id", id).maybeSingle();
+  const clubPosition = positionError ? "Position unavailable" : displayClubPosition(positionRecord?.club_position);
   let member: Profile;
   let progress: ProgressEntry[] = [];
   let sharedActivity: SharedActivity[] = [];
@@ -301,9 +304,8 @@ export default async function MemberDetailPage({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[#e0c77f]">
-                  {member.role === "admin"
-                    ? "Club administrator"
-                    : "Club member"}
+                  <span className="club-position-badge">{clubPosition}</span>
+                  {member.role === "admin" && <span className="ml-2 text-xs">Administrator access</span>}
                 </p>
                 <h1 className="serif mt-2 text-4xl sm:text-5xl">
                   {member.full_name || "Club member"}

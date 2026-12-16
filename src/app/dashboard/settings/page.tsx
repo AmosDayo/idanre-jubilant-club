@@ -1,3 +1,4 @@
+import { displayClubPosition } from "@/lib/club-position";
 import { Settings as PageIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -25,6 +26,7 @@ export default async function MemberSettingsPage() {
     console.error("Unable to load member profile settings.", profileError);
     throw new Error("Unable to load profile settings.");
   }
+  const { data: positionRecord } = await supabase.from("member_directory").select("club_position").eq("id", user.id).maybeSingle();
   const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
 
   return (
@@ -57,6 +59,7 @@ export default async function MemberSettingsPage() {
             >
               Profile settings
             </h1>
+            <span className="club-position-badge">{displayClubPosition(positionRecord?.club_position)}</span>
           </div>
           <p className="mt-2 text-slate-500">
             Control what fellow members can see and how the club reaches you.

@@ -5,10 +5,12 @@ export default function MemberCard({
   id,
   name,
   number,
+  position,
 }: {
   id: string;
   name: string;
   number: string;
+  position?: string;
 }) {
   const [url, set] = useState("");
   return (
@@ -26,6 +28,7 @@ export default function MemberCard({
           <small className="text-amber-200">IDANRE JUBILANT CLUB</small>
           <h2 className="my-2 text-2xl">{name}</h2>
           <p>{number}</p>
+          {position && <p className="mt-2 text-amber-200">{position}</p>}
         </div>
         {url && (
           <QRCodeSVG

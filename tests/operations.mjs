@@ -85,7 +85,7 @@ await login(admin);
 const managedRoles = (await db.query("select club_role_list() as roles")).rows[0]
   .roles;
 for (const required of [
-  "Members*",
+  "Member",
   "President",
   "Vice President",
   "Immediate Past President",
@@ -135,7 +135,7 @@ await assert.rejects(
 );
 await login(admin);
 await db.query("select club_role_assign($1,$2)", ["Events Coordinator", null]);
-await assert.rejects(db.query("select club_role_assign($1,$2)", ["Members*", pres]));
+await assert.rejects(db.query("select club_role_assign($1,$2)", ["Member", pres]));
 for (const kind of [
   "President",
   "Treasurer",

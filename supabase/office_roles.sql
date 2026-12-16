@@ -15,7 +15,7 @@ create table if not exists club_ops.role_catalog (
 revoke all on club_ops.role_catalog from public, anon, authenticated;
 
 insert into club_ops.role_catalog(name, permission_key, sort_order, assignable) values
-  ('Members*', 'member', 0, false),
+  ('Member', 'member', 0, false),
   ('President', 'president', 10, true),
   ('Vice President', 'member', 20, true),
   ('Immediate Past President', 'member', 30, true),
@@ -57,7 +57,7 @@ begin
   return coalesce((
     select jsonb_agg(r.name order by r.sort_order, r.name)
     from club_ops.role_catalog r
-    where r.name = 'Members*' or r.assignable
+    where r.name = 'Member' or r.assignable
       or r.permission_key = 'finance'
       or exists (select from club_ops.officers o where o.office = r.name)
   ), '[]'::jsonb);
@@ -88,7 +88,7 @@ begin
      or role_name !~ '^[A-Za-z0-9][A-Za-z0-9 /&''.-]{1,47}$' then
     raise exception 'Use 2–48 letters, numbers, spaces, or / & . - punctuation';
   end if;
-  if lower(role_name) in ('admin', 'members', 'members*', 'financial secretary') then
+  if lower(role_name) in ('admin', 'member', 'members', 'member*', 'members*', 'ordinary member', 'financial secretary') then
     raise exception 'That role name is reserved';
   end if;
   if exists (select from club_ops.role_catalog r where lower(r.name) = lower(role_name)) then

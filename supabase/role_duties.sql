@@ -11,7 +11,7 @@ revoke all on public.club_role_duties from public,anon,authenticated;
 grant select on public.club_role_duties to authenticated;
 create policy role_duties_read on public.club_role_duties for select to authenticated using ((select public.is_admin()) or (select public.is_active_member()));
 insert into public.club_role_duties(role_name,description,duties,reports_to) values
-('Members*','Participate responsibly in club life.','Attend meetings and activities; Fulfil dues and levies; Respect the constitution and fellow members','Club leadership'),
+('Member','Participate responsibly in club life.','Attend meetings and activities; Fulfil dues and levies; Respect the constitution and fellow members','Club leadership'),
 ('President','Provide strategic leadership and governance.','Chair meetings; Oversee implementation of resolutions; Coordinate officers; Review eligible expense approvals','General assembly'),
 ('Vice President','Support the President and continuity of leadership.','Deputise when authorised; Coordinate assigned initiatives; Monitor follow-up on resolutions','President'),
 ('Immediate Past President','Support continuity and institutional knowledge.','Advise current leadership; Mentor officers; Support transition and governance reviews','General assembly'),

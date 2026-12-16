@@ -1,3 +1,4 @@
+import ExecutiveSummary from "@/components/ExecutiveSummary";
 import MyResponsibilities from "@/components/MyResponsibilities";
 import { ShieldCheck as PageIcon } from "lucide-react";
 import {
@@ -64,6 +65,7 @@ export default async function AdminOverviewPage() {
     throw new Error("Unable to load the administrator overview.");
   }
 
+  const officeResult=await supabase.rpc("club_overview");
   const model = ledger(contributions);
   const duesCollected =
     sum(
@@ -89,6 +91,7 @@ export default async function AdminOverviewPage() {
           Overview dashboard
         </h1>
       </div>
+      <ExecutiveSummary finance={contributions} active={activeCount} actions={pendingTasks} cases={officeResult.error?null:officeResult.data?.cases||[]} attendance={null}/>
       {position?.club_position && <MyResponsibilities role={position.club_position}/>}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[

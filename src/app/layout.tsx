@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",
   description:
     "The private digital home of Idanre Jubilant Club — heritage, service and fellowship.",
+  manifest:"/manifest.webmanifest",
+  appleWebApp:{capable:true,title:"Jubilant",statusBarStyle:"default"},
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",

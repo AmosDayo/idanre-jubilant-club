@@ -1,3 +1,4 @@
+import MemberWorkspace from "@/components/MemberWorkspace";
 import MyResponsibilities from "@/components/MyResponsibilities";
 import { displayClubPosition } from "@/lib/club-position";
 import MemberCard from "@/components/MemberCard";
@@ -234,6 +235,7 @@ export default async function DashboardPage() {
               </div>
             </section>
           )}
+          {active && <MemberWorkspace id={user.id}/>}
           {active && (
             <>
               <section className="mt-5 grid gap-4 sm:grid-cols-2">

@@ -7,11 +7,19 @@ const CORS = {
 };
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: CORS });
+export function quarterlySummary(snapshot, year) {
+  const reversed=new Set(snapshot.events.filter(e=>e.kind==="Reverse").map(e=>e.target));
+  const rows=Array.from({length:4},(_,i)=>({quarter:"Q"+(i+1),income:0,expenses:0}));
+  for(const e of snapshot.events){if(reversed.has(e.seq)||!e.day?.startsWith(year+"-"))continue;const q=Math.floor((Number(e.day.slice(5,7))-1)/3);if(!rows[q])continue;const n=Math.round(Number(e.amount)*100);if(!Number.isFinite(n))continue;if(["Payment","Income","Interest"].includes(e.kind))rows[q].income+=n;if(e.kind==="Expense")rows[q].expenses+=n;}
+  return rows;
+}
+const safeText = (s) => String(s ?? "").replace(/[\\`*_{}\[\]<>#|]/g, (ch) => "\\" + ch).replace(/[\r\n]+/g, " ");
 const currency = (n) =>
   "₦" + (n / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const date = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 const finance = "/dashboard/finance";
 const sources = {
+  leadership: ["Member directory", "/members"],
   accountability: ["Accountability", "/dashboard/accountability"],
   register: ["Member register", finance + "/register"],
   personal: ["My finances", "/dashboard/ledger"],
@@ -312,7 +320,8 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
         href: "/login",
         title: "Member sign in",
       });
-    if (guest && restricted.test(q)) return denied();
+    if (guest && (restricted.test(q) || /\b(ledger|private|internal|secretary access)\b/i.test(q))) return denied();
+    if (body.mode==="club" && /\b(assign|appoint|delete|remove|approve|post|record|transfer)\b.{0,55}\b(member|officer|secretary|payment|transaction|expense|role|funds?)\b/i.test(q) && !/^(how|where|what|who|when)\b/i.test(q)) return reply({answer:"I can explain the process, but cannot change appointments, approve expenses or post transactions. Use the authorised portal workflow.",gap:false});
     if (
       body.mode === "club" &&
       body.version === 2 &&
@@ -495,7 +504,7 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
         {
           role: "system",
           content:
-            "You are Jubilant, a helpful conversational assistant. Respond naturally and concisely. You have no access to private club records, transactions or elections. For those questions direct users to Club records. Never claim to change data. Do not ask for sensitive information.",
+            "You are Jubilant, a helpful conversational assistant. Respond naturally and concisely using Markdown headings, paragraphs, bullets and tables when useful. Distinguish facts from uncertainty. You have no access to private club records, transactions or elections. For those questions direct users to Club records. Never claim to change data. Do not ask for sensitive information.",
         },
         ...past,
         { role: "user", content: q },
@@ -795,6 +804,20 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
       };
   }
   if (!guest && !policy) {
+    if (/\b(current|who is|who are|list|show)\b.*\b(leadership|officers?|president|financial secretary|treasurer|executives?)\b/.test(s)) {
+      const roster=await rpc("accountability");
+      const officers=roster.members.filter(m=>m.office && !/^(member|members\*)$/i.test(m.office));
+      return result(officers.length?"## Current club appointments\n\n"+officers.map(m=>"- **"+safeText(m.office)+":** "+safeText(m.name)).join("\n"):"No current officer appointments are recorded.","leadership");
+    }
+    if (/quarterly|quarter.by.quarter|financial trends|income and expenses chart/.test(s)) {
+      const y=year||String(now), snap=await rpc("finance_read");
+      const rows=quarterlySummary(snap,y);
+      return result("## Recorded financial performance — "+y+"\n\n| Quarter | Income | Expenses |\n|---|---:|---:|\n"+rows.map(r=>`| ${r.quarter} | ${currency(r.income)} | ${currency(r.expenses)} |`).join("\n")+"\n\nInvestment principal movements are excluded. Figures reflect posted ledger entries, not bank reconciliation.","report",{},{chart:{year:y,rows}});
+    }
+    if (/project progress|project status|project delays|overdue projects|project milestones/.test(s)) {
+      const rows=(await rpc("club_overview")).cases.filter(c=>c.kind==="Project").slice(0,20);
+      return result(rows.length?"## Recorded project status\n\n"+rows.map(c=>"- **"+safeText(c.stage)+"** · "+safeText(c.detail)+(c.response?" — "+safeText(c.response):"")).join("\n"):"No project records are available.","projects");
+    }
     if (
       /how many (active )?members|active member count|who joined|joined (this|last)|anniversar|years of membership|every meeting|all meetings|my attendance|attendance percentage/.test(
         s,

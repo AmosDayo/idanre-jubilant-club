@@ -15,12 +15,14 @@ import {
   ChevronRight,
   Bookmark,
   Globe2,
+  Wallet, Users, CalendarDays, BookOpen, ChartColumn, Briefcase, Download,
   Library,
   MessageSquarePlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import "./jubilant-ai.css";
 type Turn = {
   question: string;
   answer: string;
@@ -32,6 +34,7 @@ type Turn = {
   refs?: { title: string; href: string; excerpt: string }[];
   gap?: boolean;
   category?: string;
+  chart?: {year:string;rows:{quarter:string;income:number;expenses:number}[]};
 };
 type Mode = "general" | "club";
 export default function AnswerBox({
@@ -238,7 +241,7 @@ export default function AnswerBox({
       ];
   return (
     <div className={"j-chat " + (embedded ? "" : "j-standalone")}>
-      {!embedded && <h1 className="serif text-3xl">Ask Jubilant</h1>}
+      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant AI</h1><p>Your intelligent club assistant</p></div></header>}
       <div className="j-tools">
         <div className="j-switch">
           {(["club", "general"] as const).map((v) => (
@@ -351,14 +354,14 @@ export default function AnswerBox({
                   : "What would you like to know about the club?"
                 : "How can I help today?"}
             </p>
-            <div>
+            {!guest && club && !embedded ? <div className="jai-topics">{[{label:"My finances",desc:"Dues, payments and balances",q:"How much do I owe?",Icon:Wallet},{label:"Membership",desc:"Current club officers",q:"Show current club officers",Icon:Users},{label:"Club constitution",desc:"Approved rules and policies",q:"What does the constitution say?",Icon:BookOpen},{label:"Club activities",desc:"Meetings and events",q:"Next event",Icon:CalendarDays},{label:"Financial analysis",desc:"Quarterly ledger performance",q:"Show quarterly financial performance",Icon:ChartColumn},{label:"Projects",desc:"Recorded status and milestones",q:"Show project progress",Icon:Briefcase}].map(({label,desc,q,Icon})=><button key={q} onClick={()=>send(q)}><Icon size={20}/><strong>{label}</strong><small>{desc}</small></button>)}</div>:<div>
               {suggestions.map((t) => (
                 <button key={t} onClick={() => send(t)}>
                   {t}
                   <ChevronRight size={15} />
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         ) : (
           turns.map((t, i) => {
@@ -376,6 +379,7 @@ export default function AnswerBox({
                         {t.answer.replace(/^([ \t]*)[•●▪] +/gm, "$1- ")}
                       </ReactMarkdown>
                     </div>
+                    {t.chart && <div className="jai-chart"><strong>Quarterly ledger performance · {t.chart.year}</strong>{t.chart.rows.map(r=>{const max=Math.max(1,...t.chart!.rows.flatMap(x=>[x.income,x.expenses]));return <div key={r.quarter} className="jai-quarter"><span>{r.quarter}</span><div><div className="jai-income" style={{width:100*r.income/max+"%"}}/><div className="jai-expense" style={{width:100*r.expenses/max+"%"}}/></div><small>₦{(r.income/100).toLocaleString("en-NG")} / ₦{(r.expenses/100).toLocaleString("en-NG")}</small></div>;})}<small>Green: income · Gold: expenses</small></div>}
                     {t.refs?.map((r, k) => (
                       <blockquote key={k}>
                         {r.excerpt}
@@ -390,7 +394,9 @@ export default function AnswerBox({
                         <ArrowUpRight size={14} />
                       </a>
                     )}
+                    {club && !t.retry && !guest && i===turns.length-1 && <div className="jai-followups">{(t.topic==="report"?["Compare this year and last year","Show quarterly financial performance"]:t.topic==="register"||t.topic==="personal"?["When did I last pay?","How much do I owe this year?"]:t.topic==="projects"?["Show project status"]:["Next event","Show current club officers"]).map(q=><button key={q} disabled={busy} onClick={()=>send(q)}>{q} <ChevronRight size={12}/></button>)}</div>}
                     <div className="j-actions">
+                      <button title="Download response as text" onClick={()=>{const url=URL.createObjectURL(new Blob([t.question+"\n\n"+t.answer+"\n\n"+(t.refs||[]).map(r=>r.title+" — "+r.excerpt).join("\n")],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="jubilant-response.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={15}/></button>
                       <button
                         title="Copy answer"
                         onClick={async () => {
@@ -462,7 +468,7 @@ export default function AnswerBox({
           </select>
           <span>
             <ShieldCheck size={14} />
-            {club ? (guest ? "Public only" : "Read only") : "Groq"}
+            {club ? (guest ? "Public only" : "Verified records · Read only") : "General AI"}
           </span>
           {!!turns.length && !guest && (
             <button title="Save privately" disabled={busy} onClick={save}>

@@ -44,20 +44,17 @@ export default function Overview({
   data,
   budgets,
   live,
-  refresh,
 }: {
   data: Snapshot;
   budgets: { day: string; amount: number }[] | null;
   live: boolean;
-  refresh: () => Promise<void>;
 }) {
   const now = today(),
     current = now.slice(0, 4);
   const [year, setYear] = useState(current),
     [month, setMonth] = useState(""),
     [search, find] = useState(""),
-    [page, paginate] = useState(0),
-    [busy, wait] = useState(false);
+    [page, paginate] = useState(0);
   const r = useMemo(
     () => position(data, year, month, now),
     [data, year, month, now],
@@ -220,20 +217,7 @@ export default function Overview({
               ))}
           </select>
         </label>
-        <button
-          disabled={busy}
-          onClick={async () => {
-            wait(true);
-            try {
-              await refresh();
-            } finally {
-              wait(false);
-            }
-          }}
-        >
-          <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
-          {live ? "Live" : "Refresh · 30s"}
-        </button>
+        <span role="status" className="inline-flex items-center gap-2"><RefreshCw size={15}/>{live?"Live updates":"Automatic updates · 30s"}</span>
         <button onClick={() => window.print()}>
           <Printer size={16} />
           Print / PDF

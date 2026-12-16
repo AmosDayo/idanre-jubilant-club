@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import Link from "next/link";
 import { Check, Bell, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ export default function NotificationsList({ userId, initial }: { userId: string;
   const [query, setQuery] = useState("");
   const [view, setView] = useState("all");
   const [error, setError] = useState("");
+  useEffect(()=>{if(!saving)setItems(initial);},[initial]);
   const unread = items.filter((item) => !item.read_at);
   const visible = items.filter(item => (view === "all" || (view === "unread" ? !item.read_at : !!item.read_at)) && (item.title + " " + item.body).toLowerCase().includes(query.trim().toLowerCase()));
 

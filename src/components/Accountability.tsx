@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -45,16 +47,15 @@ export default function Accountability({ id }: { id?: string }) {
         if (!r.error || !isTransientRefresh(r.error,r.status)) show(r.data);
         say(
           r.error
-            ? "Official records are unavailable. Check your membership and try again."
+            ? "Official records are unavailable. Access will be checked automatically."
             : "",
         );
       }
     }
-    void load();
-    const timer = setInterval(load, 30000);
+    const stop=startAutoRefresh(load);
     return () => {
       alive = false;
-      clearInterval(timer);
+      stop();
     };
   }, [year, revision]);
   const rows = (data?.members || []).map((m) => {
@@ -168,7 +169,7 @@ export default function Accountability({ id }: { id?: string }) {
           </>
         )}
       </div>
-      {error && <p role="alert">{error} <button type="button" onClick={()=>reload(n=>n+1)}>Retry</button></p>}
+      {error && <p role="alert">{error}</p>}
       {!data && !error && <p>Loading official records…</p>}
       {data && !id && (
         <>

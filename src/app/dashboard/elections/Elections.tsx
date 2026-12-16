@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import Link from "next/link";
 import {
   useCallback,
@@ -118,7 +120,7 @@ export default function Elections() {
     if (request!==revision.current) return;
     if (error || !data) {
       if (!isTransientRefresh(error)) set(null);
-      setRefreshError("Election records could not be refreshed. Retry before taking action.");
+      setRefreshError("Election records could not be refreshed. Reconnecting automatically; voting is paused.");
       say(
         "Elections are unavailable. Check membership, connection and election setup.",
       );
@@ -128,9 +130,8 @@ export default function Elections() {
     set(data);
   }, [db]);
   useEffect(() => {
-    load();
-    const t = setInterval(load, 30000);
-    return () => {revision.current++;clearInterval(t);};
+    const stop=startAutoRefresh(load);
+    return () => {revision.current++;stop();};
   }, [load]);
   async function post(payload: Record<string, unknown>) {
     const { error } = await db.rpc("election_action", { payload });
@@ -277,7 +278,7 @@ export default function Elections() {
         must still be active to participate. A minimum of two candidates and
         three submitted ballots is required for results.
       </p>
-      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError} <button type="button" onClick={load}>Retry</button></div>}
+      {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError}</div>}
       {notice && (
         <div
           className="sticky top-2 z-20 rounded-xl bg-amber-100 p-4 text-slate-900"

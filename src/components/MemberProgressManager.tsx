@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState,useEffect } from "react";
 import MemberEntries from "./MemberEntries";
 import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -43,6 +43,7 @@ export default function MemberProgressManager({
   const [status, setStatus] = useState("Recorded");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
+  useEffect(()=>{if(!saving)setEntries(initialEntries);},[initialEntries]);
   const [error, setError] = useState("");
 
   const money = financialEntryTypes.has(type);

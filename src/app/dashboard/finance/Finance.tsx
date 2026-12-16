@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import MemberEntries from "@/components/MemberEntries";
 import MemberStatements from "./Statements";
 import {
@@ -95,7 +97,7 @@ export default function Finance({ section }: { section: string }) {
     if (id !== version.current) return;
     if (error || !data) {
       if (!isTransientRefresh(error)) {set(null);setDirectory(null);setOfficers({});setBudgets(null);}
-      fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Retry before posting." : "Finance access could not be verified. Sign in or retry.");
+      fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Automatically reconnecting; posting is paused." : "Finance access could not be verified. Access will be checked automatically.");
       return;
     }
     const directoryResult = data.admin ? await loadActiveDirectory(db) : null;
@@ -117,7 +119,6 @@ export default function Finance({ section }: { section: string }) {
     );
   }, [db]);
   useEffect(() => {
-    refresh();
     const channel = db
       .channel("club-finance")
       .on(
@@ -126,7 +127,7 @@ export default function Finance({ section }: { section: string }) {
         refresh,
       )
       .subscribe((s) => online(s === "SUBSCRIBED"));
-    const timer = setInterval(refresh, 30000);
+    const stop = startAutoRefresh(refresh);
     const {
       data: { subscription },
     } = db.auth.onAuthStateChange((event) => {
@@ -136,13 +137,11 @@ export default function Finance({ section }: { section: string }) {
         location.replace("/login");
       }
     });
-    window.addEventListener("focus", refresh);
-    window.addEventListener("club-members-changed", refresh);
+
     return () => {
       subscription.unsubscribe();
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("club-members-changed", refresh);
+      stop();
+      version.current++;
       void db.removeChannel(channel);
     };
   }, [db, refresh]);
@@ -152,7 +151,7 @@ export default function Finance({ section }: { section: string }) {
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
         <p role="status">{error || "Loading club finances…"}</p>
-        {error && <button onClick={refresh}>Retry</button>}
+
       </main>
     );
   const { loans, bills, reversed } = model,
@@ -271,7 +270,7 @@ export default function Finance({ section }: { section: string }) {
           ]),
         ];
   async function submit(form: HTMLFormElement) {
-    if (busy || error) { if (error) say("Refresh and verify access before posting."); return; }
+    if (busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
     wait(true);
     say("");
@@ -382,17 +381,14 @@ export default function Finance({ section }: { section: string }) {
   ));
   return (
     <main className="fin" id="main-content">
-      {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error} <button type="button" onClick={refresh}>Retry</button></div>}
+      {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className="wrap">
         {tab !== "Overview" && (
           <>
             <header>
               <small>Financial workspace</small>
 
-              <button onClick={refresh}>
-                <RefreshCw size={15} />
-                {live ? "Live" : "Updates every 30s"}
-              </button>
+              <span role="status" className="inline-flex items-center gap-2"><RefreshCw size={15}/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span>
             </header>
             <section className="hero">
               <Landmark size={34} />
@@ -470,7 +466,6 @@ export default function Finance({ section }: { section: string }) {
             data={data}
             budgets={budgets}
             live={live}
-            refresh={refresh}
           />
         ) : tab === "Reports" ? (
           <Statements entries={entries} />

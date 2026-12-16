@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 
 import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
@@ -25,11 +27,11 @@ export default function AdminGallery() {
 
   useEffect(() => {
     let mounted = true;
-    void (async () => {
+    const stop=startAutoRefresh(async () => {
       try { await load(); }
       catch (failure) { console.error("Unable to load gallery media.", failure); if (mounted) setError("Gallery items could not be loaded."); }
-    })();
-    return () => { mounted = false; };
+    });
+    return () => { mounted = false; stop(); };
   }, []);
 
   async function upload(event: FormEvent<HTMLFormElement>) {

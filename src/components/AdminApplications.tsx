@@ -1,6 +1,6 @@
 "use client";
 
-import { useState,useRef } from "react";
+import { useState,useRef,useEffect } from "react";
 
 type Application = { id: string; full_name: string | null; email: string | null; created_at: string };
 
@@ -10,6 +10,7 @@ export default function AdminApplications({ initialApplications }: { initialAppl
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const inFlight=useRef(false);
+  useEffect(()=>{if(!inFlight.current)setApplications(initialApplications);},[initialApplications]);
 
   async function decide(application: Application, decision: "approve" | "decline") {
     if(inFlight.current)return;

@@ -32,7 +32,7 @@ import {
 import "./finance.css";
 import "./finance-premium.css";
 import Overview from "./Overview";
-import RefundPayment from "./RefundPayment";
+
 import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
 const kinds = [
@@ -405,32 +405,7 @@ export default function Finance({ section }: { section: string }) {
             </section>
           </>
         )}
-        <nav aria-label="Finance sections">
-          {tabs.map((t) => {
-            const Icon = ({Overview:ChartColumn,Members:Users,Transactions:Receipt,Investments:Bank,Reports:FileText,Manage:Settings,Dues:Wallet,Outstanding:HandCoins,Welfare:HeartHandshake,Audit:ClipboardList} as Record<string,typeof ChartColumn>)[t] || ShieldCheck;
-            return (
-              <Link
-                key={t}
-                className="finance-tab"
-                aria-current={tab === t ? "page" : undefined}
-                href={
-                  "/dashboard/finance" +
-                  (t === "Overview" ? "" : "/" + t.toLowerCase())
-                }
-              >
-                <Icon size={16} />{" "}
-                {t === "Manage"
-                  ? "Manage finances"
-                  : t === "Transactions"
-                    ? "Transactions"
-                    : t === "Audit"
-                      ? "Audit trail"
-                      : t}
-              </Link>
-            );
-          })}
-          <Link className="finance-tab" href="/dashboard/payments"><Receipt size={16}/>{secretary?"Review & submit payments":"Submit & track payments"}</Link>
-        </nav>
+        
         {tab !== "Overview" && tab !== "Manage" && (
           <h2 className="finance-page-title">
             {tab === "Members"
@@ -555,7 +530,7 @@ export default function Finance({ section }: { section: string }) {
                     <tr>
                       {report[0].map((h) => (
                         <th key={h}>{h}</th>
-                      ))}{tab==="Transactions"&&editor&&<th>Action</th>}
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -567,7 +542,7 @@ export default function Finance({ section }: { section: string }) {
                               ? money(Math.round(c * 100))
                               : c}
                           </td>
-                        ))}{tab==="Transactions"&&editor&&<td data-label="Action">{list[i]?.kind==="Payment"&&<RefundPayment entry={list[i]} closed={data.closed} onChanged={refresh}/>}</td>}
+                        ))}
                       </tr>
                     ))}
                   </tbody>
@@ -584,7 +559,7 @@ export default function Finance({ section }: { section: string }) {
               ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
             ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
             <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
-              ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions & refunds","/dashboard/finance/transactions","Review receipts and recorded reversals"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
+              ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions","/dashboard/finance/transactions","Review ledger records"],["Refunds","/dashboard/finance/refunds","Review refunded payments and accounting corrections"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
             ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section>
             <article className="manage-entry" id="ledger-entry"><h2>Post a ledger entry</h2><p>All entries are recorded with your identity and retain their audit history.</p>
             {editor && <div className="manage-entry-actions" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Investment"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}>{label}</button>)}</div>}

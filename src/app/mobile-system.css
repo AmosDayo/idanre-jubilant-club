@@ -45,3 +45,38 @@ body:has(.ijc-nav) main .notification-card{padding:12px;min-height:0}.member-man
 .role-workspace{gap:12px}.role-page>header{padding:16px 14px!important;border-radius:15px!important}.role-page>header>div.relative{gap:10px}.role-stat-grid>div{padding:9px}.role-stat-grid span{font-size:11px}.role-stat-grid strong{font-size:20px}.role-appointment-panel,.role-register{padding:12px;border-radius:13px}.role-single-form{grid-template-columns:1fr;gap:10px}.role-form-actions{justify-content:flex-start}.role-form-actions .office-role-save{flex:1}.role-section-heading{margin-bottom:10px}.role-section-heading h2{font-size:20px}.role-register-row{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding:10px 0}.role-register-icon{width:32px;height:32px}.role-register-status{grid-column:3;grid-row:1;justify-self:end;align-self:start}.role-row-actions{grid-column:2/-1;justify-content:flex-end}.role-page button.role-icon-action{min-width:44px;min-height:44px}.role-register-name h3{font-size:14px}.role-register-name p{font-size:12px}.role-create-dialog{padding:16px}
 }
 @media screen and (max-width:360px){body:has(.ijc-nav) main :is(.max-w-5xl,.max-w-6xl,.max-w-7xl,.office),body:has(.ijc-nav) .fin .wrap{padding-inline:10px}.role-register-row{grid-template-columns:28px minmax(0,1fr) auto}.role-register-icon{width:28px;height:28px}.role-register-status{font-size:10px;padding:3px 5px}}
+
+/* One search control: icon and input share a single horizontal row at every width. */
+body:has(.ijc-nav) main .portal-search-field,
+body:has(.ijc-nav) main .audit-search > div{
+ display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;
+ min-width:0;max-width:100%;min-height:46px;box-sizing:border-box;
+ padding:0 12px;border:1px solid var(--ui-line,#a6b9b2);border-radius:11px;
+ background:var(--ui-field,#fff);color:var(--ui-muted,#415669);
+}
+body:has(.ijc-nav) main .portal-search-field > svg,
+body:has(.ijc-nav) main .audit-search > div > svg,
+.ijc-nav .portal-search > svg{
+ position:static;inset:auto;transform:none;flex:0 0 18px;width:18px;height:18px;
+ margin:0;pointer-events:none;align-self:center;
+}
+body:has(.ijc-nav) main .portal-search-field > input,
+body:has(.ijc-nav) main .audit-search > div > input{
+ flex:1 1 0%;width:0;min-width:0;max-width:100%;min-height:44px;
+ margin:0;padding:10px 0;border:0!important;border-radius:0;box-shadow:none!important;
+ background:transparent!important;color:inherit;outline:none;font-size:14px;line-height:1.4;
+}
+body:has(.ijc-nav) main :is(.portal-search-field,.audit-search > div):focus-within{
+ border-color:#168677;outline:2px solid #168677;outline-offset:2px;
+}
+body:has(.ijc-nav.night) main :is(.portal-search-field,.audit-search > div){
+ background:#162938;color:#d4e7ef;border-color:#8299a9;
+}
+body:has(.ijc-nav.night) main .portal-search-field > svg{color:#c1d3df}
+body:has(.ijc-nav.night) main :is(.portal-search-field,.audit-search > div) > input{background:transparent!important;color:#edf5fa!important}
+.ijc-nav .portal-search{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;min-width:0}
+.ijc-nav .portal-search > input{flex:1 1 0%;min-width:0;margin:0}
+@media(max-width:640px){
+ body:has(.ijc-nav) main :is(.portal-search-field,.audit-search > div) > input{font-size:16px}
+ body:has(.ijc-nav) main .portal-filterbar > .portal-search-field{flex:1 0 100%;width:100%}
+}

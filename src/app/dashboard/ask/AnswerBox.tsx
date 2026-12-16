@@ -240,8 +240,8 @@ export default function AnswerBox({
         "Suggest community projects",
       ];
   return (
-    <div className={"j-chat " + (embedded ? "" : "j-standalone")}>
-      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant Assistant</h1><p>Your intelligent club assistant</p></div></header>}
+    <div className={"j-chat " + (embedded ? "" : "j-standalone jai-premium")}>
+      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant Assistant</h1><p>Your private club knowledge workspace</p></div></header>}
       <div className="j-tools">
         <div className="j-switch">
           {(["club", "general"] as const).map((v) => (
@@ -277,8 +277,8 @@ export default function AnswerBox({
         )}
         {!embedded && (
           <button
-            title="New chat"
-            onClick={() => set({ club: [], general: [] })}
+            title="New conversation" aria-label="New conversation"
+            onClick={() => {if(turns.length&&!window.confirm("Start a new conversation? Save your current conversation first if you wish to keep it."))return;set(p=>({...p,[mode]:[]}));type("");say("");toggle(false);}}
             disabled={busy}
           >
             <MessageSquarePlus size={18} />
@@ -491,7 +491,7 @@ export default function AnswerBox({
         </div>
         {!club && (
           <small>
-            Groq receives your message and four recent exchanges. Keep private
+            An external assistance service receives your message and four recent exchanges. Keep private
             records out of this chat.
           </small>
         )}

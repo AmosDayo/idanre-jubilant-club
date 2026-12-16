@@ -110,7 +110,7 @@ const sections: Record<string, [string, string, string]> = {
     "",
     "Appoint officers and manage financial responsibilities.",
   ],
-  website: ["Website management", "", "Update approved public information."],
+  website: ["Club details", "", "Maintain approved club identity and public information."],
   billing: [
     "Billing & reconciliation",
     "",
@@ -655,7 +655,7 @@ export default function OfficePage({ section }: { section: string }) {
           )}
           {section === "website" && (
             <details open>
-              <summary>Public website details</summary>
+              <summary>Official club identity and public details</summary>
               <Link href="/admin/content" className="underline">
                 Edit homepage and leadership →
               </Link>

@@ -131,7 +131,7 @@ export default function AdminContentEditor({ section = "content" }: { section?: 
         console.error("Unable to load club website settings.", loadFailure);
         if (mounted) setError("Website settings could not be loaded.");
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted && loaded) setLoading(false);
       }
     }
     const stop=startAutoRefresh(load,15000);
@@ -214,7 +214,7 @@ export default function AdminContentEditor({ section = "content" }: { section?: 
     }
   }
 
-  if (loading) return <p className="p-6 text-sm text-slate-500" role="status">Loading website settings…</p>;
+  if (loading) return <p className="p-6 text-sm text-slate-500" role="status">{error?"Website settings unavailable. Reconnecting automatically…":"Loading website settings…"}</p>;
 
   return <form onSubmit={save} className="space-y-6">
     {visibleFields.length > 0 && <div className="grid gap-4 md:grid-cols-2">

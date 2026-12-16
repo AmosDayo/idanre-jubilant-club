@@ -1,3 +1,4 @@
+import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
 import { Settings as PageIcon } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +41,7 @@ export default async function MemberSettingsPage() {
         tabIndex={-1}
         className="min-h-screen bg-[#f7f7f2]"
       >
-        <div className="mx-auto max-w-4xl px-5 py-9">
+        <div className="mx-auto max-w-4xl px-5 py-9"><InstallClubApp/>
           <div className="portal-hero">
             <PageIcon size={25} />
             <div className="eyebrow">Account preferences</div>

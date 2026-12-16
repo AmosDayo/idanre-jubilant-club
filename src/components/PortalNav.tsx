@@ -101,6 +101,7 @@ const icons: Record<string, LucideIcon> = {
   Media: Photo,
   "Post entries": Receipt,
   "Manage finances": Wallet,
+  Refunds: HandCoins,
   "Billing schedules": HandCoins,
   "Review & submit payments": Receipt,
   Billing: HandCoins,
@@ -285,14 +286,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const financeEditor=admin||role==="Financial Secretary";
   const groups: Record<string,string[][]> = {
     Membership:[["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"],...(admin?[["Applications","/admin/applications"],["Manage members","/admin/members"]]:[])],
-    "Club finances":[["Financial overview",finance],[financeEditor?"Review & submit payments":"Submit & track payments","/dashboard/payments"],...(financeEditor?[["Manage finances",finance+"/manage"],["Refunds",finance+"/refunds"],["Billing schedules",office+"/billing"]]:[]),...((admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role))?[["Expense approvals",office+"/approvals"]]:[]),["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
+    "Club finances":[["Financial overview",finance],[financeEditor?"Review & submit payments":"Submit & track payments","/dashboard/payments"],...(financeEditor?[["Manage finances",finance+"/manage"],["Refunds",finance+"/refunds"],["Billing schedules",office+"/billing"]]:[]),...((admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role))?[["Expense approvals",office+"/approvals"]]:[]),["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"],["Ledger audit",finance+"/audit"]],
     "Club operations":[["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Events","/events"],["Club office",office]],
     "Elections & governance":[["Executive Officers",office+"/officers"],["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"],["Constitution","/resources?q=constitution"]],
     Welfare:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
     "Communications & resources":[["Announcements","/updates"],["Document library","/resources"],...(admin?[["Manage events","/admin/events"],["Manage announcements","/admin/announcements"],["Manage documents","/admin/resources"]]:[])],
     ...(admin||role==="Auditor"?{"Administration":[...(admin?[["Roles & permissions","/admin/roles"],["Audit trail","/admin/audit-log"],["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]:[]),["Officer activity",office+"/audit"]]}:{})
   };
-  const direct:string[][]=[...(financeEditor?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const links = [...Object.values(groups).flat(),...direct];
   function isCurrent(href: string) {
     const [route, query] = href.split("?");
@@ -306,7 +307,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const activeGroup = Object.entries(groups).find(([,items])=>groupCurrent(items))?.[0];
   useEffect(()=>{if(activeGroup) expand(old=>old.includes(activeGroup)?old:[...old,activeGroup]);},[activeGroup]);
   const suggestions = Array.from(new Map([[ "Dashboard",home],...links,...hits].filter(([label])=>label?.toLowerCase().includes(q.trim().toLowerCase())).map(item=>[item.join("|"),item])).values()).slice(0,12);
-  const crumb = links.find(([,href])=>isCurrent(href))?.[0] || path.split("/").pop()?.replaceAll("-"," ");
+  const crumb = links.find(([,href])=>isCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
+  const groupLanding = activeGroup ? groups[activeGroup]?.[0] : undefined;
   useEffect(()=>setHighlight(0),[q,hits]);
   function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
   const shortcuts = [
@@ -331,10 +333,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       }}
     >
       <div className="portal-bar">
-        <Link href={home}>Home</Link>
-        {path !== home && (
-          <span className="portal-crumb truncate capitalize"><ChevronRight size={14}/>{crumb}</span>
-        )}
+        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb truncate capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/>{crumb}</span></>}</nav>
         <div className="portal-search">
           <Search size={16} />
           <input
@@ -442,7 +441,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
               shown = expanded.includes(title), current = groupCurrent(items);
             return (
               <div key={title} className="rail-group">
-                {index===6 && <div className="rail-section-label">Administration</div>}
+                {title==="Administration" && <div className="rail-section-label">Administration</div>}
                 <button
                   type="button"
                   title={title}

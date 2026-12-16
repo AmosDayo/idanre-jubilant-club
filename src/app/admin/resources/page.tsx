@@ -1,9 +1,2 @@
-import AdminResources from "@/components/AdminResources";
-
-export default function AdminResourcesPage() {
-  return <div className="mx-auto max-w-7xl px-5 py-9">
-    <h1 className="serif text-4xl text-slate-900">Member resources</h1>
-    <p className="mt-2 text-slate-600">Manage links to club forms, meeting documents, policies, and project materials.</p>
-    <section className="panel mt-7 p-5 md:p-7"><AdminResources/></section>
-  </div>;
-}
+import AdminWorkspace,{WorkspaceSection} from "@/components/AdminWorkspace";import AdminResources from "@/components/AdminResources";
+export default function Page(){return <AdminWorkspace kind="documents" title="Manage documents" description="Organise approved forms, policies, minutes and project resources."><WorkspaceSection title="Document library" description="Manage approved document links and categories."><AdminResources/></WorkspaceSection></AdminWorkspace>}

@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import AdminWorkspace from "@/components/AdminWorkspace";
+import {startAutoRefresh} from "@/lib/auto-refresh";
 import { Search, Library } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 type Source = {
@@ -39,7 +41,7 @@ export default function Knowledge() {
       });
       if (error)
         throw Error(
-          "Check your verification and refresh the knowledge centre.",
+          "Access will be checked automatically.",
         );
       return data;
     },
@@ -51,7 +53,7 @@ export default function Knowledge() {
     stats(r.usage);
   }, [manage]);
   useEffect(() => {
-    load().catch((e) => say(e.message));
+    return startAutoRefresh(()=>load().catch((e) => say(e.message)));
   }, [load]);
   async function run(fn: () => Promise<void>) {
     wait(true);
@@ -87,15 +89,7 @@ export default function Knowledge() {
   const btn =
     "rounded-xl bg-emerald-900 px-4 py-3 text-white disabled:opacity-50";
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6 pb-28">
-      <header className="portal-hero">
-        <small>ADMINISTRATION · ASK JUBILANT</small>
-        <h1>Knowledge Centre</h1>
-        <p>
-          Review the exact text and audience before publishing. Never include
-          bank details, medical records or ballots.
-        </p>
-      </header>
+    <AdminWorkspace kind="knowledge" title="Knowledge Centre" description="Review source text and audience before publishing. Never include bank details, medical records or ballots.">
       <details className="panel p-5">
         <summary>Assistant activity · past 30 days</summary>
         <div className="my-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -125,8 +119,7 @@ export default function Knowledge() {
           ))}
         <small>
           Anonymous activity counts, including retries. No chat transcripts.
-          Model limits and downtime reflect responses observed here, not
-          provider billing.
+          Service limits and interruptions reflect responses observed here.
         </small>
       </details>
       <p role="status">{notice}</p>
@@ -362,6 +355,6 @@ export default function Knowledge() {
           ))}
         </section>
       </fieldset>
-    </main>
+    </AdminWorkspace>
   );
 }

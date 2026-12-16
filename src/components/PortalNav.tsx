@@ -114,6 +114,8 @@ const icons: Record<string, LucideIcon> = {
   "Membership administration": UserCog,
   "Financial administration": Landmark,
   "Website & content": Globe2,
+  "Communications & resources": MessagesSquare,
+  "Knowledge & automation": Settings,
   "Financial overview": ChartColumn,
   "Member statements": BookOpen,
   "Dues": HandCoins,
@@ -288,7 +290,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
       ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
     ]} : {}),
-    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
+    ...(admin ? {"Website & content":[["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]],"Communications & resources":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"]],"Knowledge & automation":[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
   };
   const direct: string[][] = [["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
   const links = [...Object.values(groups).flat(),...direct];

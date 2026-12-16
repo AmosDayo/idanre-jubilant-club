@@ -21,3 +21,15 @@ assert.match(sql,/d<=c.closed/);
 assert.match(sql,/p.member=u/);
 assert.match(sql,/revoke all on function public.club_refunds/);
 console.log("Finance navigation, member payment and refund security source contracts passed");
+
+const roleSql=r("supabase/refund_role_approval.sql");
+assert.match(refund,/op:"payments"/);
+assert.match(refund,/request_approve/);
+assert.match(refund,/r.beneficiary!==data.me/);
+assert.match(refund,/r.administrator\?data.admin&&r.requester!==data.me/);
+assert.match(roleSql,/x.requester=u and \(beneficiary_admin or not actor_admin\)/);
+assert.match(roleSql,/if p.member=u then raise exception 'Cannot process own refund'/);
+assert.match(roleSql,/op='request_approve' and \(beneficiary_admin or not actor_admin or p.member=u\)/);
+assert.match(roleSql,/x.reviewer=p.member/);
+assert.match(roleSql,/r.status in \('Pending','Approved','Completed'\)/);
+console.log("Role-based refund approval and administrator payment selection contracts passed");

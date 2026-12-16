@@ -280,8 +280,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     "Document centre": [["Document library","/resources"],["Constitution","/resources?q=constitution"]],
     ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions",office+"/roles"]]} : {}),
     ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? {"Financial administration":[
-      ...(admin ? [["Secretary access",finance+"/manage"],["Audit trail","/admin/audit-log"]] : []),
-      ...(role === "Financial Secretary" && !admin ? [["Post entries",finance+"/manage"]] : []),
+      ...(admin ? [["Audit trail","/admin/audit-log"]] : []),
+      ...(role === "Financial Secretary" ? [["Post entries",finance+"/manage"]] : []),
       ...(role === "Financial Secretary" ? [["Billing",office+"/billing"]] : []),
       ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
       ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])

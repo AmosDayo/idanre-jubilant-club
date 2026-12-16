@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useRef } from "react";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -14,14 +14,15 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState(false);
   const [saving, setSaving] = useState(false);
+  const inFlight=useRef(false);
 
   useEffect(() => {
     let active = true;
     const supabase = createClient();
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    void supabase.auth.getUser().then(({ data, error: sessionError }) => {
       if (!active) return;
       if (sessionError) console.error("Unable to check the password reset session.", sessionError);
-      setHasSession(Boolean(data.session) && !sessionError);
+      setHasSession(Boolean(data.user) && !sessionError);
       setCheckingSession(false);
     }).catch((failure) => {
       if (!active) return;
@@ -36,36 +37,41 @@ export default function ResetPasswordPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(inFlight.current||!hasSession||password.length<8)return;
     setError("");
     if (password !== confirmation) {
       setError("The passwords don’t match. Check both fields and try again.");
       return;
     }
 
-    setSaving(true);
+    inFlight.current=true;setSaving(true);
     try {
       const supabase = createClient();
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
+      setPassword("");setConfirmation("");
+      const {error:signOutError}=await supabase.auth.signOut({scope:"local"});
+      if(signOutError){setError("Password updated, but automatic sign-out failed. Sign out manually before continuing.");}
       setUpdated(true);
     } catch (failure) {
       console.error("Unable to update the member password.", failure);
       setError("This reset link may have expired. Request a new one and try again.");
     } finally {
-      setSaving(false);
+      inFlight.current=false;setSaving(false);
     }
   }
 
   return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f2] px-5 py-12">
     <section className="panel w-full max-w-md p-7 md:p-10">
-      <Link href="/login" className="mb-10 inline-flex items-center gap-2 text-sm text-slate-500"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
+      <Link href="/login" className="access-back"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
       <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e5efe9] text-[#075e4b]"><ShieldCheck aria-hidden="true"/></div>
       <div className="eyebrow">Account recovery</div>
       <h1 className="serif mt-2 text-4xl text-[#102b3f]">Choose a new password</h1>
       {checkingSession ? <p role="status" className="mt-4 text-sm text-slate-600">Verifying your reset link…</p>
         : updated ? <div className="mt-5 space-y-5">
           <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">Your password has been updated.</p>
-          <Link href="/dashboard" className="btn btn-primary w-full">Continue to your dashboard</Link>
+          {error&&<p role="alert">{error}</p>}
+          <Link href="/login?password=updated" className="btn btn-primary w-full">Sign in with your new password</Link>
         </div>
         : !hasSession ? <div className="mt-5 space-y-5">
           <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">This reset link is invalid or has expired. Request a new link to continue.</p>

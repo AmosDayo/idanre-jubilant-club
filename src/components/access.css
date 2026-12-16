@@ -518,3 +518,24 @@ body:has(.membership-access) .chat-window:not(.chat-full) {
     transition: none !important;
   }
 }
+
+/* Unified premium access system; forms remain operable without animation. */
+.membership-access{--access-sans:var(--font-club-sans),Arial,sans-serif;--access-serif:var(--font-club-display),Georgia,serif;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);background:#f8f7f3}
+.access-story{background:#102b3f;padding:clamp(28px,4vw,64px)}
+.access-story:after{background:linear-gradient(160deg,#0b2238bd,#0b22384d 35%,#0a322dc2 72%,#102b3ff5)}
+.access-mark span{font:500 22px var(--access-serif);flex:none;animation:access-glow 4s ease-in-out 2}
+.access-motto{margin-bottom:8vh}.access-motto p{font-size:clamp(40px,4.8vw,72px)}
+.access-body{position:relative;isolation:isolate;padding:clamp(24px,4vw,64px);overflow:hidden}
+.access-ambient{position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 100% 0%,#d8bd7624,transparent 45%),radial-gradient(ellipse at 0% 100%,#075e4b12,transparent 55%)}
+.access-sheet{width:min(100%,490px);background:#fffdf9;border:1px solid #e4e5dd;border-radius:24px;padding:clamp(22px,3vw,38px);box-shadow:0 18px 70px #102b3f0b;animation:access-in .46s ease-out}
+.access-sheet h1{font-size:clamp(30px,3.1vw,48px);font-weight:500;letter-spacing:-.04em;margin:8px 0 10px}
+.access-sheet .access-back{margin-bottom:22px}.access-sheet form{gap:13px;margin-top:20px}
+.access-field input{height:56px;border-radius:11px}.access-field label{top:16px}.access-sheet .access-primary,.access-sheet .btn-primary{min-height:48px;border-radius:11px;font-size:14px}
+.access-sheet footer{margin-top:20px;padding-top:15px;flex-wrap:wrap}.access-switch{margin-top:18px}.access-step{gap:12px;animation:access-step .25s ease-out}.access-progress{margin:8px 0 18px}.access-progress i{height:5px}.access-note{padding:14px;border-radius:12px}.access-success{width:58px;height:58px;margin-bottom:15px;animation:access-pop .38s ease-out}
+.access-step-labels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0;font-size:11px;color:#536660}.access-step-labels span[data-current=true]{font-weight:700;color:#075e4b}
+.access-status-track{display:grid;gap:12px;margin:20px 0}.access-status-track li{display:flex;align-items:center;gap:10px;font-size:14px}.access-status-track span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e8ece8;color:#48645c;flex:none}.access-status-track [data-done=true] span{background:#075e4b;color:#fff}
+.access-sheet :is(input,button,a):focus-visible{outline-offset:3px}.access-sheet [role=status]:not(.access-meter){animation:access-step .25s ease-out}.access-sheet .access-mfa-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+@keyframes access-glow{50%{box-shadow:0 0 0 5px #e9cd9420,0 0 24px #e9cd9450}}
+@keyframes access-pop{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}
+@media(max-width:880px){.membership-access{display:block}.access-story{min-height:154px;height:auto;padding:18px 16px 30px;gap:12px}.access-motto p{font-size:clamp(23px,5.8vw,32px)}.access-mark{font-size:17px}.access-mark span{width:34px;height:34px;font-size:18px}.access-body{margin-top:-14px;padding:0 12px 24px;border-radius:18px 18px 0 0;overflow:visible}.access-sheet{padding:20px 16px;border-radius:16px;box-shadow:0 8px 25px #102b3f0c}.access-sheet .access-back{display:flex;margin-bottom:12px;font-size:12px}.access-sheet h1{font-size:30px}.access-sheet form{margin-top:14px;gap:12px}.access-sheet p{font-size:14px}.access-field input{height:54px}.access-sheet footer{margin-top:16px}.access-pair{font-size:12px}.access-sheet .access-primary{min-height:46px}body:has(.membership-access) .chat-launch{display:none}}
+@media(prefers-reduced-motion:reduce){.membership-access *,.membership-access *:before,.membership-access *:after{animation:none!important;transition:none!important}}

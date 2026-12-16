@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +17,7 @@ export default function AdminMfaSetup({ email }: { email: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const router = useRouter();
+  const inFlight=useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -41,6 +42,7 @@ export default function AdminMfaSetup({ email }: { email: string }) {
   }, []);
 
   async function beginEnrollment() {
+    if(inFlight.current)return;inFlight.current=true;
     setLoading(true);
     setError("");
     try {
@@ -74,15 +76,17 @@ export default function AdminMfaSetup({ email }: { email: string }) {
       console.error("Unable to start administrator authenticator setup.", failure);
       setError("Authenticator setup could not be started. Please try again.");
     } finally {
-      setLoading(false);
+      inFlight.current=false;setLoading(false);
     }
   }
 
   async function verifyCode() {
+    if(inFlight.current)return;
     if (!factorId || !/^\d{6,8}$/.test(code)) {
       setError("Enter the current 6–8 digit code from your authenticator app.");
       return;
     }
+    inFlight.current=true;
     setLoading(true);
     setError("");
     try {
@@ -104,17 +108,13 @@ export default function AdminMfaSetup({ email }: { email: string }) {
       setError("That code could not be verified. Check your authenticator clock and try the current code again.");
       setCode("");
     } finally {
-      setLoading(false);
+      inFlight.current=false;setLoading(false);
     }
   }
 
   return <main className="min-h-screen bg-[#f7f7f2]">
-    <header className="border-b border-slate-800 bg-slate-950 text-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
-        <div><p className="serif text-xl">Idanre Jubilant Club</p><p className="mt-1 text-xs text-amber-400">ADMIN SECURITY</p></div>
-        <SignOutButton/>
-      </div>
-    </header>
+    <div className="access-mfa-top"><div className="access-kicker">Administrator security</div><SignOutButton/></div>
+
     <section className="mx-auto max-w-xl px-5 py-12 sm:py-16">
       <div className="panel p-6 sm:p-8">
         <h1 className="serif text-3xl text-[#102b3f]">Secure administrator access</h1>

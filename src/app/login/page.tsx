@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AccessField from "@/components/AccessField";
@@ -11,8 +11,9 @@ function getMemberReturnPath(): string {
   const next = new URLSearchParams(window.location.search).get("next");
   if (!next) return "/dashboard";
 
-  const destination = new URL(next, window.location.origin);
+  let destination:URL;try{destination=new URL(next,window.location.origin);}catch{return "/dashboard";}
   const allowedRoots = [
+    "/application-status",
     "/events",
     "/dashboard",
     "/members",
@@ -40,6 +41,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const router = useRouter();
+  const inFlight=useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -66,6 +68,7 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(inFlight.current)return;inFlight.current=true;
     setError("");
     setNotice("");
     setCanResendConfirmation(false);
@@ -119,7 +122,7 @@ export default function LoginPage() {
       router.replace(
         profile.role === "admin"
           ? "/admin-security"
-          : profile.membership_status === "Rejected"
+          : ["Pending","Rejected","Suspended"].includes(profile.membership_status)
             ? "/application-status"
             : getMemberReturnPath(),
       );
@@ -130,11 +133,13 @@ export default function LoginPage() {
         "We couldn't complete sign-in. Check your connection and try again.",
       );
     } finally {
+      inFlight.current=false;
       setLoading(false);
     }
   }
 
   async function resendConfirmation() {
+    if(inFlight.current)return;inFlight.current=true;
     setError("");
     setNotice("");
     setResending(true);
@@ -158,6 +163,7 @@ export default function LoginPage() {
         "We couldn't send a confirmation link. Check your connection and try again.",
       );
     } finally {
+      inFlight.current=false;
       setResending(false);
     }
   }
@@ -176,12 +182,14 @@ export default function LoginPage() {
           label="Email address"
           value={email}
           change={setEmail}
+          disabled={loading||resending}
         />
         <AccessField
           kind="password"
           label="Password"
           value={password}
           change={setPassword}
+          disabled={loading||resending}
         />
         <div className="access-pair">
           <label>

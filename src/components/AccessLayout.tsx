@@ -1,15 +1,10 @@
 import { homeHeroImage } from "@/lib/homeHero";
 import SignInPhoto from "./SignInPhoto";
 import Link from "next/link";
-import { Inter, Playfair_Display } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
-import { Mountain, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import "./access.css";
-const sans = Inter({ subsets: ["latin"], variable: "--access-sans" });
-const serif = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--access-serif",
-});
+
 export default function AccessLayout({
   children,
 }: {
@@ -41,7 +36,7 @@ export async function AccessStory({
   const secondary = photos?.data?.[0]?.media_url;
   return (
     <div
-      className={["membership-access", sans.variable, serif.variable].join(" ")}
+      className="membership-access"
     >
       <aside className="access-story">
         <SignInPhoto key={hero} src={hero} />
@@ -74,9 +69,7 @@ export async function AccessStory({
           ))}
         </svg>
         <Link className="access-mark" href="/">
-          <span>
-            <Mountain size={25} />
-          </span>
+          <span aria-hidden="true">IJ</span>
           Idanre Jubilant Club
         </Link>
         <div className="access-motto">
@@ -91,7 +84,7 @@ export async function AccessStory({
           Unity <i /> Progress <i /> Service
         </div>
       </aside>
-      <div className="access-body">
+      <div className="access-body"><div className="access-ambient" aria-hidden="true"/>
         <div className="access-sheet">
           {children}
           <footer>

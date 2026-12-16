@@ -29,6 +29,7 @@ export default function SignupPage() {
 
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const inFlight=useRef(false);
   function move(n: number) {
     setError("");
     setStep(n);
@@ -39,14 +40,15 @@ export default function SignupPage() {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading) return;
-    if (step < 4) {
+    if (loading||inFlight.current) return;
+    if (step < 2) {
       move(step + 1);
       return;
     }
     if (!name.trim()) return move(0);
-    if (!email.trim()) return move(1);
-    if (password.length < 8) return move(3);
+    if (!email.trim()) return move(0);
+    if (password.length < 8) return move(1);
+    inFlight.current=true;
     setLoading(true);
     setError("");
     setMessage("");
@@ -69,6 +71,7 @@ export default function SignupPage() {
         return;
       }
 
+      setPassword("");
       setMessage(
         "If a new account can be created with this email, check your inbox for any confirmation step. After signing in, you can see your membership status. New requests start as Pending while the club reviews them.",
       );
@@ -79,17 +82,12 @@ export default function SignupPage() {
         "We couldn't submit your request. Check your connection and try again.",
       );
     } finally {
+      inFlight.current=false;
       setLoading(false);
     }
   }
 
-  const titles = [
-    "Your name",
-    "Contact details",
-    "Club membership",
-    "Create a password",
-    "Review your details",
-  ];
+  const titles=["Your details","Account security","Review application"];
   const strength =
     password.length < 8
       ? 0
@@ -121,7 +119,7 @@ export default function SignupPage() {
         <ArrowLeft size={16} /> Back to home
       </Link>
       <div className="access-pair access-kicker">
-        Apply for membership <span>{step + 1} / 5</span>
+        Apply for membership <span>{step + 1} / 3</span>
       </div>
       <div
         className="access-progress"
@@ -129,107 +127,29 @@ export default function SignupPage() {
         aria-label="Application progress"
         aria-valuenow={step + 1}
         aria-valuemin={0}
-        aria-valuemax={5}
+        aria-valuemax={3}
       >
         {titles.map((title, i) => (
           <i key={title} data-active={i <= step} />
         ))}
       </div>
+      <div className="access-step-labels">{titles.map((title,i)=><span key={title} data-current={i===step}>{title}</span>)}</div>
       <h1 ref={heading} tabIndex={-1} aria-live="polite">
         {titles[step]}
       </h1>
       <form method="post" onSubmit={submit} aria-busy={loading}>
         <div key={step} className="access-step">
-          {step === 0 && (
-            <>
-              <p>
-                Enter your full name as it should appear in the club register.
-              </p>
-              <AccessField
-                signup
-                kind="name"
-                label="Full name"
-                value={name}
-                change={setName}
-              />
-            </>
-          )}
-          {step === 1 && (
-            <>
-              <p>
-                Use an email address you can access to confirm your account.
-              </p>
-              <AccessField
-                signup
-                kind="email"
-                label="Email address"
-                value={email}
-                change={setEmail}
-              />
-              <AccessField
-                signup
-                kind="tel"
-                label="Phone number (optional)"
-                value={phone}
-                change={setPhone}
-              />
-            </>
-          )}
+          {step===0&&<><p>Enter your name and contact details for the club register.</p><AccessField signup kind="name" label="Full name" value={name} change={setName}/><AccessField signup kind="email" label="Email address" value={email} change={setEmail}/><AccessField signup kind="tel" label="Phone (optional)" value={phone} change={setPhone}/></>}
+          {step===1&&<><p>Choose a unique password with at least 8 characters.</p><AccessField signup kind="password" label="Create password" value={password} change={setPassword}/><div role="status" className="access-meter"><meter min={0} max={3} value={strength} aria-label="Estimated password strength"/> {" "}{password.length?["Too short","Basic","Good","Strong"][strength]:"Password strength"}</div><div className="access-note"><strong>Membership and privacy</strong><p>Applications start as Pending. Active members and verified administrators can see membership numbers, joining dates, attendance, service, dues, historical contributions and outstanding balances. Personal sharing settings do not hide these records.</p><Link href="/privacy" target="_blank" rel="noopener">Read the privacy notice ↗</Link></div></>}
           {step === 2 && (
-            <>
-              <p>
-                New applications start as <strong>Pending</strong>. Club
-                administrators review each request before granting member
-                access.
-              </p>
-              <div className="access-note">
-                <strong>What other members can see</strong>
-                <p>
-                  Active members and verified administrators can see membership
-                  numbers, joining dates, attendance, service, dues, historical
-                  contributions and outstanding balances. Personal sharing
-                  settings do not hide these records.
-                </p>
-                <Link href="/privacy" target="_blank" rel="noopener">
-                  Membership and privacy notice ↗
-                </Link>
-              </div>
-            </>
-          )}
-          {step === 3 && (
-            <>
-              <p>
-                Use at least 8 characters. A long, unique passphrase is best.
-              </p>
-              <AccessField
-                signup
-                kind="password"
-                label="Create password"
-                value={password}
-                change={setPassword}
-              />
-              <div role="status" className="access-meter">
-                <meter
-                  min={0}
-                  max={3}
-                  value={strength}
-                  aria-label="Estimated password strength"
-                />{" "}
-                {password.length
-                  ? ["Too short", "Basic", "Good", "Strong"][strength]
-                  : "Password strength"}
-              </div>
-            </>
-          )}
-          {step === 4 && (
             <>
               <p>Check your details before sending your application.</p>
               <dl>
                 {[
                   ["Full name", name, 0],
-                  ["Email address", email, 1],
-                  ["Phone", phone.trim() || "Not provided", 1],
-                  ["Password", "••••••••", 3],
+                  ["Email address", email, 0],
+                  ["Phone", phone.trim() || "Not provided", 0],
+                  ["Password", "••••••••", 1],
                 ].map(([label, value, index]) => (
                   <div key={label}>
                     <dt>{label}</dt>
@@ -251,7 +171,7 @@ export default function SignupPage() {
         {error && (
           <p role="alert">
             {error}{" "}
-            {step === 4 && <Link href="/forgot-password">Reset password</Link>}
+            {step === 2 && <Link href="/forgot-password">Reset password</Link>}
           </p>
         )}
         <div className="access-actions">
@@ -267,7 +187,7 @@ export default function SignupPage() {
           <button
             className="access-primary"
             type="submit"
-            disabled={loading || (step === 3 && password.length < 8)}
+            disabled={loading || (step === 1 && password.length < 8)}
           >
             {loading ? (
               <>
@@ -276,7 +196,7 @@ export default function SignupPage() {
               </>
             ) : (
               <>
-                {step === 4 ? "Submit application" : "Continue"}
+                {step === 2 ? "Submit application" : "Continue"}
                 <ArrowRight size={17} />
               </>
             )}

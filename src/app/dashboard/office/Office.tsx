@@ -16,7 +16,7 @@ import {
   download,
   type Snapshot,
 } from "../finance/ledger";
-import { loadAllDirectoryMembers } from "./member-directory";
+import { loadActiveDirectory } from "./active-directory";
 import { eligibleOfficerCandidates } from "./officer-eligibility";
 type Case = {
   id: string;
@@ -159,16 +159,7 @@ export default function OfficePage({ section }: { section: string }) {
     if (o.data.role === "Admin") {
       const [roleResult, directoryResult] = await Promise.all([
         db.rpc("club_role_list"),
-        loadAllDirectoryMembers((from: number, to: number) =>
-          db
-            .from("member_directory")
-            .select("id,full_name,role,membership_status", {
-              count: "exact",
-            })
-            .order("full_name")
-            .order("id")
-            .range(from, to),
-        ),
+        loadActiveDirectory(db),
       ]);
       if (roleResult.error) {
         set(null);
@@ -208,11 +199,15 @@ export default function OfficePage({ section }: { section: string }) {
     load();
     const t = setInterval(load, 30000);
     window.addEventListener("focus", load);
+    window.addEventListener("club-members-changed", load);
+    const channel = db.channel("office-member-updates").on("postgres_changes", { event: "UPDATE", schema: "public", table: "finance_control" }, load).subscribe();
     return () => {
       clearInterval(t);
       window.removeEventListener("focus", load);
+      window.removeEventListener("club-members-changed", load);
+      void db.removeChannel(channel);
     };
-  }, [load]);
+  }, [db, load]);
   if (!state)
     return (
       <main className="p-8">

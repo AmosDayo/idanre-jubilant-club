@@ -144,6 +144,7 @@ export default function AdminMembers({ initialMembers, currentUserId }: { initia
       }
       const result = await response.json();
       setMembers((current) => current.filter((member) => member.id !== selected.id));
+      window.dispatchEvent(new Event("club-members-changed"));
       if (result.auditWarning) setPageNotice(result.auditWarning);
       setSelected(null);
     } catch (failure) {

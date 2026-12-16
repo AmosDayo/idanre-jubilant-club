@@ -27,6 +27,7 @@ import {
 } from "./ledger";
 import "./finance.css";
 import Overview from "./Overview";
+import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
 const kinds = [
   "Payment",
@@ -64,6 +65,7 @@ const dateTime = (s: string) =>
   }) + " WAT";
 export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
+  const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
   const [officers, setOfficers] = useState<Record<string, string>>({});
   const [budgets, setBudgets] = useState<
     { day: string; amount: number; kind: string }[] | null
@@ -88,7 +90,9 @@ export default function Finance({ section }: { section: string }) {
       db.rpc("club_overview"),
       db.rpc("club_roster"),
     ]);
+    const directoryResult = data?.admin && !error ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
+    setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
     set(error ? null : { ...data, people: roster.data ?? data.people });
     setOfficers(office.data?.officers || {});
     setBudgets(
@@ -125,10 +129,12 @@ export default function Finance({ section }: { section: string }) {
       }
     });
     window.addEventListener("focus", refresh);
+    window.addEventListener("club-members-changed", refresh);
     return () => {
       subscription.unsubscribe();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("club-members-changed", refresh);
       void db.removeChannel(channel);
     };
   }, [db, refresh]);
@@ -298,6 +304,8 @@ export default function Finance({ section }: { section: string }) {
           throw Error("Submit expenses in Club office for review.");
       } else {
         const row = Object.fromEntries(fields);
+        if (row.kind === "Assign" && (!directory || (row.member && !directory.some(p => p.id === row.member))))
+          throw Error("Refresh the active member directory before assigning access.");
         if (row.kind === "Assign" && !data?.secretary && !row.member)
           throw Error("Choose an active member first.");
         if (row.period) row.period += "-01";
@@ -328,7 +336,7 @@ export default function Finance({ section }: { section: string }) {
             : items[0].kind === "Assign"
               ? items[0].member
                 ? "Assign Financial Secretary access to " +
-                  data?.people.find((p) => p.id === items[0].member)?.name +
+                  (directory?.find((p) => p.id === items[0].member)?.full_name || "the selected member") +
                   "?"
                 : "Remove Financial Secretary access?"
               : "Confirm " + items[0].kind + " · " + items[0].note + "?",
@@ -624,7 +632,7 @@ export default function Finance({ section }: { section: string }) {
             )}
             <p>
               Closed through {data.closed || "—"} · Financial Secretary:{" "}
-              {data.people.find((p) => p.id === data.secretary)?.name ||
+              {directory?.find((p) => p.id === data.secretary)?.full_name || data.people.find((p) => p.id === data.secretary)?.name ||
                 "Unassigned or inactive"}
             </p>
             <form
@@ -649,19 +657,20 @@ export default function Finance({ section }: { section: string }) {
                       Every active member is selectable. Assigning a current
                       officer moves them from their existing office.
                     </span>
-                    <select name="member" defaultValue={data.secretary || ""}>
+                    {directory === null && <p role="alert">Active member directory unavailable. Refresh before assigning access.</p>}
+                    <select name="member" disabled={directory === null} defaultValue={data.secretary || ""} key={data.secretary || "vacant"}>
                       <option value="">
                         {data.secretary
                           ? "Remove access"
                           : "Select an active member"}
                       </option>
-                      {data.people.map((p) => {
+                      {(directory || []).map((p) => {
                         const office = Object.keys(officers).find(
                           (k) => officers[k] === p.id,
                         );
                         return (
                           <option key={p.id} value={p.id}>
-                            {p.name}
+                            {p.full_name}
                             {office ? " · " + office : ""}
                           </option>
                         );

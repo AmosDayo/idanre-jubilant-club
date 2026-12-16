@@ -129,3 +129,13 @@
  .ijc-nav.expanded aside {height:100dvh}
  .j-standalone {min-height:300px;height:calc(100dvh - 135px)}
 }
+
+/* Compact floating assistant; preserve a 44px touch target and keyboard focus. */
+@media screen {
+ .chat-launch:not([hidden]) {width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;border-width:1.5px;box-shadow:0 5px 18px #051e3333}
+ .chat-launch svg {width:19px;height:19px;animation:none}
+ .chat-launch:focus-visible {outline:3px solid #d8bd76;outline-offset:3px}
+}
+@media screen and (max-width:1049px) {
+ body:has(.ijc-nav) .chat-launch:not([hidden]) {right:max(12px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}

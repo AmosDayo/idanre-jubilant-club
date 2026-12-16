@@ -98,7 +98,7 @@ export default function Accountability({ id }: { id?: string }) {
       id="official"
       className="my-6 space-y-5 rounded-3xl border border-slate-200 bg-white p-5 text-[#102b3f]"
     >
-      <div className="portal-filterbar">
+      <div className="portal-filterbar accountability-filterbar">
         {id && (
           <Link
             className="mr-auto font-semibold underline"

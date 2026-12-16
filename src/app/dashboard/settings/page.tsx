@@ -64,7 +64,7 @@ export default async function MemberSettingsPage() {
           <p className="mt-2 text-slate-500">
             Control what fellow members can see and how the club reaches you.
           </p>
-          <section className="panel mt-6 p-6 sm:p-8">
+          <section className="panel mt-6 p-6 sm:p-8 settings-profile-panel"><div className="eyebrow">Your account</div><h2 className="serif text-2xl mb-4">Personal information</h2>
             <ProfileEditor
               memberId={user.id}
               initialAvatarPreviewUrl={avatarPreviewUrl}

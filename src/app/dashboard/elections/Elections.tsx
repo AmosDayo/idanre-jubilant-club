@@ -251,7 +251,7 @@ export default function Elections() {
             (c.phase === "Closed" && (c.turnout ?? 0) < 3)),
     ) || [];
   return (
-    <main className="office mx-auto max-w-4xl space-y-5 px-5 py-8 pb-28">
+    <main className="office elections-page mx-auto max-w-5xl space-y-5 px-5 py-8 pb-28">
       <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
         <LockKeyhole className="mb-4 text-amber-200" />
         <h1 className="serif text-4xl">Secret ballots</h1>
@@ -260,8 +260,8 @@ export default function Elections() {
           Participation is recorded separately.
         </p>
       </header>
-      <nav>
-        <Link href="/dashboard/office/polls">Advisory polls</Link> ·{" "}
+      <nav className="election-links">
+        <Link href="/dashboard/office/polls">Advisory polls</Link>
         <Link href="/dashboard/office">Club office & verification</Link>
       </nav>
       <p>
@@ -329,7 +329,7 @@ export default function Elections() {
           </form>
         </details>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="portal-filterbar election-switch">
         <button aria-pressed={!past} onClick={() => archive("")}>
           Current elections
         </button>
@@ -351,13 +351,10 @@ export default function Elections() {
         </h2>
       )}
       {!state && !notice && <p>Checking election eligibility…</p>}
-      {state && !contests.length && <p>No elections in this section.</p>}
+      {state && !contests.length && <div className="portal-empty"><LockKeyhole size={28}/><h3>No elections in this section</h3><p>Switch between current and past elections to see other contests.</p></div>}
       {contests.map((c) => (
-        <article key={c.id}>
-          <small>
-            {c.phase} · {c.eligibleCount} eligible{" "}
-            {c.turnout !== null ? " · " + c.turnout + " ballots" : ""}
-          </small>
+        <article key={c.id} className="office-record-card election-card">
+          <div className="record-meta"><span>{c.eligibleCount} eligible{c.turnout !== null ? " · " + c.turnout + " ballots" : ""}</span><span className="record-status" data-stage={c.phase}>{c.phase}</span></div>
           <h2>{c.title}</h2>
           <p>
             {format(c.starts)} — {format(c.ends)}
@@ -371,7 +368,7 @@ export default function Elections() {
                 : "Observer"}
           </p>
           {c.candidates.map((x) => (
-            <div className="my-3 border-l-4 border-amber-300 pl-3" key={x.code}>
+            <div className="election-candidate" key={x.code}>
               <strong>{x.name}</strong>
               <p>{x.statement}</p>
             </div>
@@ -403,7 +400,7 @@ export default function Elections() {
                 <legend>Choose one option</legend>
                 {[...c.candidates, { code: "abstain", name: "Abstain" }].map(
                   (x) => (
-                    <label className="rounded-xl border p-3" key={x.code}>
+                    <label className="election-choice rounded-xl border p-3" key={x.code}>
                       <input
                         style={{
                           width: "auto",

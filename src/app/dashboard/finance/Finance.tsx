@@ -66,6 +66,7 @@ const dateTime = (s: string) =>
 export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
   const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
   const [officers, setOfficers] = useState<Record<string, string>>({});
   const [budgets, setBudgets] = useState<
     { day: string; amount: number; kind: string }[] | null
@@ -514,7 +515,7 @@ export default function Finance({ section }: { section: string }) {
               </button>
             </div>
             {(tab === "Transactions" || tab === "Welfare") && (
-              <article>
+              <article className="finance-cash-summary">
                 {tab === "Transactions" &&
                   !mine &&
                   !q &&
@@ -524,8 +525,7 @@ export default function Finance({ section }: { section: string }) {
                       {money(opening + sum(list, cash))}
                     </p>
                   )}
-                Income {money(flow(list, 1))} · Expenses {money(flow(list, -1))}{" "}
-                · Net cash movement {money(sum(list, cash))}
+                <div className="finance-summary-grid">{[["Income",money(flow(list,1))],["Expenses",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
               </article>
             )}
             {tab === "Investments" ? (
@@ -654,7 +654,7 @@ export default function Finance({ section }: { section: string }) {
               {data.admin ? (
                 <>
                   <input type="hidden" name="kind" value="Assign" />
-                  <label>
+                  <div className="secretary-picker"><label htmlFor="secretary-search">Find an active member</label><input id="secretary-search" type="search" placeholder="Search name or current office" value={memberQuery} onChange={e => setMemberQuery(e.target.value)}/><label>
                     Assign Financial Secretary
                     <span className="mt-1 block text-xs text-slate-600">
                       Every active member is selectable. Assigning a current
@@ -667,7 +667,7 @@ export default function Finance({ section }: { section: string }) {
                           ? "Remove access"
                           : "Select an active member"}
                       </option>
-                      {(directory || []).map((p) => {
+                      {(directory || []).filter(p => p.id === data.secretary || (p.full_name + " " + (Object.keys(officers).find(k => officers[k] === p.id) || "")).toLowerCase().includes(memberQuery.trim().toLowerCase())).map((p) => {
                         const office = Object.keys(officers).find(
                           (k) => officers[k] === p.id,
                         );
@@ -679,7 +679,7 @@ export default function Finance({ section }: { section: string }) {
                         );
                       })}
                     </select>
-                  </label>
+                  </label><small>{directory?.length ?? 0} active directory members</small></div>
                   <label>
                     Reason
                     <input name="note" required minLength={2} />

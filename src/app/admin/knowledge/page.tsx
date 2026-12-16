@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Search, Library } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 type Source = {
   id: string;
@@ -22,6 +23,8 @@ const base = {
 };
 export default function Knowledge() {
   const db = useMemo(() => createClient(), []);
+  const [sourceQuery, setSourceQuery] = useState("");
+  const [sourceStatus, setSourceStatus] = useState("all");
   const [sources, list] = useState<Source[]>([]),
     [usage, stats] = useState<Usage[]>([]),
     [edit, set] = useState(base),
@@ -80,6 +83,7 @@ export default function Knowledge() {
   }
   const sum = (key: string) =>
     usage.filter((x) => x.metric === key).reduce((n, x) => n + Number(x.n), 0);
+  const filteredSources = sources.filter(s => (s.title + " " + s.kind + " " + s.audience).toLowerCase().includes(sourceQuery.trim().toLowerCase()) && (sourceStatus === "all" || (s.archived ? "withdrawn" : s.approved ? "published" : "draft") === sourceStatus));
   const btn =
     "rounded-xl bg-emerald-900 px-4 py-3 text-white disabled:opacity-50";
   return (
@@ -321,14 +325,15 @@ export default function Knowledge() {
           </div>
         </section>
         <section className="panel space-y-3 p-5">
-          <h2 className="text-2xl">Source library</h2>
+          <h2 className="text-2xl flex items-center gap-2"><Library size={22}/>Source library</h2><div className="portal-filterbar"><div className="portal-search-field"><Search size={18}/><input type="search" aria-label="Search sources" placeholder="Find a source" value={sourceQuery} onChange={e=>setSourceQuery(e.target.value)}/></div><select aria-label="Publication status" value={sourceStatus} onChange={e=>setSourceStatus(e.target.value)}><option value="all">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="withdrawn">Withdrawn</option></select><span className="portal-result-count">{filteredSources.length} sources</span></div>
           {!sources.length && (
             <p>No sources yet. Start with the current constitution.</p>
           )}
-          {sources.map((s) => (
+          {!filteredSources.length && sources.length > 0 && <div className="portal-empty">No matching sources.</div>}
+          {filteredSources.map((s) => (
             <button
               key={s.id}
-              className="block w-full rounded-xl border border-slate-200 p-4 text-left"
+              className="knowledge-source-card block w-full rounded-xl border border-slate-200 p-4 text-left"
               onClick={() =>
                 run(async () => {
                   const d = await manage("read", { id: s.id });

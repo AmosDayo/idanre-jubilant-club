@@ -110,7 +110,7 @@ export default function Statements({
           </nav>
         </details>
       </div>
-      <div className="statement-tools controls">
+      <div className="statement-tools controls portal-filterbar statement-filterbar">
         {view !== "mine" && (
           <label className="member-picker">
             {" "}
@@ -229,6 +229,7 @@ export default function Statements({
         >
           CSV
         </button>
+        <button type="button" className="portal-clear-filter" onClick={()=>{filter("");query("");order("name");go(0);}}>Reset filters</button>
         <button className="pdf" onClick={() => window.print()}>
           Print / Save PDF
         </button>

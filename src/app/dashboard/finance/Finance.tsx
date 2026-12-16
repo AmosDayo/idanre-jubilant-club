@@ -10,6 +10,10 @@ import {
   Landmark as Bank,
   FileText,
   Settings,
+  HandCoins,
+  CircleAlert,
+  HeartHandshake,
+  History,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -82,6 +86,8 @@ export default function Finance({ section }: { section: string }) {
     [period, filter] = useState(""),
     [status, choose] = useState(""),
     [mine, personal] = useState(false);
+  const [transactionType,setTransactionType]=useState("");
+  const [page,setPage]=useState(0);
   const [kind, pick] = useState("Payment"),
     [notice, say] = useState(""),
     [factor, enrol] = useState({ id: "", secret: "" });
@@ -168,7 +174,7 @@ export default function Finance({ section }: { section: string }) {
     "Investments",
     "Transactions",
     "Audit",
-    ...(secretary ? ["Manage"] : []),
+    ...(secretary || data.admin ? ["Manage"] : []),
   ];
   const tab = ["mine", "register"].includes(section)
     ? "Members"
@@ -189,6 +195,7 @@ export default function Finance({ section }: { section: string }) {
     .filter(
       (e) =>
         e.day.startsWith(period) &&
+        (!transactionType || e.kind===transactionType) &&
         (tab !== "Welfare" || e.note.startsWith("[Welfare] ")) &&
         matches([e.seq, e.person, e.kind, e.note, e.author].join(" ")) &&
         (!mine || e.member === data.me),
@@ -269,6 +276,9 @@ export default function Finance({ section }: { section: string }) {
             reversed.has(e.seq) ? "Yes" : "",
           ]),
         ];
+  const pageCount=Math.max(1,Math.ceil((report.length-1)/20));
+  const currentPage=Math.min(page,pageCount-1);
+  const sectionTitles:Record<string,[string,string]>={Overview:["Financial overview","Understand the club’s financial position at a glance."],Members:["Member statements","View individual balances and the financial register."],Dues:["Dues & levies","Track charges, payments and collection status by billing month."],Outstanding:["Outstanding balances","Identify unpaid and partially paid charges."],Welfare:["Welfare fund","Review income and expenditure earmarked for welfare."],Reports:["Financial reports","Review income, expenses and financial statements."],Investments:["Investments","Monitor invested principal, maturities and actual returns."],Transactions:["Transactions","Search the official ledger and review cash movements."],Audit:["Audit trail","Trace original postings, corrections and reversals."],Manage:["Financial administration","Record authorised entries and manage the official ledger."]};
   async function submit(form: HTMLFormElement) {
     if (busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
@@ -393,7 +403,8 @@ export default function Finance({ section }: { section: string }) {
             <section className="hero">
               <Landmark size={34} />
               <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>Club finances</h1>
+              <h1>{sectionTitles[tab][0]}</h1>
+              <p>{sectionTitles[tab][1]}</p>
               <p>
                 {data.events.length
                   ? "Last entry · " + dateTime(data.events[0].created_at)
@@ -403,24 +414,8 @@ export default function Finance({ section }: { section: string }) {
           </>
         )}
         <nav aria-label="Finance sections">
-          {[
-            "Overview",
-            "Members",
-            "Transactions",
-            "Investments",
-            "Reports",
-
-            ...tabs.filter((t) => t === "Manage"),
-          ].map((t, i) => {
-            const Icon = [
-              ChartColumn,
-              Users,
-              Receipt,
-              Bank,
-              FileText,
-
-              Settings,
-            ][i];
+          {tabs.map((t) => {
+            const Icon = ({Overview:ChartColumn,Members:Users,Dues:HandCoins,Outstanding:CircleAlert,Welfare:HeartHandshake,Reports:FileText,Investments:Bank,Transactions:Receipt,Audit:History,Manage:Settings} as Record<string,typeof ChartColumn>)[t];
             return (
               <Link
                 key={t}
@@ -444,9 +439,10 @@ export default function Finance({ section }: { section: string }) {
               </Link>
             );
           })}
+          <Link href="/dashboard/payments" className="finance-tab finance-payment-link"><Receipt size={16}/> Submit & track payments</Link>
         </nav>
         {tab !== "Overview" && (
-          <h2>
+          <h2 className="finance-section-heading">
             {tab === "Members"
               ? "Member statements"
               : tab === "Transactions"
@@ -478,19 +474,20 @@ export default function Finance({ section }: { section: string }) {
                 placeholder="Search records"
                 aria-label="Search records"
                 value={q}
-                onChange={(e) => search(e.target.value)}
+                onChange={(e) => {search(e.target.value);setPage(0);}}
               />
               <input
                 placeholder="YYYY or YYYY-MM"
                 aria-label="Year or month"
                 value={period}
-                onChange={(e) => filter(e.target.value)}
+                onChange={(e) => {filter(e.target.value);setPage(0);}}
               />
+              {["Transactions","Audit","Welfare"].includes(tab)&&<select aria-label="Transaction type" value={transactionType} onChange={e=>{setTransactionType(e.target.value);setPage(0);}}><option value="">All transaction types</option>{[...new Set((tab==="Audit"?data.events:entries).map(e=>e.kind))].sort().map(t=><option key={t}>{t}</option>)}</select>}
               {isDues && (
                 <select
                   aria-label="Payment status"
                   value={status}
-                  onChange={(e) => choose(e.target.value)}
+                  onChange={(e) => {choose(e.target.value);setPage(0);}}
                 >
                   <option value="">All statuses</option>
                   <option>Paid</option>
@@ -503,15 +500,15 @@ export default function Finance({ section }: { section: string }) {
                   <input
                     type="checkbox"
                     checked={mine}
-                    onChange={(e) => personal(e.target.checked)}
+                    onChange={(e) => {personal(e.target.checked);setPage(0);}}
                   />{" "}
                   My records
                 </label>
               )}
-              <button type="button" className="portal-clear-filter" onClick={() => {search("");filter("");choose("");personal(false);}}>Reset filters</button>
+              <button type="button" className="portal-clear-filter" onClick={() => {search("");filter("");choose("");personal(false);setTransactionType("");setPage(0);}}>Reset filters</button>
               <button onClick={() => download(report, tab)}>
                 <Download size={16} />
-                Excel CSV
+                Export CSV
               </button>
               <button onClick={() => window.print()}>
                 <Printer size={16} />
@@ -532,8 +529,9 @@ export default function Finance({ section }: { section: string }) {
                 <div className="finance-summary-grid">{[["Income",money(flow(list,1))],["Expenses",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
               </article>
             )}
+            {isDues&&<div className="finance-summary-grid finance-balance-summary">{[["Total charged",money(dueRows.reduce((s,b)=>s+b.due,0))],["Total paid",money(dueRows.reduce((s,b)=>s+b.paid,0))],["Outstanding",money(dueRows.reduce((s,b)=>s+b.due-b.paid,0))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>}
             {tab === "Investments" ? (
-              <>
+              <><div className="finance-summary-grid finance-balance-summary">{[["Investments",String(portfolio.length)],["Principal remaining",money(portfolio.reduce((s,e)=>s+e.balance,0))],["Interest received",money(portfolio.reduce((s,e)=>s+e.received,0))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div><div className="finance-investment-grid">
                 {portfolio.map((e) => (
                   <article key={e.seq}>
                     <small>
@@ -559,10 +557,10 @@ export default function Finance({ section }: { section: string }) {
                     </p>
                     <p>Interest received {money(e.received)}</p>
                   </article>
-                ))}
+                ))}</div>
               </>
             ) : (
-              <div className="scroll">
+              <><div className="finance-table-heading"><h3>{tab==="Audit"?"Audit records":isDues?"Billing records":"Ledger entries"}</h3><span>{report.length-1} matching records</span></div><div className="scroll finance-table">
                 <table>
                   <thead>
                     <tr>
@@ -572,25 +570,25 @@ export default function Finance({ section }: { section: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.slice(1).map((r, i) => (
+                    {report.slice(1+currentPage*20,1+(currentPage+1)*20).map((r, i) => (
                       <tr key={i}>
                         {r.map((c, j) => (
                           <td key={j} data-label={report[0][j]}>
-                            {typeof c === "number" && j > 0 && j !== 8
+                            {typeof c === "number" && (isDues ? [2,3,4].includes(j) : [6,7].includes(j))
                               ? money(Math.round(c * 100))
-                              : c}
+                              : (isDues&&j===5)||(!isDues&&j===2) ? <span className="finance-record-tag" data-state={String(c)}>{c}</span> : c}
                           </td>
                         ))}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div>{pageCount>1&&<div className="finance-pagination"><button type="button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage+1} of {pageCount}</span><button type="button" disabled={currentPage+1===pageCount} onClick={()=>setPage(currentPage+1)}>Next</button></div>}</>
             )}
-            {report.length === 1 && <p>No matching entries.</p>}
+            {report.length === 1 && <div className="finance-empty"><Receipt size={28}/><h3>No matching records</h3><p>New entries will appear here when recorded. Try changing your filters.</p></div>}
           </>
         ) : null}
-        {tab === "Manage" && !secretary && data.admin && <article><Link href="/dashboard/office/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
+        {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
         {tab === "Manage" && secretary && (
           <article>
             {data.admin && !data.secretary && (
@@ -599,7 +597,7 @@ export default function Finance({ section }: { section: string }) {
                 entries. Pending entries do not affect balances.
               </p>
             )}
-            {editor && <MemberEntries refresh={refresh} />}
+            {editor && <><Link href="/dashboard/payments" className="btn btn-primary">Review online payment submissions →</Link><MemberEntries refresh={refresh} /></>}
             {editor && (
               <details>
                 <summary>Public financial overview</summary>

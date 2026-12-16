@@ -479,7 +479,7 @@ export default function OfficePage({ section }: { section: string }) {
   );
   return (
     <main
-      className={`office mx-auto px-5 py-8 ${
+      className={`office pd-office mx-auto px-5 py-8 ${
         section === "roles"
           ? "max-w-7xl space-y-6 role-page"
           : "max-w-5xl space-y-5"
@@ -696,6 +696,8 @@ export default function OfficePage({ section }: { section: string }) {
       )}
       {section === "billing" && secretary && o.verified && (
         <>
+          <section className="pd-kpis" aria-label="Billing summary">{[["Monthly dues",o.monthly?money(Math.round(o.monthly*100)):"Off"],["Historical items awaiting review",String(o.archive.length)],["Billing schedule",o.monthly?"Enabled":"Disabled"]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
+          <div className="pd-section-head"><h2>Billing operations</h2></div>
           <details>
             <summary>
               Automatic monthly dues ·{" "}
@@ -774,6 +776,7 @@ export default function OfficePage({ section }: { section: string }) {
           </details>
         </>
       )}
+      {permitted && kind && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
       {permitted && options.includes(kind) && (
         <details className="office-create-panel" open={["Dispute", "Welfare"].includes(kind)}>
           <summary>
@@ -868,6 +871,7 @@ export default function OfficePage({ section }: { section: string }) {
       )}
       {permitted && kind && (
         <>
+          <div className="pd-section-head"><h2>{kind==="Expense"?"Expense approval register":kind==="Meeting"?"Meeting register":kind==="Project"?"Project portfolio":kind==="Welfare"?"Welfare request register":"Activity register"}</h2></div>
           <div className="portal-filterbar office-record-toolbar">
             <div className="portal-search-field"><Search size={18} aria-hidden="true"/><input
               type="search"
@@ -878,7 +882,7 @@ export default function OfficePage({ section }: { section: string }) {
               onChange={(e) => setFilter(e.target.value)}
             /></div>
             <select
-              className="rounded-xl border bg-white p-3"
+              className="field"
               aria-label="Filter stage"
               value={stage}
               onChange={(e) => setStage(e.target.value)}
@@ -906,8 +910,8 @@ export default function OfficePage({ section }: { section: string }) {
             </Link>
           )}
           {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>No matching records</h3><p>Try another search or reset your filters.</p></div>}
-          {rows.map((c) => (
-            <article key={c.id} className="office-record-card">
+          <div className={kind==="Project"?"pd-project-grid":"pd-office-register"}>{rows.map((c) => (
+            <article key={c.id} className="office-record-card pd-record">
               <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.stage}</span></div>
               <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
               {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
@@ -969,7 +973,7 @@ export default function OfficePage({ section }: { section: string }) {
                   </form>
                 )}
             </article>
-          ))}
+          ))}</div>
         </>
       )}
       {section === "audit" && permitted && o.verified && !o.history.length && (

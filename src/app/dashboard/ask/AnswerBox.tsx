@@ -19,6 +19,8 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 type Turn = {
   question: string;
   answer: string;
@@ -369,17 +371,10 @@ export default function AnswerBox({
                 ) : (
                   <>
                     <div className="j-response">
-                      {t.answer.split("\n").map((line, j) => {
-                        const bits = line.split(" · ");
-                        return bits.length === 2 && bits[1].startsWith("₦") ? (
-                          <div className="j-value" key={j}>
-                            {bits[0]}
-                            <strong>{bits[1]}</strong>
-                          </div>
-                        ) : (
-                          <div key={j}>{line}</div>
-                        );
-                      })}
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml
+                        components={{ a: ({ children, href }) => <a href={href} rel="noreferrer noopener">{children}</a> }}>
+                        {t.answer.replace(/^([ \t]*)[•●▪] +/gm, "$1- ")}
+                      </ReactMarkdown>
                     </div>
                     {t.refs?.map((r, k) => (
                       <blockquote key={k}>

@@ -139,3 +139,33 @@ main#main-content .panel{border-radius:1.35rem;box-shadow:0 10px 32px #102b3f0d;
 main#main-content p{ text-wrap:pretty }
 main#main-content .panel:focus-within{box-shadow:0 0 0 3px #b889364d}
 @media (max-width:600px){main#main-content section.mx-auto{padding-inline:1.15rem}main#main-content h1{font-size:clamp(2rem,9vw,3rem)}}
+
+/* Shared portal controls and role cards */
+@media screen {
+body:has(.ijc-nav) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=submit],[type=button]),select,textarea) {
+  min-width:0;max-width:100%;border:1px solid #cbd9df;border-radius:12px;padding:11px 14px;font:inherit;font-size:14px;line-height:1.45;box-shadow:0 2px 5px #102b3f08;transition:border-color .16s,box-shadow .16s;
+}
+body:has(.ijc-nav:not(.night)) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color]),select,textarea){background-color:#fff;color:#172b3a}
+body:has(.ijc-nav) main :is(input,select,textarea):focus-visible{border-color:#168677;outline:2px solid #168677;outline-offset:2px;box-shadow:0 0 0 4px #16867718}
+body:has(.ijc-nav) main select {padding-right:32px;cursor:pointer;min-height:44px}
+body:has(.ijc-nav) main :is(input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
+body:has(.ijc-nav) main :is(.controls,.statement-tools){gap:12px;flex-wrap:wrap;align-items:end}
+body:has(.ijc-nav) main table :is(th,td){padding:12px 14px;vertical-align:middle}
+.office :is(.office-role-assignment-form,.office-role-finance-card){min-width:0;display:flex;flex-direction:column;gap:16px;height:100%;padding:20px;border:1px solid var(--rule);border-radius:18px;box-shadow:0 4px 16px #102b3f08}
+.office .office-role-assignment-controls{margin-top:auto;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.office .office-role-assignment-controls select{width:100%;text-overflow:ellipsis}
+.office .office-role-assignment-controls button{width:100%;min-height:44px}
+.office .office-role-finance-card>a{margin-top:auto;min-height:44px;align-items:center}
+}
+.j-response{white-space:normal;overflow-wrap:anywhere}
+.j-response :is(p,ul,ol,pre,blockquote,table){margin:0 0 .85em}
+.j-response :is(ul,ol){padding-inline-start:1.5em;list-style-position:outside}
+.j-response ul{list-style-type:disc}.j-response ol{list-style-type:decimal}
+.j-response li{margin:.3em 0}.j-response li>p{margin:0}
+.j-response :is(h1,h2,h3,h4){font-family:inherit;font-size:1.08em;font-weight:700;line-height:1.35;margin:1em 0 .5em}
+.j-response :first-child{margin-top:0}.j-response :last-child{margin-bottom:0}
+.j-response pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;overflow:auto}
+.j-response code{font-family:monospace;font-size:.9em}
+.j-response table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:.9em}
+.j-response :is(th,td){padding:8px;border:1px solid var(--edge);text-align:left}
+.j-response a{text-decoration:underline;text-underline-offset:3px}

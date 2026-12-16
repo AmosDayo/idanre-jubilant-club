@@ -9,7 +9,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint",
-    "test": "for test in tests/*.mjs; do node \"$test\" || exit $?; done"
+    "test": "for test in tests/*.mjs; do node \"$test\" || exit $?; done && node tests/meeting-speakers.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

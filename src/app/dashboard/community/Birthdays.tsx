@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { Cake, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 export default function Birthdays() {
   const [list, set] = useState<{ day: string; name: string; mine: boolean }[]>(
@@ -24,8 +25,8 @@ export default function Birthdays() {
   }, []);
   const shared = list.some((x) => x.mine);
   return (
-    <section id="birthdays" className="space-y-4 rounded-2xl bg-white p-6">
-      <h2 className="text-xl font-bold">Birthdays & celebrations</h2>
+    <section id="birthdays" className="panel birthday-panel space-y-4 p-6">
+      <div className="flex items-center gap-3"><Cake size={24} aria-hidden="true"/><h2 className="text-xl font-bold">Birthdays & celebrations</h2></div>
       <p>Only members who opt in appear here. Your birth year stays private.</p>
       <button
         className="rounded-xl bg-emerald-900 px-4 py-3 text-white"
@@ -34,11 +35,7 @@ export default function Birthdays() {
         {shared ? "Stop sharing" : "Share my birthday with members"}
       </button>
       <p role="status">{msg}</p>
-      {list.map((b, i) => (
-        <p key={i}>
-          {b.day} · {b.name}
-        </p>
-      ))}
+      <div className="birthday-grid">{list.map((b, i) => (<article key={i} className="birthday-card"><span className="birthday-date"><CalendarDays size={16}/>{b.day}</span><strong>{b.name}</strong>{b.mine && <small>Your birthday</small>}</article>))}</div>
     </section>
   );
 }

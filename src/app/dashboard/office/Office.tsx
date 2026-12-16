@@ -7,7 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, Plus, ShieldCheck, Users } from "lucide-react";
+import { Search, ArrowRight, Download, Plus, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   ledger,
@@ -912,13 +912,13 @@ export default function OfficePage({ section }: { section: string }) {
         </>
       )}
       {permitted && options.includes(kind) && (
-        <details open={["Dispute", "Welfare"].includes(kind)}>
+        <details className="office-create-panel" open={["Dispute", "Welfare"].includes(kind)}>
           <summary>
             {kind === "Expense"
               ? "Submit an expense"
               : "New " + kind.toLowerCase()}
           </summary>
-          <form onSubmit={submit("Create", { kind })}>
+          <form className="office-record-form" onSubmit={submit("Create", { kind })}>
             <p>
               {{
                 Dispute:
@@ -1005,15 +1005,15 @@ export default function OfficePage({ section }: { section: string }) {
       )}
       {permitted && kind && (
         <>
-          <div className="portal-filterbar">
-            <input
+          <div className="portal-filterbar office-record-toolbar">
+            <div className="portal-search-field"><Search size={18} aria-hidden="true"/><input
               type="search"
               className="field portal-search-input flex-1"
               placeholder="Search name, date or text"
               aria-label="Search records"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-            />
+            /></div>
             <select
               className="rounded-xl border bg-white p-3"
               aria-label="Filter stage"
@@ -1042,14 +1042,13 @@ export default function OfficePage({ section }: { section: string }) {
               View welfare fund →
             </Link>
           )}
-          {!rows.length && <p>No matching records.</p>}
+          {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>No matching records</h3><p>Try another search or reset your filters.</p></div>}
           {rows.map((c) => (
-            <article key={c.id}>
-              <small>
-                {c.kind} · {c.day} · {c.label} · {c.stage}
-              </small>
+            <article key={c.id} className="office-record-card">
+              <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.stage}</span></div>
               <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
-              {c.amount != null && <p>{money(Math.round(c.amount * 100))}</p>}
+              {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
+              {c.amount != null && <div className="record-amount"><span>{c.kind === "Project" ? "Approved budget" : "Amount"}</span><strong>{money(Math.round(c.amount * 100))}</strong></div>}
               {c.response && (
                 <p className="whitespace-pre-line">{c.response}</p>
               )}

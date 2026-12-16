@@ -3,7 +3,7 @@ import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 export function meetingService(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!key)throw Error("Processing unavailable");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
 type Job={id:string;meeting_id:string;requested_by:string;action:string;payload:{path?:string;transcript?:string};lease_token:string};
 class Permanent extends Error{}
-async function processJob(db:SupabaseClient,j:Job){
+async function processJob(db:SupabaseClient,j:Job):Promise<Record<string,string>>{
  const primary=process.env.GROQ_API_KEY,backup=process.env.OPENAI_API_KEY;
  if(!primary&&!backup)throw Error("Processing unavailable");
  const options=[...(primary?[{key:primary,base:"https://api.groq.com/openai/v1",backup:false}]:[]),...(backup?[{key:backup,base:"https://api.openai.com/v1",backup:true}]:[])];

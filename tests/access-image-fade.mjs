@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const css=readFileSync("src/components/access.css","utf8"),layout=readFileSync("src/components/AccessLayout.tsx","utf8");
+assert.match(css,/\.membership-access\{background:#fff\}/);
+assert.match(css,/\.access-body\{background:#fff\}/);
+assert.match(css,/@media\(min-width:881px\)/);
+assert.match(css,/mask-image:linear-gradient\(to right/);
+assert.match(css,/\.access-story::before\{[\s\S]*?pointer-events:none/);
+assert.match(css,/\.access-mark,\.access-motto,\.access-values\{max-width:78%\}/);
+assert.match(css,/@media\(max-width:880px\)\{\s*\.access-body\{background:#fff\}/);
+assert.match(layout,/Rooted in heritage/);
+console.log("Access image fade source contracts passed");

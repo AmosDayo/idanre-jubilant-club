@@ -36,3 +36,8 @@ body:has(.ijc-nav) :is(main,.admin-workspace) button:disabled{opacity:.55;cursor
 .pd-record .pd-form{border-top:1px solid var(--pd-line);padding-top:12px}
 @media(max-width:700px){.pd-form-grid{grid-template-columns:1fr}.pd-intro{padding:16px}.pd-intro svg{width:28px}.pd-record{padding:12px}body:has(.ijc-nav) :is(main,.admin-workspace) :is(th,td){padding:9px}body:has(.ijc-nav) :is(main,.admin-workspace) .portal-filterbar{padding:10px}}
 @media(prefers-reduced-motion:reduce){.pd-page *{transition:none!important}}
+
+.pd-refund-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:18px;align-items:start}
+.pd-refund-guide{background:var(--pd-surface);color:var(--pd-ink);border:1px solid var(--pd-line);border-radius:18px;padding:22px;box-shadow:var(--pd-shadow);display:grid;gap:12px;font-size:.88rem;line-height:1.55}
+.pd-refund-guide>svg{color:var(--pd-primary)}.pd-refund-guide h3{font-size:1.1rem;margin:0}.pd-refund-guide p{color:var(--pd-muted);margin:0}.pd-refund-guide ol{padding-left:20px;list-style:decimal;display:grid;gap:7px}.pd-refunds .portal-filterbar{display:flex;flex-wrap:wrap}.pd-refunds .portal-filterbar input{flex:2;min-width:180px}.pd-refunds .portal-filterbar select{flex:1;min-width:120px}
+@media(max-width:900px){.pd-refund-grid{grid-template-columns:1fr}}

@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AdminNavigation from "@/components/AdminNavigation";
-import SignOutButton from "@/components/SignOutButton";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
@@ -30,12 +28,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return <>
     <a className="skip-link" href="#admin-page-content">Skip to admin page content</a>
-    <header className="border-b border-slate-800 bg-slate-950 text-white shadow-lg">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
-        <div><Link href="/" className="serif text-xl">Idanre Jubilant Club <span className="ml-2 font-sans text-xs text-amber-400">ADMIN</span></Link><p className="mt-1 hidden text-xs text-slate-400 sm:block">Club management workspace</p></div>
-        <div className="flex items-center gap-3"><span className="hidden text-sm text-slate-300 lg:block">{profile.full_name || user.email}</span><SignOutButton/></div>
-      </div>
-    </header>
+    
     <AdminNavigation/>
     <main id="admin-page-content" tabIndex={-1} className="min-h-screen bg-slate-50">{children}</main>
   </>;

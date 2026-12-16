@@ -4,7 +4,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import SignOutButton from "@/components/SignOutButton";
 import MemberNavigation from "@/components/MemberNavigation";
 
 type Contribution = {
@@ -71,14 +70,7 @@ export default async function MemberLedgerPage() {
       <a className="skip-link" href="#ledger-title">
         Skip to financial ledger
       </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="serif text-xl text-[#102b3f]">
-            Idanre Jubilant Club
-          </Link>
-          <SignOutButton />
-        </div>
-      </header>
+      
       <MemberNavigation userId={user.id} />
       <main
         id="main-content"

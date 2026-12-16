@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: Props) {
   return {
     title:
       (pages[(await params).section] || "Club") + " | Idanre Jubilant Club",
+    description: "Explore "+(pages[(await params).section]||"the club")+" at Idanre Jubilant Club.",
   };
 }
 export default async function Page({ params }: Props) {

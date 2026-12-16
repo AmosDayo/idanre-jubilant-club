@@ -149,6 +149,7 @@ export default async function PublicSite({
   section?: string;
 }) {
   const supabase = await createClient();
+  const now = new Date().toISOString();
   const [
     { data: settingsRow, error: settingsError },
     { data: galleryData, error: galleryError },
@@ -175,10 +176,10 @@ export default async function PublicSite({
       .is("cancelled_at", null)
       .gte("event_date", new Date().toISOString())
       .order("event_date")
-      .limit(3),
+      .limit(section === "events" ? 24 : 3),
     supabase.auth.getUser(),
   ]);
-  if (settingsError || galleryError || eventsError || authError)
+  if (settingsError || galleryError || eventsError || (authError && authError.name !== "AuthSessionMissingError"))
     console.error(
       "Some homepage content or account details could not be loaded.",
       { settingsError, galleryError, eventsError, authError },
@@ -218,8 +219,17 @@ export default async function PublicSite({
       ? storedContent.quickLinks
       : fallbackContent.quickLinks,
   };
+  const [{data:approvedLeadership,error:leadershipError},{data:publishedStories,error:storiesError}]=await Promise.all([
+    supabase.rpc("club_published_leadership"),
+    supabase.from("club_public_stories").select("id,kind,title,category,summary,body,image_url,project_status,published_at").not("published_at","is",null).lte("published_at",now).order("published_at",{ascending:false}).limit(section?100:12)
+  ]);
+  if(leadershipError||storiesError) console.error("Public editorial content unavailable",{leadershipError,storiesError});
+  content.executives=Array.isArray(approvedLeadership)?approvedLeadership:[];
+  const stories=(publishedStories||[]) as {id:string;kind:string;title:string;category:string;summary:string;body:string;image_url:string;project_status:string;published_at:string}[];
   const gallery = (galleryData || []) as GalleryItem[];
   const events = (eventsData || []) as EventItem[];
+  const {data:pastEventsData}=section==="events"?await supabase.from("events").select("id,title,description,event_date,venue").is("cancelled_at",null).lt("event_date",now).order("event_date",{ascending:false}).limit(24):{data:[]};
+  const pastEvents=(pastEventsData||[]) as EventItem[];
   const { data: identity } = await supabase
     .from("club_identity")
     .select("info")
@@ -250,7 +260,7 @@ export default async function PublicSite({
   const pages = [
     ["About us", "about"],
     ["Leadership", "leadership"],
-    ["Projects", "projects"],
+    ["Community impact", "projects"],
     ["News & events", "events"],
     ["Club finances", "finances"],
     ["Gallery", "gallery"],
@@ -258,7 +268,6 @@ export default async function PublicSite({
     ["Contact us", "contact"],
   ];
   const publicNavigationLinks = pages
-    .filter(([, key]) => key !== "leadership" || content.executives.length > 0)
     .map(([label, key]) => ({
       label,
       href: "/club/" + key,
@@ -276,7 +285,7 @@ export default async function PublicSite({
       !publicNavigationLinks.some((p) => p.href === l.href),
   );
   return (
-    <>
+    <div className="public-site">
       <a className="skip-link" href="#homepage-title">
         Skip to main content
       </a>
@@ -284,12 +293,12 @@ export default async function PublicSite({
         className={
           section
             ? undefined
-            : "flex min-h-screen flex-col supports-[height:100dvh]:min-h-dvh"
+            : "public-home-top"
         }
       >
-        <header className="relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
-          <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-6 sm:py-5">
-            <Link href="/" className="flex items-center gap-3">
+        <header className="public-header relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
+          <div className="public-header-inner mx-auto flex max-w-7xl items-center gap-4">
+            <Link href="/" className="public-brand flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
                 {info.crest?.startsWith("https://") ? (
                   <Image
@@ -313,20 +322,14 @@ export default async function PublicSite({
               </div>
             </Link>
             <div className="ml-auto flex min-w-0 items-center justify-end gap-4">
-              <nav
-                aria-label="Main navigation"
-                className="hidden flex-wrap items-center justify-end gap-4 text-sm text-white lg:flex"
-              >
-                {publicNavigationLinks.map((item) => (
-                  <a
-                    key={`${item.label}-${item.href}`}
-                    href={item.href}
-                    aria-current={item.current ? "page" : undefined}
-                    className="relative rounded-sm py-1 transition-colors hover:text-amber-300 aria-[current=page]:text-amber-200 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-amber-300"
-                  >
-                    {item.label}
-                  </a>
-                ))}
+              <nav aria-label="Main navigation" className="public-desktop-nav">
+                <Link href="/" aria-current={!section?"page":undefined}>Home</Link>
+                {[
+                  ["Discover",["about","leadership","projects"]],
+                  ["Explore",["events","gallery","finances"]],
+                ].map(([label,keys])=><details key={label as string} className="public-nav-group"><summary>{label as string}</summary><div>{publicNavigationLinks.filter(item=>(keys as string[]).some(key=>item.href==="/club/"+key)).map(item=><Link key={item.href} href={item.href} aria-current={item.current?"page":undefined}>{item.label}</Link>)}</div></details>)}
+                <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}>Membership</Link>
+                <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}>Contact</Link>
               </nav>
               <ResponsiveAccountNavigation
                 links={publicNavigationLinks}
@@ -342,7 +345,7 @@ export default async function PublicSite({
         {!section && (
           <section
             aria-labelledby="homepage-title"
-            className="relative isolate flex w-full flex-auto flex-col justify-center gap-5 overflow-hidden bg-slate-950 px-6 py-[clamp(1.5rem,5dvh,5rem)] text-white"
+            className="public-hero relative isolate flex w-full flex-col justify-center gap-5 overflow-hidden bg-slate-950 text-white"
           >
             <Image
               src={homeHeroImage(content.heroImageUrl)}
@@ -378,7 +381,7 @@ export default async function PublicSite({
                 <h1
                   id="homepage-title"
                   tabIndex={-1}
-                  className="serif max-w-3xl text-[clamp(2rem,8.7vw,4.5rem)] leading-[1.08] tracking-tight text-balance drop-shadow-lg md:text-[clamp(3rem,8.8dvh,4.5rem)]"
+                  className="public-hero-title serif max-w-3xl leading-[1.08] tracking-tight text-balance"
                 >
                   {titleLines.map((line, index) => (
                     <span
@@ -421,9 +424,9 @@ export default async function PublicSite({
           </section>
         )}
       </div>
-      <main id="main-content" tabIndex={-1} className="min-h-screen">
+      <main id="main-content" tabIndex={-1} className="public-main">
         {section && (
-          <div className="bg-[#102b3f] px-6 py-10 text-white">
+          <div className="public-page-heading bg-[#102b3f] text-white">
             <div className="mx-auto max-w-7xl">
               <Link className="text-sm text-amber-200" href="/">
                 ← Home
@@ -431,6 +434,7 @@ export default async function PublicSite({
               <h1 id="homepage-title" className="serif mt-3 text-4xl">
                 {pages.find(([, key]) => section === key)?.[0]}
               </h1>
+              <p className="public-page-intro">{({about:"Our story, values and shared purpose.",leadership:"Meet the club’s published executive team.",projects:"Fellowship and service in action.",events:"Discover upcoming gatherings and recent club activities.",gallery:"Explore published club photos and videos.",finances:"Approved public financial summaries.",membership:"Learn how to apply and what to expect.",contact:"Connect with the club."} as Record<string,string>)[section]}</p>
             </div>
           </div>
         )}
@@ -634,6 +638,11 @@ export default async function PublicSite({
           </>
         )}
 
+        {(!section||section==="projects"||section==="events")&&["Project","News"].filter(kind=>!section||(section==="projects"?kind==="Project":kind==="News")).map(kind=>{
+          const items=stories.filter(story=>story.kind===kind).slice(0,section?100:3);
+          if(!items.length&&!section)return null;
+          return <section key={kind} className="public-editorial-section mx-auto max-w-7xl px-6 py-12"><div className="eyebrow">{kind==="News"?"Club updates":"Community impact"}</div><h2 className="serif text-3xl mt-2">{kind==="News"?"Latest news":"Published projects"}</h2>{items.length?<div className="public-editorial-grid">{items.map(story=><article className="panel overflow-hidden" key={story.id}>{story.image_url&&<div className="relative aspect-video"><Image src={story.image_url} alt="" fill unoptimized sizes="(min-width:768px) 33vw,100vw" className="object-cover"/></div>}<div className="public-editorial-copy"><div className="text-xs font-medium text-[#075e4b]">{story.category}{story.project_status&&" · "+story.project_status}</div><h3 className="text-xl font-semibold mt-2">{story.title}</h3><time className="text-xs text-slate-500" dateTime={story.published_at}>{new Date(story.published_at).toLocaleDateString("en-GB",{dateStyle:"long",timeZone:"Africa/Lagos"})}</time><p className="mt-3 text-sm leading-6">{story.summary}</p>{story.body&&<details className="mt-3"><summary className="font-semibold text-sm text-[#075e4b]">Read more</summary><p className="mt-3 whitespace-pre-wrap text-sm leading-7">{story.body}</p></details>}</div></article>)}</div>:<p className="mt-4 text-sm text-slate-600">No {kind==="News"?"public news articles":"public project updates"} have been published yet.</p>}</section>
+        })}
         {(!section || section === "leadership") && (
           <>
             {" "}
@@ -645,14 +654,14 @@ export default async function PublicSite({
                     {content.executivesTitle}
                   </h2>
                 </div>
-                <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {content.executives.map((person, index) => (
+                <div className="public-leadership-grid mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  {content.executives.slice(0,section?100:4).map((person, index) => (
                     <article
                       key={`${person.name}-${index}`}
                       className="panel overflow-hidden"
                     >
                       {person.imageUrl ? (
-                        <div className="relative h-56">
+                        <div className="relative aspect-[4/3]">
                           <Image
                             src={person.imageUrl}
                             alt={person.name}
@@ -663,7 +672,7 @@ export default async function PublicSite({
                           />
                         </div>
                       ) : (
-                        <div className="flex h-40 items-center justify-center bg-[#e8f1ec] text-5xl text-[#075e4b]">
+                        <div className="flex aspect-[4/3] items-center justify-center bg-[#e8f1ec] text-5xl text-[#075e4b]">
                           {person.name.slice(0, 1)}
                         </div>
                       )}
@@ -723,7 +732,7 @@ export default async function PublicSite({
           </>
         )}
 
-        {(!section || section === "events") && (
+        {((!section && events.length>0) || section === "events") && (
           <>
             {" "}
             <section
@@ -757,7 +766,7 @@ export default async function PublicSite({
                       </h3>
                       <p className="mt-2 text-sm leading-6 text-slate-600">
                         {event.description ||
-                          "Members, friends and family are welcome to join us."}
+                          "Event details will be updated when available."}
                       </p>
                       <p className="mt-4 text-sm font-medium text-[#075e4b]">
                         {event.venue || "Venue to be announced"}
@@ -776,6 +785,7 @@ export default async function PublicSite({
                   </div>
                 </div>
               )}
+              {section==="events" && pastEvents.length>0 && <section className="public-past-events"><h2>Past events</h2><div className="public-event-grid">{pastEvents.map(event=><article key={event.id} className="panel"><time dateTime={event.event_date}>{formatClubEventDateTime(event.event_date)}</time><h3>{event.title}</h3>{event.venue&&<p>{event.venue}</p>}{event.description&&<p>{event.description}</p>}</article>)}</div></section>}
               <div className="mt-6">
                 <Link href="/events" className="btn btn-outline min-h-11">
                   See events and RSVP
@@ -806,7 +816,7 @@ export default async function PublicSite({
                     </p>
                   </div>
                   {gallery.length ? (
-                    <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="public-gallery-grid mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {gallery.map((item) => (
                         <article
                           key={item.id}
@@ -822,13 +832,13 @@ export default async function PublicSite({
                                 aria-label={item.title}
                               />
                             ) : (
-                              <Image
+                              <a className="block h-full w-full" href={validLink(item.media_url)||undefined} target="_blank" rel="noopener noreferrer" aria-label={"Open photo: "+item.title}><Image
                                 src={item.media_url}
                                 alt={item.title}
                                 fill
                                 sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                                 className="object-cover transition duration-500 group-hover:scale-105"
-                              />
+                              /></a>
                             )}
                             {item.media_type === "video" && (
                               <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white">
@@ -857,7 +867,7 @@ export default async function PublicSite({
             )}
           </>
         )}
-        {(!section || section === "contact") && (
+        {section === "contact" && (
           <>
             {" "}
             {Object.values(content.socialLinks).some((v) =>
@@ -915,13 +925,15 @@ export default async function PublicSite({
                 {info.rules ||
                   "Apply with your name and email. The club reviews applications before granting full access. Approved members can RSVP to events, follow projects and review the shared financial ledger."}
               </p>
-              <div className="mt-5 flex flex-wrap gap-5">
+              {section==="membership"&&<ol className="public-application-steps">{["Submit your application","Confirm your email","Await club review","Access your member workspace after approval"].map((step,i)=><li key={step}><span>{i+1}</span>{step}</li>)}</ol>}
+              <div className="mt-5 flex flex-wrap gap-3">
                 <Link className="btn btn-primary" href="/signup">
                   Apply for membership
                 </Link>
                 <Link className="btn btn-outline" href="/privacy">
                   Privacy & membership
                 </Link>
+                {section==="membership"&&<Link className="btn btn-outline" href="/application-status">Check application status</Link>}
                 {info.email && (
                   <a className="btn btn-outline" href={"mailto:" + info.email}>
                     {info.email}
@@ -932,66 +944,13 @@ export default async function PublicSite({
           </>
         )}
       </main>
-      <footer className="bg-slate-950 px-6 py-8 text-white/65">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 text-sm md:flex-row md:items-center">
-          <div>
-            <span className="serif text-white">Idanre Jubilant Club</span>
-            <p className="mt-1 text-xs">
-              Member portal · Events · Club finances
-            </p>
-            {contact && (
-              <a
-                className="mt-2 inline-block text-xs hover:text-white"
-                href={`mailto:${contact}`}
-              >
-                {contact}
-              </a>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <nav aria-label="Social media" className="flex items-center gap-4">
-              {socialLinks.map(({ label, key }) => {
-                const href = content.socialLinks?.[key];
-                return href && /^https:\/\//i.test(href) ? (
-                  <a
-                    key={label}
-                    aria-label={label}
-                    title={label}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-                  >
-                    <SocialBrandIcon
-                      brand={key}
-                      className="h-[18px] w-[18px]"
-                    />
-                  </a>
-                ) : null;
-              })}
-            </nav>
-            <nav
-              aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-4"
-            >
-              {[...publicNavigationLinks, ...extra].map((item, index) => (
-                <a
-                  key={`footer-${index}`}
-                  href={item.href}
-                  className="hover:text-white"
-                >
-                  {item.label}
-                </a>
-              ))}
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/login" className="hover:text-amber-300">
-                Member sign in
-              </Link>
-            </nav>
-          </div>
-          <span>© {new Date().getFullYear()} Idanre Jubilant Club</span>
-        </div>
+      <footer className="public-footer">
+        <div className="public-footer-grid">
+          <div className="public-footer-brand"><Link href="/" className="serif">Idanre Jubilant Club</Link><p>Heritage, fellowship and service.</p>{contact&&<a href={"mailto:"+contact}>{contact}</a>}<nav aria-label="Social media" className="public-socials">{socialLinks.map(({label,key})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)?<a key={key} href={href} aria-label={label} target="_blank" rel="noopener noreferrer"><SocialBrandIcon brand={key} className="h-[18px] w-[18px]"/></a>:null})}</nav></div>
+          <nav aria-label="Discover the club"><h2>Discover</h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}>{item.label}</Link>)}</nav>
+          <nav aria-label="Membership and support"><h2>Membership</h2><Link href="/club/membership">Membership information</Link><Link href="/signup">Apply for membership</Link><Link href="/login">Member sign in</Link><Link href="/club/contact">Contact us</Link><Link href="/privacy">Privacy policy</Link>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
+        </div><div className="public-footer-bottom">© {new Date().getFullYear()} Idanre Jubilant Club</div>
       </footer>
-    </>
+    </div>
   );
 }

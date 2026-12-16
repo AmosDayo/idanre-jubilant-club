@@ -245,22 +245,7 @@ export default function AdminContentEditor({ section = "content" }: { section?: 
         </label>)}
       </div>
     </fieldset>}
-    {section === "content" && <fieldset>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <legend className="text-sm font-semibold text-slate-800">Leadership and executives</legend>
-        <button type="button" className="btn btn-outline !px-3 !py-2 text-sm" onClick={() => setContent((current) => ({ ...current, executives: [...current.executives, { name: "", title: "", bio: "", imageUrl: "" }] }))}>Add executive</button>
-      </div>
-      <div className="space-y-4">
-        {content.executives.map((person, index) => <div key={`executive-${index}`} className="grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2">
-          <label className="text-sm font-medium">Name<input className="field mt-2" maxLength={120} value={person.name} onChange={(event) => setContent((current) => ({ ...current, executives: current.executives.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item) }))}/></label>
-          <label className="text-sm font-medium">Role<input className="field mt-2" maxLength={120} value={person.title} onChange={(event) => setContent((current) => ({ ...current, executives: current.executives.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item) }))}/></label>
-          <label className="text-sm font-medium sm:col-span-2">Short biography<input className="field mt-2" maxLength={300} value={person.bio} onChange={(event) => setContent((current) => ({ ...current, executives: current.executives.map((item, itemIndex) => itemIndex === index ? { ...item, bio: event.target.value } : item) }))}/></label>
-          <label className="text-sm font-medium">Portrait URL (optional)<input className="field mt-2" type="url" maxLength={500} value={person.imageUrl} onChange={(event) => setContent((current) => ({ ...current, executives: current.executives.map((item, itemIndex) => itemIndex === index ? { ...item, imageUrl: event.target.value } : item) }))}/></label>
-          <div className="flex items-end"><button type="button" className="text-sm font-medium text-red-700 hover:underline" onClick={() => setContent((current) => ({ ...current, executives: current.executives.filter((_, itemIndex) => itemIndex !== index) }))}>Remove executive</button></div>
-        </div>)}
-        {content.executives.length === 0 && <p className="text-sm text-slate-500">Add the club’s approved executive names and roles to display the leadership section.</p>}
-      </div>
-    </fieldset>}
+    {section === "content" && <p className="text-sm text-slate-600">Public leadership profiles are now approved against current officer appointments in the publishing workspace below.</p>}
     {section === "content" && <fieldset className="space-y-4">
       <legend className="mb-3 text-sm font-semibold text-slate-800">Club values</legend>
       {content.values.map((value, index) => <div key={`value-${index}`} className="grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2">

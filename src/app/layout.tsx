@@ -1,10 +1,14 @@
 import Assistant from "@/components/Assistant";
 import PortalSession from "@/components/PortalSession";
 import type { Metadata } from "next";
+import { Inter, Playfair_Display } from "next/font/google";
+const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-club-sans"});
+const playfair=Playfair_Display({subsets:["latin"],display:"swap",variable:"--font-club-display"});
 import "./globals.css";
 import "./premium.css";
 import "./responsive.css";
 import "./mobile-system.css";
+import "./public-experience.css";
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",
@@ -29,7 +33,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable+" "+playfair.variable}>
       <body>
         {children}
         <PortalSession />

@@ -12,7 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import SignOutButton from "@/components/SignOutButton";
 import MemberNavigation from "@/components/MemberNavigation";
 import MemberProgressManager, {
   type ProgressEntry,
@@ -119,19 +118,7 @@ export default async function DashboardPage() {
       <a className="skip-link" href="#member-overview">
         Skip to member overview
       </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="serif text-xl text-[#102b3f]">
-            Idanre Jubilant Club
-          </Link>
-          <div className="flex items-center gap-4">
-            <span className="hidden max-w-52 truncate text-sm text-slate-600 sm:block">
-              {profile.full_name || user.email}
-            </span>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
+      
       <MemberNavigation userId={user.id} />
       <main
         id="main-content"

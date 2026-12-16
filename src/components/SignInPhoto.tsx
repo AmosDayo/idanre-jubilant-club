@@ -15,7 +15,7 @@ export default function SignInPhoto({ src }: { src: string }) {
       alt=""
       fill
       priority
-      sizes="(max-width: 880px) 100vw, 55vw"
+      sizes="(max-width: 880px) 100vw, 50vw"
       unoptimized={!optimise || failed}
       onError={() => setFailed(true)}
       className="access-photo object-cover object-center"

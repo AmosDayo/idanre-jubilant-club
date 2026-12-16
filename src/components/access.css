@@ -540,32 +540,89 @@ body:has(.membership-access) .chat-window:not(.chat-full) {
 @media(max-width:880px){.membership-access{display:block}.access-story{min-height:154px;height:auto;padding:18px 16px 30px;gap:12px}.access-motto p{font-size:clamp(23px,5.8vw,32px)}.access-mark{font-size:17px}.access-mark span{width:34px;height:34px;font-size:18px}.access-body{margin-top:-14px;padding:0 12px 24px;border-radius:18px 18px 0 0;overflow:visible}.access-sheet{padding:20px 16px;border-radius:16px;box-shadow:0 8px 25px #102b3f0c}.access-sheet .access-back{display:flex;margin-bottom:12px;font-size:12px}.access-sheet h1{font-size:30px}.access-sheet form{margin-top:14px;gap:12px}.access-sheet p{font-size:14px}.access-field input{height:54px}.access-sheet footer{margin-top:16px}.access-pair{font-size:12px}.access-sheet .access-primary{min-height:46px}body:has(.membership-access) .chat-launch{display:none}}
 @media(prefers-reduced-motion:reduce){.membership-access *,.membership-access *:before,.membership-access *:after{animation:none!important;transition:none!important}}
 
-/* Heritage image: a continuous transition into the white access workspace.
-   Fade only the decorative layers, never the brand or headline. */
-.membership-access{background:#fff}
-.access-body{background:#fff}
+
+/* Inset heritage panel and spacious, high-contrast access form. */
+.membership-access{
+ --access-gutter:clamp(12px,1.5vw,24px);
+ background:#fff;color:#102b3f;color-scheme:light;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ gap:0;padding:var(--access-gutter);
+ min-height:100svh;box-sizing:border-box;
+}
+.access-story{
+ background:#102b3f;border-radius:24px;
+ top:var(--access-gutter);
+ height:calc(100svh - 2 * var(--access-gutter));
+ min-height:480px;
+ padding:clamp(26px,3.4vw,58px);
+}
+.access-story:after{
+ background:linear-gradient(180deg,#071d30b8 0%,#071d3020 26%,#071d301a 45%,#092a2bba 75%,#0b2639f5 100%);
+}
+.access-mark{color:#fff;max-width:100%;font-size:clamp(18px,1.7vw,27px)}
+.access-mark:hover{color:#fff}
+.access-motto{margin-bottom:clamp(22px,5vh,58px)}
+.access-motto p{font-size:clamp(30px,3.5vw,64px);line-height:1.14;color:#fff;letter-spacing:-.035em}
+.access-motto em{color:#f5ddaa}
+.hill-lines{opacity:.7}
+.access-body{
+ background:#fff;padding:clamp(28px,4vw,68px) clamp(22px,3.6vw,68px);
+ overflow:visible;min-width:0;
+}
 .access-ambient{display:none}
-.access-sheet{background:#fff;border-color:transparent;box-shadow:none}
-@media(min-width:881px){
-  .membership-access{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr)}
-  .access-story{background:#fff}
-  .access-story .access-photo,
-  .access-story::after,
-  .access-story .hill-lines{
-    -webkit-mask-image:linear-gradient(to right,#000 0%,#000 70%,rgba(0,0,0,.96) 76%,rgba(0,0,0,.72) 84%,rgba(0,0,0,.28) 93%,transparent 100%);
-    mask-image:linear-gradient(to right,#000 0%,#000 70%,rgba(0,0,0,.96) 76%,rgba(0,0,0,.72) 84%,rgba(0,0,0,.28) 93%,transparent 100%);
-  }
-  /* A stationary white veil covers the far right even while photos pan. */
-  .access-story::before{
-    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
-    background:linear-gradient(to right,transparent 76%,rgba(255,255,255,.08) 84%,rgba(255,255,255,.56) 95%,#fff 100%);
-  }
-  .access-mark,.access-motto,.access-values{max-width:78%}
-  .access-motto p{font-size:clamp(30px,3.8vw,64px);text-wrap:balance}
-  .access-body{padding-left:clamp(16px,2.4vw,42px)}
-  .access-sheet{padding:clamp(20px,2.6vw,38px)}
+.access-sheet{
+ width:min(100%,480px);max-width:100%;padding:0;
+ background:#fff;border:0;border-radius:0;box-shadow:none;
+}
+.access-sheet h1{font-size:clamp(34px,3.4vw,52px);font-weight:600;color:#102b3f;line-height:1.13;margin:10px 0 14px}
+.access-sheet p{color:#415669;font-size:15px;line-height:1.65}
+.access-sheet header p{color:#fff}
+.access-sheet .access-back{font-size:14px;color:#415669;margin-bottom:clamp(22px,4vh,40px)}
+.access-sheet .access-kicker{font-size:11px;color:#79551e;letter-spacing:.15em;font-weight:700}
+.access-sheet form{gap:17px;margin-top:24px}
+.access-step{gap:15px}
+.access-field input{height:60px;border-radius:12px;border:1px solid #71867e;color:#102b3f;background:#fff;font-size:16px}
+.access-field label{top:19px;font-size:15px;color:#435a53}
+.access-field>svg{color:#435a53}
+.access-field input:is(:focus,:not(:placeholder-shown),:autofill)+label{color:#064e3b}
+.access-field input:focus{border-color:#075e4b;box-shadow:0 0 0 3px #075e4b24}
+.access-sheet :is(button,a):focus-visible{outline:2px solid #075e4b;outline-offset:3px}
+.access-sheet .access-primary,.access-sheet .btn-primary{min-height:54px;font-size:16px;border-radius:12px;color:#fff}
+.access-pair{font-size:14px}
+.access-switch{font-size:14px;margin-top:22px;color:#415669}
+.access-sheet footer{font-size:12px;color:#415669;margin-top:24px;padding-top:18px}
+.access-step-labels{font-size:12px;color:#435a53}
+.access-progress i{background:#b8c8c1}
+.access-progress i[data-active=true]{background:#064e3b}
+.access-sheet [role=alert]{color:#9b2924}
+body:has(.membership-access) .access-values{padding-left:0}
+body:has(.membership-access) .chat-launch{left:calc(var(--access-gutter,16px) + 14px);bottom:30px;width:44px;height:44px}
+@media(min-width:881px) and (max-height:650px){
+ .access-story{min-height:440px;padding:26px}
+ .access-motto{margin-bottom:24px}
+ .access-body{padding-block:22px}
+ .access-sheet .access-back{margin-bottom:18px}
 }
 @media(max-width:880px){
-  .access-body{background:#fff}
-  .access-sheet{border-color:#eef0ed;box-shadow:0 8px 25px #102b3f0c}
+ .membership-access{display:block;padding:12px;min-height:100svh}
+ .access-story{position:relative;top:0;height:auto;min-height:180px;border-radius:18px;padding:18px 20px 24px;gap:22px}
+ .access-mark{font-size:17px}
+ .access-mark span{width:34px;height:34px}
+ .access-motto{margin:0}
+ .access-motto p{font-size:clamp(25px,5.6vw,36px);margin:0}
+ .access-body{margin-top:0;border-radius:0;padding:24px clamp(10px,4vw,26px) calc(24px + env(safe-area-inset-bottom));overflow:visible}
+ .access-sheet{width:min(100%,480px);padding:0;border:0;box-shadow:none}
+ .access-sheet h1{font-size:34px}
+ .access-sheet .access-back{margin-bottom:18px;font-size:13px}
+ .access-sheet form{margin-top:20px;gap:14px}
+ .access-field input{height:56px}
+ .access-field label{top:17px}
+ .access-sheet .access-primary{min-height:50px}
+ .access-sheet footer{margin-top:20px}
+}
+@media(max-width:380px){
+ .membership-access{padding:8px}
+ .access-story{padding:16px;min-height:166px}
+ .access-body{padding-inline:9px}
+ .access-step-labels{font-size:11px}
 }

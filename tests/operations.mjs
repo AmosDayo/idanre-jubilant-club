@@ -42,6 +42,7 @@ await db.exec(
   "alter table profiles add column date_of_birth date default '1990-01-02'",
 );
 await db.exec(fs.readFileSync("supabase/portal.sql", "utf8"));
+await db.exec(fs.readFileSync("supabase/secure_officer_permissions.sql", "utf8"));
 await db.exec(`alter table profiles add column avatar_url text default 'secret',add column bio text,add column occupation text,add column share_avatar boolean default false,add column share_bio boolean default false,add column share_occupation boolean default false,add column share_join_date boolean default false,add column share_progress boolean default false,add column share_financial_activity boolean default false;
 alter table member_progress add column id uuid default gen_random_uuid(),add column member_id uuid,add column title text,add column occurred_on date;
 insert into member_progress(entry_type,member_id,title,occurred_on) values('project','${user}','School','2025-01-01');
@@ -219,6 +220,13 @@ await assert.rejects(post("Income"), /Secretary/);
 await login(admin);
 await action({ action: "Office", kind: "President", person: "" });
 assert.equal(await currentOffice(sec), null);
+await post("Assign", { member: admin });
+assert.equal(await role(), "Financial Secretary");
+await post("Income");
+await db.query("select club_role_assign($1,$2)",["President",admin]);
+assert.equal(await role(),"Admin");
+await assert.rejects(post("Income"), /Secretary/);
+await assert.rejects(post("Assign",{member:suspendedAdmin}));
 await post("Assign", { member: sec });
 await assert.rejects(post("Income"), /Secretary/);
 await login(user);

@@ -13,8 +13,7 @@ export function quarterlySummary(snapshot, year) {
   for(const e of snapshot.events){if(reversed.has(e.seq)||!e.day?.startsWith(year+"-"))continue;const q=Math.floor((Number(e.day.slice(5,7))-1)/3);if(!rows[q])continue;const n=Math.round(Number(e.amount)*100);if(!Number.isFinite(n))continue;if(["Payment","Income","Interest"].includes(e.kind))rows[q].income+=n;if(e.kind==="Expense")rows[q].expenses+=n;}
   return rows;
 }
-const safeText=s=>String(s??"").replace(/[\\`*_{}\[\]<>#|]/g,"\\const reply = (body, status = 200) =>
-  Response.json(body, { status, headers: CORS });").replace(/[\r\n]+/g," ");
+const safeText = (s) => String(s ?? "").replace(/[\\`*_{}\[\]<>#|]/g, (ch) => "\\" + ch).replace(/[\r\n]+/g, " ");
 const currency = (n) =>
   "₦" + (n / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const date = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);

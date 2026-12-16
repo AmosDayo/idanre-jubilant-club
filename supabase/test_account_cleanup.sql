@@ -38,7 +38,9 @@ begin
  or exists(select 1 from public.club_payment_submissions where reviewer=target_id and member<>target_id)
  or exists(select 1 from club_ops.member_entries where (author=target_id or reviewer=target_id) and member<>target_id)
  or exists(select 1 from storage.objects where owner_id=target_id::text)
- or exists(select 1 from public.club_payment_submissions where member=target_id and proof_path is not null);
+ or exists(select 1 from public.club_payment_submissions where member=target_id and proof_path is not null)
+ or exists(select 1 from public.finance_events e where e.seq=any(ids) and e.member is not null and e.member<>target_id)
+ or exists(select 1 from public.finance_events e where e.request_id in (select ledger_token from public.club_payment_submissions where member=target_id) and not(e.seq=any(ids)));
  select jsonb_build_object('marked',exists(select 1 from club_ops.test_accounts where member=target_id),'blocked',blocked,
  'ledger_entries',cardinality(ids),
  'cash_removed',coalesce(sum(case when kind='Payment' then amount when kind='Refund' then -amount else 0 end) filter(where not exists(select 1 from public.finance_events r where r.kind='Reverse' and r.target=e.seq)),0),

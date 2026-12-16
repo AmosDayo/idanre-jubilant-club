@@ -10,6 +10,7 @@ import "./premium.css";
 import "./responsive.css";
 import "./mobile-system.css";
 import "./public-experience.css";
+import "./portal-design.css";
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",

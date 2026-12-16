@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 
 import { FormEvent, useEffect, useState } from "react";
 import { CalendarPlus, Trash2 } from "lucide-react";
@@ -49,8 +51,8 @@ export default function AdminEvents() {
         if (active) setError("Events could not be loaded.");
       }
     }
-    void loadEvents();
-    return () => { active = false; };
+    const stop=startAutoRefresh(loadEvents);
+    return () => { active = false; stop(); };
   }, []);
 
   async function save(event: FormEvent<HTMLFormElement>) {

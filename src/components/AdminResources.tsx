@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 
 import { FormEvent, useEffect, useState } from "react";
 import { ExternalLink, Trash2 } from "lucide-react";

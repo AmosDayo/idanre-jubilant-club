@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp }: 
   const [rsvps, setRsvps] = useState(responses);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useEffect(()=>{if(!savingId)setRsvps(responses);},[responses]);
 
   async function respond(eventId: string, response: Response) {
     setSavingId(eventId);

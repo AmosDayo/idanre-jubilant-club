@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 
 import { FormEvent, useEffect, useState } from "react";
 import { BellRing, Trash2 } from "lucide-react";
@@ -30,8 +32,8 @@ export default function AdminAnnouncements() {
         if (active) setError("Announcements could not be loaded.");
       }
     }
-    void load();
-    return () => { active = false; };
+    const stop=startAutoRefresh(load);
+    return () => { active = false; stop(); };
   }, []);
 
   async function notifyMembers(id: string) {

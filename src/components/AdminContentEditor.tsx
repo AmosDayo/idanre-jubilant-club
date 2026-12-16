@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 
 import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
@@ -107,13 +109,16 @@ export default function AdminContentEditor({ section = "content" }: { section?: 
   const [uploading, setUploading] = useState<string | null>(null);
 
   useEffect(() => {
-    let mounted = true;
+    let mounted = true, loaded=false;
     async function load() {
+      if(loaded)return;
       try {
         const supabase = createClient();
         const { data, error: loadError } = await supabase.from("site_settings").select("content").eq("id", "main").single();
         if (loadError) throw loadError;
         const value = data.content as Partial<SiteContent>;
+        loaded=true;
+        if(mounted)setError("");
         if (mounted) setContent({
           ...emptyContent,
           ...value,
@@ -129,8 +134,8 @@ export default function AdminContentEditor({ section = "content" }: { section?: 
         if (mounted) setLoading(false);
       }
     }
-    void load();
-    return () => { mounted = false; };
+    const stop=startAutoRefresh(load,15000);
+    return () => { mounted = false; stop(); };
   }, []);
 
   function update(key: TextField, value: string) {

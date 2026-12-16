@@ -1,4 +1,6 @@
 "use client";
+import {startAutoRefresh} from "@/lib/auto-refresh";
+
 import { useState, useEffect } from "react";
 import { Cake, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -21,7 +23,7 @@ export default function Birthdays() {
     say(data.length ? "" : "No shared birthdays yet.");
   }
   useEffect(() => {
-    void load(null);
+    return startAutoRefresh(()=>load(null));
   }, []);
   const shared = list.some((x) => x.mine);
   return (

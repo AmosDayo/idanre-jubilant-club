@@ -159,7 +159,7 @@ export default function Finance({ section }: { section: string }) {
     );
   const { loans, bills, reversed } = model,
     entries = model.live;
-  const secretary = data.me === data.secretary,
+  const secretary = data.me === data.secretary || (data.admin && data.verified),
     editor = secretary && data.verified;
   const tabs = [
     "Overview",

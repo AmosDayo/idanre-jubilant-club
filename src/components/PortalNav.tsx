@@ -287,7 +287,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
       ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
     ]} : {}),
-    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["AI Knowledge Centre","/admin/knowledge"]]} : {}),
+    ...(admin ? {"Website & content":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"],["Club details",office+"/website"],["Content management","/admin/content"],["Media","/admin/media"],["AI Knowledge Centre","/admin/knowledge"],["Automation monitor","/admin/automation"]]} : {}),
   };
   const direct: string[][] = [["Ask Jubilant AI","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
   const links = [...Object.values(groups).flat(),...direct];

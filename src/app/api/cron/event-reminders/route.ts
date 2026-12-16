@@ -1,46 +1,43 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { broadcastClubUpdate } from "@/lib/server/broadcast";
-
-export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: "The event reminder schedule is not configured." }, { status: 500 });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+export const dynamic="force-dynamic";
+export async function GET(request:Request){
+ const secret=process.env.CRON_SECRET;
+ if(!secret)return NextResponse.json({error:"Scheduler not configured"},{status:500});
+ if(request.headers.get("authorization")!==`Bearer ${secret}`)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!url||!key)return NextResponse.json({error:"Server credentials not configured"},{status:500});
+ const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
+ const source=request.headers.get("user-agent")?.startsWith("vercel-cron/")?"scheduler-reported":"unspecified";
+ const started=await db.from("club_automation_runs").insert({source}).select("id").single();
+ if(started.error||!started.data){console.error("Automation audit start failed",started.error?.code);return NextResponse.json({error:"Cannot record execution"},{status:503});}
+ const id=started.data.id;
+ let dues=0,reminded=0,recipients=0,notifications:number|null=null,emailSent=0,emailPending=0;
+ const failures:string[]=[];
+ try{
+  const billing=await db.rpc("club_daily_monitored");
+  if(billing.error){failures.push("Billing: "+billing.error.code);}else{dues=Number(billing.data?.dues_created||0);notifications=Number(billing.data?.notifications_created||0);}
+  const now=new Date(),end=new Date(now.getTime()+86400000);
+  const events=await db.from("events").select("id").is("cancelled_at",null).gt("event_date",now.toISOString()).lte("event_date",end.toISOString()).is("reminder_sent_at",null);
+  if(events.error)failures.push("Event lookup: "+events.error.code);
+  else for(const event of events.data||[]){
+   try{
+    const before=await db.from("notifications").select("id",{head:true,count:"exact"}).eq("type","event_reminder").eq("related_id",event.id);
+    const result=await broadcastClubUpdate(db,"event_reminder",event.id);
+    const after=await db.from("notifications").select("id",{head:true,count:"exact"}).eq("type","event_reminder").eq("related_id",event.id);
+    if(before.error||after.error||notifications===null)notifications=null;else notifications+=Math.max(0,(after.count||0)-(before.count||0));
+    recipients+=result.notified;emailSent+=result.emailSent;emailPending+=result.emailPending;
+    const update=await db.from("events").update({reminder_sent_at:new Date().toISOString()}).eq("id",event.id);
+    if(update.error)throw update.error;
+    reminded++;
+    if(result.emailStatus==="failed")failures.push("Event email delivery reported failure");
+   }catch{failures.push("Event reminder failed");}
   }
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return NextResponse.json({ error: "Supabase server credentials are not configured." }, { status: 500 });
-  const supabase = createSupabaseClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const {error:billingError}=await supabase.rpc("club_daily");
- if(billingError)console.error("Scheduled dues unavailable",billingError.code);
- const now = new Date();
-  const reminderWindowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const { data: events, error: eventsError } = await supabase
-    .from("events")
-    .select("id")
-    .is("cancelled_at", null)
-    .gt("event_date", now.toISOString())
-    .lte("event_date", reminderWindowEnd.toISOString())
-    .is("reminder_sent_at", null);
-  if (eventsError) {
-    console.error("Unable to find events due for reminders.", eventsError);
-    return NextResponse.json({ error: "Upcoming events could not be checked." }, { status: 500 });
-  }
-
-  let reminded = 0;
-  for (const event of events || []) {
-    try {
-      await broadcastClubUpdate(supabase, "event_reminder", event.id);
-      const { error: updateError } = await supabase.from("events").update({ reminder_sent_at: new Date().toISOString() }).eq("id", event.id);
-      if (updateError) throw updateError;
-      reminded += 1;
-    } catch (failure) {
-      console.error("Unable to deliver an event reminder.", { eventId: event.id, failure });
-      return NextResponse.json({ error: "An event reminder could not be completed." }, { status: 500 });
-    }
-  }
-  return NextResponse.json({ reminded, billing:billingError?"failed":"ok" },{status:billingError?500:200});
+ }catch{failures.push("Unexpected automation failure");}
+ const status=failures.length?"Failed":"Success";
+ const finished=await db.from("club_automation_runs").update({status,finished_at:new Date().toISOString(),dues_created:dues,events_reminded:reminded,recipients,notifications_created:notifications,email_sent:emailSent,email_pending:emailPending,error_detail:failures.join("; ").slice(0,500)}).eq("id",id).select("id").single();
+ if(finished.error){console.error("Automation audit finish failed",finished.error.code);return NextResponse.json({error:"Execution outcome could not be recorded",id},{status:500});}
+ console.info("Club automation completed",{id,source,status,dues,reminded});
+ return NextResponse.json({id,status,dues,reminded,notifications},{status:failures.length?500:200});
 }
-

@@ -117,7 +117,7 @@ export default function MobileNavigation({
       </button>
       <div
         hidden={!open}
-        className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white"
+        className="public-mobile-drawer fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white"
         ref={drawerRef}
         id="mobile-primary-navigation"
         role="dialog"
@@ -144,7 +144,7 @@ export default function MobileNavigation({
             </button>
           </div>
 
-          <nav aria-label="Public site navigation" className="grid gap-1 py-5">
+          <nav aria-label="Public site navigation" className="public-mobile-links grid gap-1 py-3">
             {links.map(({ label, href, current }) => (
               <a
                 key={`${label}-${href}`}

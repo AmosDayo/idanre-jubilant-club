@@ -261,7 +261,7 @@ export default function OfficePage({ section }: { section: string }) {
     welfareOfficer = ["Welfare Officer", "Social/ Welfare Director"].includes(o.role),
     publish = admin || ["General Secretary", "Secretary", "President"].includes(o.role);
   const assignedId=(name:string)=>(name==="Financial Secretary"?f.secretary:o.officers[name])||"";
-  const allRoles=roles.filter(name=>name!=="Members*");
+  const allRoles=roles.filter(name=>!/^(ordinary member|members?\*?)$/i.test(name.trim()));
   const shownRoles=allRoles.filter(name=>{const id=assignedId(name);return (roleStatus==="all"||(roleStatus==="assigned"?!!id:!id))&&(name+" "+(appointedProfiles.find(p=>p.id===id)?.full_name||"")).toLowerCase().includes(roleQuery.trim().toLowerCase());});
   const memberName=(id:string)=>appointedProfiles.find(p=>p.id===id)?.full_name || directoryMembers.find(p=>p.id===id)?.full_name || (id ? "Current office holder" : "Not assigned");
   function selectAppointment(role:string, clear=false) {
@@ -624,7 +624,7 @@ export default function OfficePage({ section }: { section: string }) {
               <div className="portal-filterbar">{["Appointments","Roles & duties","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
               {roleTab==="Roles & duties" && <RoleDuties roles={roles} disabled={!!refreshError}/>}
               {roleTab==="History" && <RoleDutyHistory/>}
-              {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have ordinary member permissions.</p></section>}
+              {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Only the verified, active Financial Secretary may post ledger entries, manage billing and reconcile accounts. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have member permissions.</p></section>}
               {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
               {roleTab==="Appointments" && <div className="role-workspace">
                 <div className="role-stat-grid">{[["Club roles",allRoles.length],["Assigned",allRoles.filter(r=>assignedId(r)).length],["Vacant",allRoles.filter(r=>!assignedId(r)).length]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
@@ -648,7 +648,7 @@ export default function OfficePage({ section }: { section: string }) {
                 <dialog ref={createRoleDialog} className="role-create-dialog" onCancel={()=>setCreateRoleOpen(false)} onClose={()=>setCreateRoleOpen(false)}>
                   <div className="role-section-heading"><h2>Create club role</h2><button type="button" className="role-icon-action" aria-label="Close" onClick={()=>setCreateRoleOpen(false)}><X size={19}/></button></div>
                   <p>New roles begin with member-level permissions.</p>
-                  <form className="role-single-form" onSubmit={submit("AddRole")}><label>Role name<input name="name" maxLength={48} minLength={2} required placeholder="Enter role name"/></label><label>Reporting authority<input name="reports_to" maxLength={150}/></label><label className="role-reason">Role description<input name="description" required minLength={3} maxLength={500}/></label><label className="role-reason">Duties and responsibilities<textarea name="duties" required minLength={3} maxLength={3000} className="field min-h-24"/></label><p className="role-reason text-sm">Access: ordinary member permissions. Appointment availability: active.</p><button className="office-role-save" disabled={busy||!!refreshError}>Add role</button></form>
+                  <form className="role-single-form" onSubmit={submit("AddRole")}><label>Role name<input name="name" maxLength={48} minLength={2} required placeholder="Enter role name"/></label><label>Reporting authority<input name="reports_to" maxLength={150}/></label><label className="role-reason">Role description<input name="description" required minLength={3} maxLength={500}/></label><label className="role-reason">Duties and responsibilities<textarea name="duties" required minLength={3} maxLength={3000} className="field min-h-24"/></label><p className="role-reason text-sm">Access: member permissions. Appointment availability: active.</p><button className="office-role-save" disabled={busy||!!refreshError}>Add role</button></form>
                 </dialog>
               </div>}
             </div>

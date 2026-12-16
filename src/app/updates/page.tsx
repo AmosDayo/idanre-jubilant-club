@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
-import SignOutButton from "@/components/SignOutButton";
 
 type Announcement = {
   id: string;
@@ -40,14 +39,7 @@ export default async function MemberUpdatesPage() {
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="serif text-xl text-[#102b3f]">
-            Idanre Jubilant Club
-          </Link>
-          <SignOutButton />
-        </div>
-      </header>
+      
       <RoleNavigation userId={user.id} role={profile.role} />
       <main className="min-h-screen bg-[#f7f7f2]">
         <div className="mx-auto max-w-4xl px-5 py-10">

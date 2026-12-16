@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import ProfileEditor from "@/components/ProfileEditor";
 import MemberPreferences from "@/components/MemberPreferences";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
-import SignOutButton from "@/components/SignOutButton";
 import RoleNavigation from "@/components/RoleNavigation";
 
 export default async function MemberSettingsPage() {
@@ -34,14 +33,7 @@ export default async function MemberSettingsPage() {
       <a className="skip-link" href="#settings-title">
         Skip to profile settings
       </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <Link href="/" className="serif text-xl text-[#102b3f]">
-            Idanre Jubilant Club
-          </Link>
-          <SignOutButton />
-        </div>
-      </header>
+      
       <RoleNavigation userId={user.id} role={profile.role} />
       <main
         id="main-content"

@@ -381,15 +381,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         >
           {dark ? <Sun size={19} /> : <Moon size={19} />}
         </button>
-        <Link
-          title={name || "Account"}
-          aria-label="Account settings"
-          className="portal-avatar"
-          style={avatar ? { backgroundImage: "url(" + avatar + ")" } : {}}
-          href={admin ? "/admin/settings" : "/dashboard/settings"}
-        >
-          {!avatar && (name[0] || "IJ")}
-        </Link>
+        <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
       </div>
       {open && (
         <button
@@ -497,7 +489,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             );
           })}
           <div className="rail-section-label">Quick access</div>
-          {direct.filter(([label])=>label!=="Profile").map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={label} aria-label={label} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{label}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
+          {direct.filter(([label])=>!["Profile","Notifications"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={label} aria-label={label} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{label}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:admin?"/admin/settings":"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {admin?"Administrator":"Member access"}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
@@ -524,16 +516,6 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           More
         </button>
       </nav>
-      {!admin && (
-        <Link
-          className="ijc-bell"
-          href="/dashboard/notifications"
-          aria-label={unread + " unread notifications"}
-        >
-          <Bell size={17} />
-          {unread || ""}
-        </Link>
-      )}
     </div>
   );
 }

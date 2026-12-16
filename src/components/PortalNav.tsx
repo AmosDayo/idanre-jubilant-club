@@ -289,14 +289,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions","/admin/roles"]]} : {}),
     ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? {"Financial administration":[
       ...(admin ? [["Audit trail","/admin/audit-log"]] : []),
-      ...(role === "Financial Secretary" ? [["Post entries",finance+"/manage"]] : []),
-      ...(role === "Financial Secretary" ? [["Billing",office+"/billing"]] : []),
-      ...(role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
-      ...(["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
+      ...(admin || role === "Financial Secretary" ? [["Post entries",finance+"/manage"]] : []),
+      ...(admin || role === "Financial Secretary" ? [["Billing",office+"/billing"]] : []),
+      ...(admin || role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
+      ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
     ]} : {}),
     ...(admin ? {"Website & content":[["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]],"Communications & resources":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"]],"Knowledge & automation":[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
   };
-  const direct: string[][] = [...(role==="Financial Secretary"?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
+  const direct: string[][] = [...(admin||role==="Financial Secretary"?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
   const links = [...Object.values(groups).flat(),...direct];
   function isCurrent(href: string) {
     const [route, query] = href.split("?");

@@ -95,7 +95,8 @@ export default async function MemberLedgerPage() {
               Dispute an entry
             </Link>
           </p>
-          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Notify the club of a payment</Link>}
+          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Submit & track a payment</Link>}
+          {model&&<section className="mt-5 grid gap-3 sm:grid-cols-3">{[["Total charged",bills.reduce((s,b)=>s+b.due,0)],["Total paid",bills.reduce((s,b)=>s+b.paid,0)],["Outstanding balance",bills.reduce((s,b)=>s+b.due-b.paid,0)]].map(([label,n])=><article key={label} className="panel p-5"><p className="text-sm">{label}</p><strong className="serif text-3xl block mt-2">{ngn(Number(n))}</strong></article>)}</section>}
           {model ? (
             <>
               <div className="my-5 grid gap-3 sm:grid-cols-2">

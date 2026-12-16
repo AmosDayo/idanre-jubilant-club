@@ -100,6 +100,9 @@ const icons: Record<string, LucideIcon> = {
   "Content management": FilePenLine,
   Media: Photo,
   "Post entries": Receipt,
+  "Manage finances": Wallet,
+  "Billing schedules": HandCoins,
+  "Review & submit payments": Receipt,
   Billing: HandCoins,
   "Expense approvals": ClipboardCheck,
   Profile: UserRound,
@@ -279,24 +282,17 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       clearTimeout(timer);
     };
   }, [q]);
-  const groups: Record<string, string[][]> = {
-    Membership: [["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"]],
-    "Club finances": [["Financial overview",finance],[role==="Financial Secretary"?"Review payments":"Submit & track payments","/dashboard/payments"],["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
-    "Club operations": [["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Executive Officers",office+"/officers"],["Events","/events"],["Announcements","/updates"],["Club office",office]],
-    "Elections & governance": [["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]],
-    Welfare: [["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
-    "Document centre": [["Document library","/resources"],["Constitution","/resources?q=constitution"]],
-    ...(admin ? {"Membership administration":[["Applications","/admin/applications"],["Manage members","/admin/members"],["Roles & permissions","/admin/roles"]]} : {}),
-    ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? {"Financial administration":[
-      ...(admin ? [["Audit trail","/admin/audit-log"]] : []),
-      ...(admin || role === "Financial Secretary" ? [["Post entries",finance+"/manage"]] : []),
-      ...(admin || role === "Financial Secretary" ? [["Billing",office+"/billing"]] : []),
-      ...(admin || role === "Auditor" ? [["Officer activity",office+"/audit"]] : []),
-      ...(admin || ["Financial Secretary","Treasurer","President","Auditor"].includes(role) ? [["Expense approvals",office+"/approvals"]] : [])
-    ]} : {}),
-    ...(admin ? {"Website & content":[["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]],"Communications & resources":[["Manage events","/admin/events"],["Communications","/admin/announcements"],["Manage documents","/admin/resources"]],"Knowledge & automation":[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]} : {}),
+  const financeEditor=admin||role==="Financial Secretary";
+  const groups: Record<string,string[][]> = {
+    Membership:[["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"],...(admin?[["Applications","/admin/applications"],["Manage members","/admin/members"]]:[])],
+    "Club finances":[["Financial overview",finance],[financeEditor?"Review & submit payments":"Submit & track payments","/dashboard/payments"],...(financeEditor?[["Manage finances",finance+"/manage"],["Billing schedules",office+"/billing"]]:[]),...((admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role))?[["Expense approvals",office+"/approvals"]]:[]),["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"]],
+    "Club operations":[["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Events","/events"],["Club office",office]],
+    "Elections & governance":[["Executive Officers",office+"/officers"],["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"],["Constitution","/resources?q=constitution"]],
+    Welfare:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
+    "Communications & resources":[["Announcements","/updates"],["Document library","/resources"],...(admin?[["Manage events","/admin/events"],["Manage announcements","/admin/announcements"],["Manage documents","/admin/resources"]]:[])],
+    ...(admin||role==="Auditor"?{"Administration":[...(admin?[["Roles & permissions","/admin/roles"],["Audit trail","/admin/audit-log"],["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]:[]),["Officer activity",office+"/audit"]]}:{})
   };
-  const direct: string[][] = [...(admin||role==="Financial Secretary"?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin ? "/admin/settings" : "/dashboard/settings"],...(accountId ? [["Profile","/members/"+accountId]] : [])];
+  const direct:string[][]=[...(financeEditor?[["Review pending payments","/dashboard/payments"]]:[]),["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const links = [...Object.values(groups).flat(),...direct];
   function isCurrent(href: string) {
     const [route, query] = href.split("?");

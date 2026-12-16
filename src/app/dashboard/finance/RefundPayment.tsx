@@ -1,0 +1,11 @@
+"use client";
+import {useRef,useState} from "react";
+import {createClient} from "@/lib/supabase/client";
+import {money,today,value,type Entry} from "./ledger";
+export default function RefundPayment({entry,closed,onChanged}:{entry:Entry;closed:string|null;onChanged:()=>Promise<void>}){
+ const [open,setOpen]=useState(false),[reason,setReason]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");const token=useRef("");const lock=useRef(false);
+ if(entry.kind!=="Payment")return null;
+ if(closed&&entry.day<=closed)return <small title="Closed periods cannot be changed">Period closed</small>;
+ async function reverse(){if(lock.current||reason.trim().length<3)return;lock.current=true;setBusy(true);setMessage("");try{token.current ||=crypto.randomUUID();const {error}=await createClient().rpc("finance_post",{items:[{kind:"Reverse",day:today(),target:entry.seq,note:"Refund confirmed: "+reason.trim()}],token:token.current});if(error)throw error;setMessage("Payment reversed. Original receipt retained in audit history.");setOpen(false);await onChanged();}catch{setMessage("Unable to reverse this payment. It may already be reversed or its period closed. Check the audit trail before retrying.");}finally{lock.current=false;setBusy(false);}}
+ return <div className="finance-refund"><button type="button" onClick={()=>setOpen(true)}>Reverse refunded payment</button>{message&&<p role="status">{message}</p>}{open&&<div role="dialog" aria-label="Reverse refunded payment" aria-modal="false" className="finance-refund-panel"><h3>Confirm recorded refund</h3><p>{entry.person||"Member"} · Receipt #{entry.seq} · {money(value(entry))}</p><p>Use only after the money has been returned and verified. This cancels the payment in its original open period, restores the outstanding balance and preserves the audit trail. It does not transfer money or post a refund on a new date.</p><label>Refund reason and bank reference<input value={reason} onChange={e=>{setReason(e.target.value);token.current="";}} maxLength={150} minLength={3} required/></label><div className="flex gap-2 flex-wrap"><button type="button" disabled={busy||reason.trim().length<3} onClick={()=>void reverse()}>{busy?"Recording…":"Confirm reversal"}</button><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div></div>}</div>;
+}

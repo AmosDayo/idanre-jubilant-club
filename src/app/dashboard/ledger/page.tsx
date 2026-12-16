@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import MemberNavigation from "@/components/MemberNavigation";
+import "../finance/finance-premium.css";
 
 type Contribution = {
   id: string;
@@ -75,16 +76,16 @@ export default async function MemberLedgerPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-h-screen bg-[#f7f7f2]"
+        className="finance-premium min-h-screen bg-[#f7f7f2]"
       >
         <div className="mx-auto max-w-7xl px-5 py-9">
-          <div className="portal-hero">
+          <div className="finance-banner">
             <PageIcon size={25} />
             <div className="eyebrow">Member finances</div>
             <h1
               id="ledger-title"
               tabIndex={-1}
-              className="serif mt-2 text-4xl text-[#102b3f]"
+              className="serif mt-2 text-4xl"
             >
               My finances
             </h1>
@@ -95,7 +96,8 @@ export default async function MemberLedgerPage() {
               Dispute an entry
             </Link>
           </p>
-          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Notify the club of a payment</Link>}
+          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Submit & track a payment</Link>}
+          {model&&<div className="finance-stat-grid">{[["Total billed",bills.reduce((s,b)=>s+b.due,0)],["Total paid",bills.reduce((s,b)=>s+b.paid,0)],["Outstanding",bills.reduce((s,b)=>s+b.due-b.paid,0)]].map(([label,n])=><article key={label}><span>{label}</span><strong>{ngn(Number(n))}</strong></article>)}</div>}
           {model ? (
             <>
               <div className="my-5 grid gap-3 sm:grid-cols-2">

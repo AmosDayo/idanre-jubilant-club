@@ -14,7 +14,7 @@ export default async function OfficePage({
   ) {
     return (
       <main className="p-8">
-        This environment needs the club Supabase configuration.
+        The club workspace is temporarily unavailable. Please try again later.
       </main>
     );
   }

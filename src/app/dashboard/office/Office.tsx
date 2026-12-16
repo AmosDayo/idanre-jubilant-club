@@ -1,4 +1,5 @@
 "use client";
+import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
 import {
@@ -949,6 +950,7 @@ export default function OfficePage({ section }: { section: string }) {
                 c.stage === "Approved" &&
                 secretary &&
                 button("Post", c.id)}
+              {c.kind==="Meeting"&&o.verified&&publish&&!refreshError&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"}/>}
               {o.verified &&
                 c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||

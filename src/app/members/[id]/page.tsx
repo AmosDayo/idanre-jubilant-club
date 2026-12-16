@@ -7,6 +7,10 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
+  UserRound,
+  IdCard,
+  Receipt,
+  Settings,
   CalendarDays,
   Handshake,
   ShieldCheck,
@@ -17,7 +21,9 @@ import MemberProgressManager, {
   type ProgressEntry,
 } from "@/components/MemberProgressManager";
 import ProfileEditor from "@/components/ProfileEditor";
-import MemberNavigation from "@/components/MemberNavigation";
+import RoleNavigation from "@/components/RoleNavigation";
+import MemberCard from "@/components/MemberCard";
+import "./profile.css";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 
 type Profile = {
@@ -105,11 +111,13 @@ export default async function MemberDetailPage({
   if (viewer.role === "admin" && assurance.currentLevel !== "aal2")
     redirect("/admin-security");
   const isAdmin = viewer.role === "admin";
-  const canViewPrivate = isAdmin || id === user.id;
+  const isOwn = id === user.id;
+  const canViewPrivate = isAdmin || isOwn;
 
   const { data: positionRecord, error: positionError } = await supabase.from("member_directory").select("club_position").eq("id", id).maybeSingle();
   const clubPosition = positionError ? "Position unavailable" : displayClubPosition(positionRecord?.club_position);
   let member: Profile;
+  let officialNumber: string | null = null;
   let progress: ProgressEntry[] = [];
   let sharedActivity: SharedActivity[] = [];
   let sharedContributions: SharedContribution[] = [];
@@ -144,6 +152,7 @@ export default async function MemberDetailPage({
     }
     if (!memberData) notFound();
     member = memberData as Profile;
+    officialNumber = member.membership_number;
     progress = (progressData || []) as ProgressEntry[];
     contributions = (contributionsData || []) as Contribution[];
   } else {
@@ -215,6 +224,8 @@ export default async function MemberDetailPage({
     sharedContributions = (contributionData || []) as SharedContribution[];
   }
 
+  const activeMember = member.role === "member" && ["Active","Dues Paid"].includes(member.membership_status);
+  const {data: duties} = activeMember && clubPosition !== "Position unavailable" ? await supabase.from("club_role_duties").select("description,duties,reports_to").eq("role_name",clubPosition==="Not assigned"?"Member":clubPosition).maybeSingle() : {data:null};
   const paidTotal = contributions
     .filter((entry) => entry.amount !== null && entry.status === "Paid")
     .reduce((total, entry) => total + Number(entry.amount), 0);
@@ -223,12 +234,6 @@ export default async function MemberDetailPage({
       entry.entry_type,
     ),
   ).length;
-  const completed = progress.filter((entry) =>
-    ["Paid", "Completed", "Recorded"].includes(entry.status),
-  ).length;
-  const progressScore = progress.length
-    ? Math.min(100, Math.round((completed / progress.length) * 100))
-    : 0;
   const now = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
   const yearsInClub = member.join_date
     ? Math.max(
@@ -267,13 +272,14 @@ export default async function MemberDetailPage({
         Skip to member overview
       </a>
       
-      {!isAdmin && <MemberNavigation userId={user.id} />}
-      <main id="main-content" tabIndex={-1} className="min-h-screen pb-16">
-        <div className="mx-auto max-w-7xl px-5 py-8">
+      <RoleNavigation userId={user.id} role={viewer.role}/>
+      <main id="main-content" tabIndex={-1} className="member-profile-premium min-h-screen pb-24">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+          <div className="profile-context"><Link href={isAdmin?"/admin/members":"/members"}><ArrowLeft size={17}/> {isAdmin?"Manage members":"Member directory"}</Link><span>{isOwn?"Your profile":isAdmin?"Administrator view":"Member profile"}</span></div>
           <section
             id="member-overview"
             tabIndex={-1}
-            className="relative scroll-mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#102b3f] via-[#124c46] to-[#075e4b] p-6 text-white shadow-xl sm:p-10"
+            className="profile-identity relative scroll-mt-6 overflow-hidden rounded-3xl p-6 text-white sm:p-10"
           >
             <div className="absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10" />
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -287,7 +293,7 @@ export default async function MemberDetailPage({
                     className="object-cover"
                   />
                 ) : (
-                  member.full_name.slice(0, 1).toUpperCase()
+                  (member.full_name || "Member").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -298,7 +304,8 @@ export default async function MemberDetailPage({
                 <h1 className="serif mt-2 text-4xl sm:text-5xl">
                   {member.full_name || "Club member"}
                 </h1>
-                <p className="mt-2 text-white/85">
+                <div className="mt-3 flex flex-wrap gap-2"><span className="profile-status">{member.membership_status || "Pending"}</span>{officialNumber&&<span className="profile-status">ID · {officialNumber}</span>}</div>
+                <p className="mt-3 text-white/85">
                   {member.occupation || "Idanre Jubilant Club"}
                   {member.join_date
                     ? ` · Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}`
@@ -319,10 +326,10 @@ export default async function MemberDetailPage({
             )}
           </section>
 
-          {user.id === member.id && (
+          {isOwn && (
             <div
               id="profile-settings"
-              className="mt-5 flex scroll-mt-6 flex-wrap items-center gap-4"
+              className="panel mt-5 p-5 flex scroll-mt-6 flex-wrap items-center gap-4"
             >
               <ProfileEditor
                 memberId={member.id}
@@ -353,6 +360,9 @@ export default async function MemberDetailPage({
             </div>
           )}
 
+          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/payments",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt},{label:"Edit profile",href:"/dashboard/settings",Icon:Settings}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
+          {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/members"><UserRound size={20}/>Manage membership</Link><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
+          {isOwn&&activeMember&&officialNumber&&<section id="membership-card" className="profile-card-section panel mt-5 p-5"><h2 className="serif text-2xl">Membership identification</h2><MemberCard id={id} name={member.full_name} number={officialNumber} position={clubPosition}/></section>}
           <section
             aria-label="Member engagement summary"
             className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -364,7 +374,7 @@ export default async function MemberDetailPage({
             />
             <Summary
               icon={<Wallet />}
-              label="Archive payments"
+              label="Historical payments"
               value={
                 canViewPrivate
                   ? currency.format(paidTotal)
@@ -391,20 +401,18 @@ export default async function MemberDetailPage({
             />
           </section>
 
-          {member.role === "member" &&
-            ["Active", "Dues Paid"].includes(member.membership_status) && (
-              <Accountability id={id} />
-            )}
           <nav
             aria-label="Member profile sections"
-            className="sticky top-0 z-20 mt-6 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+            className="profile-section-nav mt-6 flex gap-2 overflow-x-auto rounded-2xl p-2"
           >
             <a
               href="#member-overview"
               className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white"
             >
-              Overview & personal details
+              Overview
             </a>
+            {activeMember&&<a href="#official" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium">Finances & club record</a>}
+            {activeMember&&<a href="#responsibilities" className="shrink-0 rounded-full px-3 py-2 text-sm font-medium">Responsibilities</a>}
             {canViewPrivate && (
               <>
                 <a
@@ -417,7 +425,7 @@ export default async function MemberDetailPage({
                   href="#financial-ledger"
                   className="shrink-0 rounded-full px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900 hover:text-white"
                 >
-                  Financial ledger
+                  Historical receipts
                 </a>
               </>
             )}
@@ -437,34 +445,16 @@ export default async function MemberDetailPage({
             )}
           </nav>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[.7fr_1.3fr]">
+          {activeMember&&<section id="responsibilities" className="panel mt-6 p-5 profile-responsibilities"><div className="eyebrow">Club position</div><h2 className="serif text-2xl mt-2">{clubPosition}</h2>{duties?<><p className="mt-2">{duties.description}</p><ul className="mt-3 space-y-2 list-disc pl-5">{String(duties.duties).split(/[;\n]+/).map(d=>d.trim()).filter(Boolean).map((d,i)=><li key={i}>{d}</li>)}</ul><p className="mt-3 text-sm">Reports to: {duties.reports_to||"Not specified"}</p></>:<p className="mt-2">Responsibilities have not been recorded for this position.</p>}<Link href="/dashboard/office/officers" className="btn btn-outline mt-4">View club leadership</Link></section>}
+          {activeMember&&<Accountability id={id}/>}
+          <div className="mt-6 grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
             {canViewPrivate && (
               <section
                 id="member-details"
                 tabIndex={-1}
                 className="panel scroll-mt-24 p-6"
               >
-                <div className="eyebrow">Your journey</div>
-                <h2 className="serif mt-2 text-2xl text-[#102b3f]">
-                  Engagement milestones
-                </h2>
-                <div className="mt-6 flex items-center justify-between text-sm">
-                  <span>Progress recorded</span>
-                  <span className="font-semibold text-[#075e4b]">
-                    {progressScore}%
-                  </span>
-                </div>
-                <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#075e4b] to-[#c6a45b] transition-all"
-                    style={{ width: `${progressScore}%` }}
-                  />
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-600">
-                  Based on your recorded dues, events, meetings and community
-                  activities.
-                </p>
-                <div className="mt-7 border-t border-slate-100 pt-5">
+                <div className="eyebrow">Private information</div><h2 className="serif mt-2 text-2xl">Personal details</h2><p className="mt-2 text-sm">Only you and authorised administrators can see these details.</p><div className="mt-5">
                   <h3 className="text-sm font-semibold text-[#102b3f]">
                     Private member information
                   </h3>
@@ -495,7 +485,7 @@ export default async function MemberDetailPage({
                   </div>
                   <h2 className="serif mt-2 text-2xl text-[#102b3f]">
                     {canViewPrivate
-                      ? "Dues, attendance & milestones"
+                      ? "Recorded activities & milestones"
                       : "Club milestones"}
                   </h2>
                 </div>
@@ -515,7 +505,6 @@ export default async function MemberDetailPage({
                 ) : (
                   <>
                     <SharedActivityList entries={sharedActivity} />
-                    <MemberEntries member={member.id} />
                   </>
                 )}
               </div>
@@ -577,13 +566,12 @@ export default async function MemberDetailPage({
                 tabIndex={-1}
                 className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"
               >
-                <div className="eyebrow">Financial history</div>
+                <div className="eyebrow">Historical records</div>
                 <h2 className="serif mt-2 text-2xl text-[#102b3f]">
-                  Contribution ledger
+                  Historical contribution receipts
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Receipt references are private. Active members can see
-                  contribution titles, dates, statuses, and amounts.
+                  These are archived contribution records, not your current ledger balance. Receipt references are private.
                 </p>
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full text-left text-sm">
@@ -636,6 +624,7 @@ export default async function MemberDetailPage({
                 </div>
               </section>
             )}
+            {activeMember&&<section className="panel p-5 lg:col-span-2"><h2 className="serif text-2xl">Recorded contributions</h2><MemberEntries member={id}/></section>}
           </div>
         </div>
       </main>

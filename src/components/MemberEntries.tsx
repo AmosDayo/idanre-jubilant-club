@@ -54,14 +54,14 @@ export default function MemberEntries({
       op,
       payload: { id },
     });
-    if (error) fail(error.message);
+    if (error) fail("The decision could not be recorded. Check your permissions and payment details.");
     else {
       await load();
       refresh?.();
     }
     wait(false);
   }
-  if (member && !rows.length && !error) return null;
+  if (member && !rows.length && !error) return <p className="mt-3 text-sm">No contribution entries recorded yet.</p>;
   return (
     <section className="my-5 space-y-3">
       <h3 className="text-xl">

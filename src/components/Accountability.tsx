@@ -242,12 +242,14 @@ export default function Accountability({ id }: { id?: string }) {
           </div>
         </>
       )}
+      {data && id && !member && <p role="status">No official record is available for this member.</p>}
       {member && (
         <>
+          <div className="eyebrow">Official membership record</div>
           <h2 className="text-xl font-bold">
             {member.number || "Member"} · {member.status}
           </h2>
-          <nav className="flex flex-wrap gap-2">
+          <nav aria-label="Official member record sections" className="flex flex-wrap gap-2">
             {[
               "Overview",
               "Financial history",
@@ -257,6 +259,7 @@ export default function Accountability({ id }: { id?: string }) {
             ].map((t) => (
               <button
                 key={t}
+                type="button"
                 aria-pressed={tab === t}
                 className={tab === t ? label : field}
                 onClick={() => open(t)}
@@ -337,7 +340,7 @@ export default function Accountability({ id }: { id?: string }) {
               </p>
               {data?.admin && (
                 <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold underline">
-                  <Link href="/dashboard/office/roles">Appoint officers</Link>
+                  <Link href="/admin/roles">Appoint officers</Link>
                   <Link href="/dashboard/finance/manage">
                     Assign Financial Secretary
                   </Link>

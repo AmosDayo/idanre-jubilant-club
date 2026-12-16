@@ -420,9 +420,7 @@ export default function Finance({ section }: { section: string }) {
               >
                 <Icon size={16} />{" "}
                 {t === "Manage"
-                  ? data.admin
-                    ? "Secretary access"
-                    : "Post entry"
+                  ? "Manage finances"
                   : t === "Transactions"
                     ? "Transactions"
                     : t === "Audit"
@@ -433,7 +431,7 @@ export default function Finance({ section }: { section: string }) {
           })}
           <Link className="finance-tab" href="/dashboard/payments"><Receipt size={16}/>{secretary?"Review & submit payments":"Submit & track payments"}</Link>
         </nav>
-        {tab !== "Overview" && (
+        {tab !== "Overview" && tab !== "Manage" && (
           <h2 className="finance-page-title">
             {tab === "Members"
               ? "Member statements"
@@ -581,17 +579,25 @@ export default function Finance({ section }: { section: string }) {
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
         {tab === "Manage" && secretary && (
-          <article>
+          <div className="manage-workspace">
+            <section className="manage-metrics" aria-label="Ledger summary">{[
+              ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
+            ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
+            <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
+              ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions & refunds","/dashboard/finance/transactions","Review receipts and recorded reversals"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
+            ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section>
+            <article className="manage-entry" id="ledger-entry"><h2>Post a ledger entry</h2><p>All entries are recorded with your identity and retain their audit history.</p>
+            {editor && <div className="manage-entry-actions" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Investment"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}>{label}</button>)}</div>}
             {data.admin && !data.secretary && (
               <p role="status">
-                Assign a Financial Secretary below to review and post member
-                entries. Pending entries do not affect balances.
+                No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
               </p>
             )}
             <div className="finance-info"><Link href="/dashboard/payments">Review submitted payments →</Link><p>Online payment submissions are reviewed separately from manual ledger entries.</p></div>
-            {editor && <MemberEntries refresh={refresh} />}
+
+            <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>
             {editor && (
-              <details>
+              <details className="manage-publish">
                 <summary>Public financial overview</summary>
                 <p>
                   Publish a dated snapshot of club cash, invested capital and
@@ -835,8 +841,10 @@ export default function Finance({ section }: { section: string }) {
                         : "Set up or verify authenticator"}
               </button>
             </form>
-            <p role="status">{notice}</p>
+            <p role="status" aria-live="polite">{notice}</p>
           </article>
+          {editor && <article className="manage-queue"><h2>Member entry review</h2><p>Review pending member entries before they affect the ledger.</p><MemberEntries refresh={refresh}/></article>}
+          </div>
         )}
       </div>
     </main>

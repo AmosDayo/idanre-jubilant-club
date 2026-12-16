@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   const requestedPath = requestUrl.searchParams.get("next");
-  const nextPath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//") && !requestedPath.includes("\\") ? requestedPath : "/dashboard";
+  const nextPath = requestedPath === "/reset-password" ? "/reset-password" : "/application-status";
   const errorPath = nextPath === "/reset-password"
     ? "/forgot-password?error=expired"
     : "/login?error=invitation";

@@ -7,12 +7,14 @@ export default function AccessField({
   value,
   change,
   signup = false,
+  disabled = false,
 }: {
   kind: "name" | "email" | "tel" | "password";
   label: string;
   value: string;
   change: (v: string) => void;
   signup?: boolean;
+  disabled?: boolean;
 }) {
   const [shown, show] = useState(false);
   const secret = kind === "password",
@@ -25,12 +27,13 @@ export default function AccessField({
       <Icon size={18} aria-hidden="true" />
       <input
         id={id}
-        name={secret ? undefined : kind}
+        name={secret ? "password" : kind}
         type={(secret && shown) || kind === "name" ? "text" : kind}
         placeholder=" "
         autoComplete={
           secret ? (signup ? "new-password" : "current-password") : kind
         }
+        disabled={disabled}
         required={kind !== "tel"}
         minLength={secret && signup ? 8 : undefined}
         pattern={kind === "name" ? ".*\\S.*" : undefined}
@@ -41,6 +44,7 @@ export default function AccessField({
       {secret && (
         <button
           type="button"
+          disabled={disabled}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
           onClick={() => show(!shown)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState,useRef } from "react";
 
 type Application = { id: string; full_name: string | null; email: string | null; created_at: string };
 
@@ -9,10 +9,12 @@ export default function AdminApplications({ initialApplications }: { initialAppl
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const inFlight=useRef(false);
 
   async function decide(application: Application, decision: "approve" | "decline") {
+    if(inFlight.current)return;
     if (decision === "decline" && !window.confirm(`Decline ${application.full_name || application.email || "this application"}? Member-only access will be disabled.`)) return;
-    setWorkingId(application.id);
+    inFlight.current=true;setWorkingId(application.id);
     setNotice("");
     setError("");
     try {
@@ -35,7 +37,7 @@ export default function AdminApplications({ initialApplications }: { initialAppl
       console.error("Unable to process membership application.", failure);
       setError(failure instanceof Error ? failure.message : "The application decision could not be saved.");
     } finally {
-      setWorkingId(null);
+      inFlight.current=false;setWorkingId(null);
     }
   }
 
@@ -52,8 +54,8 @@ export default function AdminApplications({ initialApplications }: { initialAppl
             <p className="mt-1 text-xs text-slate-500">Applied {new Date(application.created_at).toLocaleDateString()}</p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <button type="button" disabled={workingId === application.id} onClick={() => void decide(application, "decline")} className="btn border border-slate-300 !px-3 !py-2 text-sm text-slate-700 disabled:opacity-60">{workingId === application.id ? "Saving…" : "Decline"}</button>
-            <button type="button" disabled={workingId === application.id} onClick={() => void decide(application, "approve")} className="btn btn-primary !px-3 !py-2 text-sm disabled:opacity-60">{workingId === application.id ? "Saving…" : "Approve"}</button>
+            <button type="button" disabled={workingId !== null} onClick={() => void decide(application, "decline")} className="btn border border-slate-300 !px-3 !py-2 text-sm text-slate-700 disabled:opacity-60">{workingId === application.id ? "Saving…" : "Decline"}</button>
+            <button type="button" disabled={workingId !== null} onClick={() => void decide(application, "approve")} className="btn btn-primary !px-3 !py-2 text-sm disabled:opacity-60">{workingId === application.id ? "Saving…" : "Approve"}</button>
           </div>
         </article>)}
       </div>}

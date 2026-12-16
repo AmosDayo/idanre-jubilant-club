@@ -2,7 +2,7 @@
 
 import AccessField from "@/components/AccessField";
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useRef } from "react";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const inFlight=useRef(false);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("error") === "expired") {
@@ -20,6 +21,7 @@ export default function ForgotPasswordPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(inFlight.current)return;inFlight.current=true;
     setError("");
     setNotice("");
     setLoading(true);
@@ -36,13 +38,13 @@ export default function ForgotPasswordPage() {
       console.error("Unable to request a password reset.", failure);
       setError("We couldn't send a reset link. Check your connection and try again.");
     } finally {
-      setLoading(false);
+      inFlight.current=false;setLoading(false);
     }
   }
 
   return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f2] px-5 py-12">
     <section className="panel w-full max-w-md p-7 md:p-10">
-      <Link href="/login" className="mb-10 inline-flex items-center gap-2 text-sm text-slate-500"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
+      <Link href="/login" className="access-back"><ArrowLeft size={16} aria-hidden="true"/> Back to sign in</Link>
       <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e5efe9] text-[#075e4b]"><ShieldCheck aria-hidden="true"/></div>
       <div className="eyebrow">Account recovery</div>
       <h1 className="serif mt-2 text-4xl text-[#102b3f]">Reset your password</h1>

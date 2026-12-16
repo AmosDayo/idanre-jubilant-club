@@ -1,10 +1,11 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 export default function PortalSession() {
   const path = usePathname();
   const [warning, set] = useState(false);
+  const stay=useRef<()=>void>(()=>{});
   const portal = /^\/(dashboard|members|admin|resources|updates)(\/|$)/.test(
     path,
   );
@@ -39,11 +40,13 @@ export default function PortalSession() {
         set(false);
       }
     }
+    stay.current=touch;
     const t = setInterval(check, 5000);
     const events = ["keydown", "pointerdown", "wheel", "touchstart"];
     events.forEach((e) => window.addEventListener(e, touch));
     window.addEventListener("focus", check);
     return () => {
+      stay.current=()=>{};
       bus?.close();
       clearInterval(t);
       events.forEach((e) => window.removeEventListener(e, touch));
@@ -59,7 +62,7 @@ export default function PortalSession() {
           className="fixed inset-x-0 top-0 z-50 bg-amber-100 p-4 text-center text-slate-950"
         >
           Signing out after 30 minutes of inactivity.{" "}
-          <button onClick={() => set(false)} className="underline">
+          <button onClick={()=>stay.current()} className="underline">
             Stay signed in
           </button>
         </div>

@@ -1005,10 +1005,10 @@ export default function OfficePage({ section }: { section: string }) {
       )}
       {permitted && kind && (
         <>
-          <div className="flex flex-wrap gap-3">
+          <div className="portal-filterbar">
             <input
               type="search"
-              className="field flex-1"
+              className="field portal-search-input flex-1"
               placeholder="Search name, date or text"
               aria-label="Search records"
               value={filter}
@@ -1029,6 +1029,8 @@ export default function OfficePage({ section }: { section: string }) {
                 <option key={v}>{v}</option>
               ))}
             </select>
+            <button type="button" className="portal-clear-filter" onClick={() => {setFilter("");setStage("all");}}>Reset</button>
+            <span className="portal-result-count" aria-live="polite">{rows.length} records</span>
           </div>
           {kind === "Meeting" && (
             <Link className="underline" href="/events">

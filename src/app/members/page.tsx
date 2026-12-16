@@ -5,6 +5,8 @@ import { ArrowRight, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
 import SignOutButton from "@/components/SignOutButton";
+import { displayClubPosition } from "@/lib/club-position";
+import { loadAllDirectoryMembers } from "@/app/dashboard/office/member-directory";
 import { signedAvatarUrls } from "@/lib/supabase/avatars";
 
 type Member = {
@@ -33,8 +35,7 @@ export default async function MemberDirectoryPage({
 }) {
   const params = await searchParams;
   const cards = params.view === "cards",
-    group =
-      params.group === "admin" || params.group === "member" ? params.group : "";
+    group = typeof params.group === "string" ? params.group.trim() : "";
   const queryValue = Array.isArray(params.q) ? params.q[0] : params.q;
   const searchQuery = queryValue?.trim() || "";
   const supabase = await createClient();
@@ -54,12 +55,10 @@ export default async function MemberDirectoryPage({
       .select("role,full_name")
       .eq("id", user.id)
       .maybeSingle(),
-    supabase
+    loadAllDirectoryMembers((from: number, to: number) => supabase
       .from("member_directory")
-      .select(
-        "id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status,club_position",
-      )
-      .order("full_name"),
+      .select("id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status,club_position", { count: "exact" })
+      .order("full_name").order("id").range(from, to)),
     supabase.from("member_shared_progress").select("member_id"),
   ]);
   if (viewerError || membersError || progressError) {
@@ -73,6 +72,7 @@ export default async function MemberDirectoryPage({
   if (!viewer) redirect("/login");
 
   const directoryMembers = (members || []) as Member[];
+  const positions = Array.from(new Set(directoryMembers.map(m => displayClubPosition(m.club_position)))).sort((a,b) => a.localeCompare(b));
   const avatarUrls = await signedAvatarUrls(
     supabase,
     directoryMembers.map(({ id, avatar_url }) => ({ id, avatar_url })),
@@ -81,12 +81,12 @@ export default async function MemberDirectoryPage({
   const filteredMembers = (
     normalizedQuery
       ? directoryMembers.filter((member) =>
-          `${member.full_name} ${member.membership_number || ""} ${member.occupation || ""} ${member.bio || ""}`
+          `${member.full_name} ${member.membership_number || ""} ${member.occupation || ""} ${member.bio || ""} ${displayClubPosition(member.club_position)}`
             .toLocaleLowerCase()
             .includes(normalizedQuery),
         )
       : directoryMembers
-  ).filter((m) => !group || m.role === group);
+  ).filter((m) => !group || (group === "admin" ? m.role === "admin" : group === "member" ? m.role === "member" : displayClubPosition(m.club_position) === group));
   const activityByMember = new Map<string, number>();
   for (const entry of (progress || []) as ProgressEntry[]) {
     activityByMember.set(
@@ -165,12 +165,12 @@ export default async function MemberDirectoryPage({
                 action="/members"
                 method="get"
                 role="search"
-                className="flex flex-wrap w-full max-w-xl items-center gap-2 sm:w-auto"
+                className="portal-filterbar directory-filterbar"
               >
                 <label className="sr-only" htmlFor="member-search">
                   Search members by name, occupation, or introduction
                 </label>
-                <div className="relative min-w-0 flex-1">
+                <div className="portal-search-field relative min-w-0 flex-1">
                   <Search
                     size={17}
                     aria-hidden="true"
@@ -181,19 +181,19 @@ export default async function MemberDirectoryPage({
                     name="q"
                     type="search"
                     defaultValue={searchQuery}
-                    placeholder="Find a member…"
+                    placeholder="Name, number or position…"
                     className="field min-h-11 pl-10"
                   />
                 </div>
                 <select
                   name="group"
-                  aria-label="Filter membership role"
+                  aria-label="Filter club position"
                   defaultValue={group}
                   className="rounded-xl border p-2"
                 >
-                  <option value="">All roles</option>
-                  <option value="admin">Administrators</option>
-                  <option value="member">Members</option>
+                  <option value="">All club positions</option>
+                  {positions.map(position => <option key={position} value={position}>{position}</option>)}
+                  <optgroup label="Account access"><option value="admin">Administrators</option><option value="member">Member accounts</option></optgroup>
                 </select>
                 <input
                   type="hidden"
@@ -211,7 +211,7 @@ export default async function MemberDirectoryPage({
 
             <div className="flex items-center justify-between gap-4 py-4 text-xs font-medium uppercase tracking-[.12em] text-slate-500">
               <span aria-live="polite">
-                {searchQuery
+                {(searchQuery || group)
                   ? `${filteredMembers.length} of ${directoryMembers.length} members`
                   : `${directoryMembers.length} members`}
               </span>
@@ -252,11 +252,11 @@ export default async function MemberDirectoryPage({
                 return (
                   <li
                     key={member.id}
-                    className={index > 0 ? "border-t border-slate-100" : ""}
+                    className={cards ? "directory-member-card" : index > 0 ? "border-t border-slate-100" : ""}
                   >
                     <Link
                       href={`/members/${member.id}`}
-                      className="group flex min-h-0 min-w-0 flex-col gap-3 px-4 py-3 transition-colors hover:bg-[#fbfaf6] focus-visible:bg-[#fbfaf6] sm:flex-row sm:items-center sm:px-6 sm:py-4"
+                      className="directory-member-row group"
                     >
                       <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d8bd76]/60 bg-[#e8f1ec] text-xl font-semibold text-[#075e4b]">
                         {avatarUrls.has(member.id) ? (
@@ -274,7 +274,7 @@ export default async function MemberDirectoryPage({
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="rounded-full bg-[#f5efdf] px-2 py-0.5 text-[11px] font-semibold text-[#76551d]">
-                            {member.club_position || "Members*"}
+                            {displayClubPosition(member.club_position)}
                           </span>
                           <span className="font-semibold text-[#102b3f] group-hover:text-[#075e4b]">
                             {member.full_name || "Club member"}
@@ -319,7 +319,7 @@ export default async function MemberDirectoryPage({
               })}
               {filteredMembers.length === 0 && (
                 <li className="px-5 py-12 text-center text-sm text-slate-500">
-                  {searchQuery
+                  {(searchQuery || group)
                     ? "No members match that search. Try another name or occupation."
                     : "No member profiles are available yet."}
                 </li>

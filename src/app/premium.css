@@ -169,3 +169,30 @@ body:has(.ijc-nav) main table :is(th,td){padding:12px 14px;vertical-align:middle
 .j-response table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:.9em}
 .j-response :is(th,td){padding:8px;border:1px solid var(--edge);text-align:left}
 .j-response a{text-decoration:underline;text-underline-offset:3px}
+
+/* Member experience: shared filter surfaces, aligned directory rows and role badges. */
+@media screen {
+.portal-filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;border:1px solid #dce5e6;border-radius:18px;background:#fff;box-shadow:0 8px 24px #102b3f08;min-width:0}
+.portal-filterbar > :is(input,select),.portal-filterbar .portal-search-field{min-width:0;flex:1 1 175px;max-width:100%}
+.portal-filterbar .portal-search-field{flex:2 1 240px;position:relative}
+.portal-search-field svg{pointer-events:none;left:14px;top:50%;transform:translateY(-50%);position:absolute;color:#647b87}
+body:has(.ijc-nav) .portal-search-field input{padding-left:42px;width:100%;margin:0}
+body:has(.ijc-nav) .portal-filterbar :is(input,select){margin-top:0;min-height:46px}
+.portal-filterbar .portal-search-input{flex:2 1 240px}
+.portal-result-count{font-size:12px;font-weight:600;color:#526978;white-space:nowrap}
+.portal-clear-filter,.office button.portal-clear-filter,.fin button.portal-clear-filter{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;background:#edf5f3;color:#075e4b;border:1px solid #cce0db;border-radius:12px;font-size:13px;font-weight:650;margin:0;white-space:nowrap}
+.portal-clear-filter:hover{background:#dceee8}
+.portal-table-shell{border:1px solid #dce5e6;border-radius:18px;box-shadow:0 8px 24px #102b3f08}
+.club-position-badge{display:inline-flex;align-items:center;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:5px 11px;font-size:12px;line-height:1.4;font-weight:650;letter-spacing:.01em;color:#76551d;background:#f5efdf;border:1px solid #e7d6ac;border-radius:999px;vertical-align:middle}
+.directory-filterbar{width:100%;max-width:680px}
+.directory-member-row{display:flex;align-items:center;gap:16px;min-width:0;padding:16px 20px;transition:background .15s,box-shadow .15s}
+.directory-member-row:hover{background:#f5faf7}
+.directory-member-card{min-width:0;background:#fff;border:1px solid #dce5e6;border-radius:18px;box-shadow:0 5px 18px #102b3f08;overflow:hidden}
+.directory-member-card .directory-member-row{align-items:flex-start;flex-direction:column;height:100%;min-height:200px}
+.directory-member-card .directory-member-row>span:last-child{margin-left:0;margin-top:auto;align-self:stretch;justify-content:space-between}
+body:has(.ijc-nav.night) :is(.portal-filterbar,.directory-member-card,.portal-table-shell){background:#162938;border-color:#39505f;color:#edf5fa}
+body:has(.ijc-nav.night) .directory-member-row:hover{background:#203746}
+body:has(.ijc-nav.night) .club-position-badge{background:#413b28;color:#f4d994;border-color:#756640}
+body:has(.ijc-nav.night) .portal-result-count{color:#afc7d6}
+@media(max-width:640px){.portal-filterbar{padding:12px;gap:10px}.portal-filterbar > :is(input,select),.portal-filterbar .portal-search-field{flex-basis:100%;width:100%}.directory-member-row{align-items:flex-start;gap:12px;padding:15px}.directory-member-row>span:last-child{margin-left:auto}.directory-member-card .directory-member-row{min-height:0}}
+}

@@ -32,6 +32,7 @@ import {
 import "./finance.css";
 import "./finance-premium.css";
 import Overview from "./Overview";
+import Refunds from "./Refunds";
 
 import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
@@ -171,7 +172,7 @@ export default function Finance({ section }: { section: string }) {
     "Investments",
     "Transactions",
     "Audit",
-    ...(secretary ? ["Manage"] : []),
+    ...(secretary ? ["Manage", "Refunds"] : []),
   ];
   const tab = ["mine", "register"].includes(section)
     ? "Members"
@@ -396,7 +397,7 @@ export default function Finance({ section }: { section: string }) {
             <section className="hero">
               <Landmark size={34} />
               <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Manage finances":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record transactions and review payments."} as Record<string,string>)[tab]}</p>
+              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Manage finances":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record transactions and review payments.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <p>
                 {data.events.length
                   ? "Last entry · " + dateTime(data.events[0].created_at)
@@ -406,7 +407,7 @@ export default function Finance({ section }: { section: string }) {
           </>
         )}
         
-        {tab !== "Overview" && tab !== "Manage" && (
+        {tab !== "Overview" && tab !== "Manage" && tab !== "Refunds" && (
           <h2 className="finance-page-title">
             {tab === "Members"
               ? "Member statements"
@@ -430,6 +431,8 @@ export default function Finance({ section }: { section: string }) {
           />
         ) : tab === "Reports" ? (
           <Statements entries={entries} />
+        ) : tab === "Refunds" ? (
+          <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
             <div id="contributions" className="controls portal-filterbar">

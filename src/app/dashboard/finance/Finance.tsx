@@ -38,19 +38,6 @@ import Refunds from "./Refunds";
 
 import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
-const kinds = [
-  "Payment",
-  "Dues",
-  "Levy",
-  "Income",
-  "Investment",
-  "Interest",
-  "Redemption",
-  "Opening",
-  "Reconcile",
-  "Reverse",
-  "Close",
-];
 const hints: Record<string, string> = {
   Payment:
     "Apply against dues or levies already charged for the selected month.",
@@ -667,19 +654,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 </>
               ) : (
                 <>
-                  <label className="lp-type-field">
-                    Entry type
-                    <select
-                      name="kind"
-                      value={kind}
-                      onChange={(e) => pick(e.target.value)}
-                    >
-                      {kinds.filter(k=>allowedKinds.includes(k)).map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                      {allowedKinds.includes("Import")&&<option>Import</option>}
-                    </select>
-                  </label>
+                  <input type="hidden" name="kind" value={kind}/>
                   <div className="lp-hint"><ShieldCheck size={18} aria-hidden="true"/><p>{hints[kind]|| (kind==="Income"?"Record club income received outside member dues and levies.":"Import a validated CSV batch. Review every entry before posting.")}</p></div>
                   {kind === "Import" ? (
                     <>

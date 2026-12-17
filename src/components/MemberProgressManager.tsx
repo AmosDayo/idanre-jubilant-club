@@ -2,6 +2,7 @@
 
 import { FormEvent, useState,useEffect } from "react";
 import MemberEntries from "./MemberEntries";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -30,13 +31,15 @@ export default function MemberProgressManager({
   memberId,
   initialEntries,
   readOnly = false,
+  financialOnly = false,
 }: {
   memberId: string;
   initialEntries: ProgressEntry[];
   readOnly?: boolean;
+  financialOnly?: boolean;
 }) {
   const [entries, setEntries] = useState(initialEntries);
-  const [type, setType] = useState("attendance");
+  const [type, setType] = useState(financialOnly?"annual_dues":"attendance");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -150,6 +153,7 @@ export default function MemberProgressManager({
 
   return (
     <div className="space-y-6">
+      {!readOnly && !financialOnly && <div className="flex flex-wrap gap-2"><Link className="btn btn-outline" href={"/dashboard/payments?member="+encodeURIComponent(memberId)}>Record member contribution</Link></div>}
       {!readOnly && (
         <form
           onSubmit={addEntry}
@@ -172,7 +176,7 @@ export default function MemberProgressManager({
                 );
               }}
             >
-              {entryTypes.map(([value, label]) => (
+              {entryTypes.filter(([value])=>financialEntryTypes.has(value)===financialOnly).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
@@ -325,7 +329,7 @@ export default function MemberProgressManager({
         </form>
       )}
       <MemberEntries member={memberId} key={revision} />
-      <ol aria-label="Member activity timeline" className="space-y-4">
+      {!financialOnly&&<ol aria-label="Member activity timeline" className="space-y-4">
         {entries.map((entry) => (
           <li
             key={entry.id}
@@ -384,7 +388,7 @@ export default function MemberProgressManager({
             There are no recorded progress entries yet.
           </li>
         )}
-      </ol>
+      </ol>}
     </div>
   );
 }

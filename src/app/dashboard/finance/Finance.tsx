@@ -96,7 +96,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     ]);
     if (id !== version.current) return;
     if (error || !data) {
-      if (!isTransientRefresh(error)) {set(null);setDirectory(null);setOfficers({});setBudgets(null);}
+      if (!isTransientRefresh(error)) {set(null);setPostingPeople([]);setDirectory(null);setOfficers({});setBudgets(null);}
       fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Automatically reconnecting; posting is paused." : "Finance access could not be verified. Access will be checked automatically.");
       return;
     }
@@ -106,7 +106,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
     set(snapshot);
-    setPostingPeople(mode==="official"?Array.from(new Map([...snapshot.people,...(roster.error?[]:roster.data||[])].map((p:Snapshot["people"][number])=>[p.id,p])).values()):[]);
+    setPostingPeople(mode==="official"?Array.from(new Map<string,Snapshot["people"][number]>([...snapshot.people,...(roster.error?[]:roster.data||[])].map((p:Snapshot["people"][number])=>[p.id,p] as const)).values()):[]);
     if (!office.error) setOfficers(office.data?.officers || {});
     setBudgets(
       mode==="test" || office.error
@@ -154,7 +154,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p role="status">{error || "Loading club finances…"}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>switchMode("official")}>Return to official data</button>}
+        <p role={error?"alert":"status"}>{error || `Loading ${mode} financial records…`}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>switchMode("official")}>Return to official data</button>}
 
       </main>
     );

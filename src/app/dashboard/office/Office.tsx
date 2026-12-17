@@ -1,5 +1,6 @@
 "use client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
+import "./expense-approvals.css";
 
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
@@ -482,7 +483,7 @@ export default function OfficePage({ section }: { section: string }) {
       className={`office pd-office mx-auto px-5 py-8 ${
         section === "roles"
           ? "max-w-7xl space-y-6 role-page"
-          : "max-w-5xl space-y-5"
+          : section === "approvals" ? "max-w-7xl space-y-5 expense-workspace" : "max-w-5xl space-y-5"
       }`}
     >
       {section && (
@@ -776,12 +777,13 @@ export default function OfficePage({ section }: { section: string }) {
           </details>
         </>
       )}
-      {permitted && kind && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
+      {permitted && kind==="Expense" && <section className="ea-summary" aria-label="Expense approval pipeline"><div className="ea-intro"><div><small>EXPENSE WORKFLOW</small><h2>Approval pipeline</h2><p>Select a stage to review its records. Expenses enter the ledger only after final posting.</p></div><Link href="/dashboard/payments" className="ea-payment-link">Review member payments <ArrowRight size={16}/></Link></div><div className="ea-stages">{[["Open","Awaiting verification","Treasurer"],["Verified","Awaiting approval","President"],["Approved","Ready to post","Financial Secretary"],["Posted","Posted to ledger","Completed"]].map(([value,label,owner],i)=>{const entries=o.cases.filter(c=>c.kind==="Expense"&&c.stage===value);return <button type="button" key={value} className="ea-stage" aria-pressed={stage===value} onClick={()=>setStage(stage===value?"all":value)}><span className="ea-step">{i+1}</span><small>{owner}</small><strong>{entries.length}</strong><span>{label}</span><b>{money(entries.reduce((sum,c)=>sum+Math.round(Number(c.amount||0)*100),0))}</b></button>})}</div></section>}
+      {permitted && kind && kind!=="Expense" && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
       {permitted && options.includes(kind) && (
-        <details className="office-create-panel" open={["Dispute", "Welfare"].includes(kind)}>
+        <details className={kind==="Expense"?"office-create-panel ea-create":"office-create-panel"} open={["Dispute", "Welfare"].includes(kind)}>
           <summary>
             {kind === "Expense"
-              ? "Submit an expense"
+              ? "+ Submit an expense"
               : "New " + kind.toLowerCase()}
           </summary>
           <form className="office-record-form" onSubmit={submit("Create", { kind })}>
@@ -909,10 +911,10 @@ export default function OfficePage({ section }: { section: string }) {
               View welfare fund →
             </Link>
           )}
-          {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>No matching records</h3><p>Try another search or reset your filters.</p></div>}
+          {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>{kind==="Expense"&&stage==="all"&&!filter?"No expense requests yet":"No matching records"}</h3><p>{kind==="Expense"&&stage==="all"&&!filter?"Submitted expenses will appear here for review.":"Try another search or reset your filters."}</p></div>}
           <div className={kind==="Project"?"pd-project-grid":"pd-office-register"}>{rows.map((c) => (
-            <article key={c.id} className="office-record-card pd-record">
-              <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.stage}</span></div>
+            <article key={c.id} className={c.kind==="Expense"?"office-record-card pd-record ea-record":"office-record-card pd-record"}>
+              <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.kind==="Expense"?({Open:"Awaiting verification",Verified:"Awaiting approval",Approved:"Ready to post",Posted:"Posted",Rejected:"Rejected"} as Record<string,string>)[c.stage]||c.stage:c.stage}</span></div>
               <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
               {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
               {c.amount != null && <div className="record-amount"><span>{c.kind === "Project" ? "Approved budget" : "Amount"}</span><strong>{money(Math.round(c.amount * 100))}</strong></div>}
@@ -948,14 +950,14 @@ export default function OfficePage({ section }: { section: string }) {
                 c.author !== o.me && ((c.stage === "Open" && (admin || o.role === "Treasurer")) ||
                   (c.stage === "Verified" && (admin || o.role === "President"))) && (
                   <>
-                    {button("Approve", c.id)} {button("Reject", c.id)}
+                    <div className="ea-actions"><button type="button" disabled={busy||!!refreshError} onClick={()=>run("Approve",{id:c.id})}>{c.stage==="Open"?"Verify expense":"Approve expense"}</button><button type="button" className="ea-reject" disabled={busy||!!refreshError} onClick={()=>run("Reject",{id:c.id})}>Reject</button></div>
                   </>
                 )}
               {o.verified &&
                 c.kind === "Expense" &&
                 c.stage === "Approved" &&
                 c.author === o.me && secretary &&
-                button("Post", c.id)}
+                <div className="ea-actions"><button type="button" disabled={busy||!!refreshError} onClick={()=>run("Post",{id:c.id})}>Post to ledger</button></div>}
               {c.kind==="Meeting"&&o.verified&&publish&&<MeetingRecorder meetingId={c.id} closed={c.stage!=="Open"||!!refreshError}/>}
               {o.verified &&
                 c.stage === "Open" &&

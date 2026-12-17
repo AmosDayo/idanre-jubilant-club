@@ -71,7 +71,7 @@ export default function Statements({
       </td>
     ));
   return (
-    <section className="statements pd-page space-y-4"><header className="pd-intro"><div><h2>Contribution statements</h2><p>Review charges, receipts and outstanding balances by member and billing year.</p></div><ClipboardList size={32}/></header>
+    <section className="statements pd-page space-y-4">
       <div className="controls">
         <details>
           <summary>More options</summary>{" "}

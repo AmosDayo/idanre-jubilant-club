@@ -52,7 +52,7 @@ export default function Statements({
       (e) => e.member === id && e.period?.startsWith(year),
     );
   const [due, paid, out] = totals(items);
-  const canRefund=(data.me===data.secretary||data.admin)&&data.verified;
+  const canRefund=data.mode!=="test"&&(data.me===data.secretary||data.admin)&&data.verified;
   const years = [
     ...new Set([
       today().slice(0, 4),
@@ -103,8 +103,8 @@ export default function Statements({
         <details>
           <summary>More options</summary>{" "}
           <nav className="flex flex-wrap gap-4 text-sm">
-            <Link href="/dashboard/finance/dues">Dues by month</Link>
-            <Link href="/dashboard/finance/outstanding">
+            <Link href={"/dashboard/finance/dues"+(data.mode==="test"?"?mode=test":"")}>Dues by month</Link>
+            <Link href={"/dashboard/finance/outstanding"+(data.mode==="test"?"?mode=test":"")}>
               Outstanding balances
             </Link>
             <Link href="/dashboard/office/disputes">Payment disputes</Link>
@@ -227,7 +227,7 @@ export default function Statements({
                       (x.due - x.paid) / 100,
                     ]),
                   ],
-              "statement",
+              (data.mode==="test"?"test":"official")+"-statement",
             )
           }
         >

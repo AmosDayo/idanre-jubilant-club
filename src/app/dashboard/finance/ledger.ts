@@ -15,6 +15,7 @@ export type Entry = {
 };
 export type Snapshot = {
   mode?: "official" | "test" | "personal";
+  has_test_records?: boolean;
   me: string;
   secretary: string | null;
   admin: boolean;
@@ -29,6 +30,12 @@ export function verifiedSnapshot(raw: unknown, mode: ReportingMode): Snapshot {
   const data = raw as Snapshot;
   if (data.mode !== mode || !Array.isArray(data.events) || !Array.isArray(data.people)) throw Error("Financial dataset could not be verified.");
   return data;
+}
+export function hasTestFinancialRecords(data: Snapshot): boolean {
+  return data.mode==="test"?data.events.some(e=>!["Assign","Close"].includes(e.kind)):data.mode==="official"&&data.has_test_records===true;
+}
+export function showReportingMode(data: Snapshot): boolean {
+  return data.admin&&data.verified&&hasTestFinancialRecords(data);
 }
 export const money = (k: number) =>
   "₦" + (k / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

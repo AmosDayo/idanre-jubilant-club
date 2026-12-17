@@ -319,7 +319,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       {label:"Club office",tabs:[["Club office",office]]}
     ],
     "Elections & governance":[
-      {label:"Leadership & governance",tabs:[["Executive officers",office+"/officers"],...(admin?[["Roles & permissions","/admin/roles"]]:[])]},
+      {label:"Leadership & governance",tabs:[["Executive Officers",office+"/officers"],...(admin?[["Roles & permissions","/admin/roles"]]:[])]},
       {label:"Elections & voting",tabs:[["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]]}
     ],
     Welfare:[{label:"Welfare",tabs:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]]}],

@@ -72,6 +72,8 @@ const dateTime = (s: string) =>
   }) + " WAT";
 export default function Finance({ section }: { section: string }) {
   const db = useMemo(() => createClient(), []);
+  const [mode,setMode]=useState<"official"|"test">("official");
+  useEffect(()=>{if(!["manage","refunds"].includes(section)&&new URLSearchParams(location.search).get("mode")==="test")setMode("test");},[section]);
   const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
   const [officers, setOfficers] = useState<Record<string, string>>({});
@@ -94,7 +96,7 @@ export default function Finance({ section }: { section: string }) {
   const refresh = useCallback(async () => {
     const id = ++version.current;
     const [{ data, error }, office, roster] = await Promise.all([
-      db.rpc("finance_read"),
+      db.rpc(mode==="test"?"finance_read_test":"finance_read"),
       db.rpc("club_overview"),
       db.rpc("club_roster"),
     ]);
@@ -104,13 +106,13 @@ export default function Finance({ section }: { section: string }) {
       fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Automatically reconnecting; posting is paused." : "Finance access could not be verified. Access will be checked automatically.");
       return;
     }
-    const directoryResult = data.admin ? await loadActiveDirectory(db) : null;
+    const directoryResult = mode==="official" && data.admin ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
-    set({ ...data, people: roster.data ?? data.people });
+    set({ ...data, mode, people: mode==="test"?data.people:roster.data ?? data.people });
     if (!office.error) setOfficers(office.data?.officers || {});
     setBudgets(
-      office.error
+      mode==="test" || office.error
         ? null
         : office.data?.cases?.filter(
             (c: { kind: string }) => c.kind === "Budget",
@@ -121,7 +123,7 @@ export default function Finance({ section }: { section: string }) {
         ? "Finance unavailable. Check your connection and active membership. Administrators must verify through the admin panel."
         : "",
     );
-  }, [db]);
+  }, [db,mode]);
   useEffect(() => {
     const channel = db
       .channel("club-finance")
@@ -150,17 +152,17 @@ export default function Finance({ section }: { section: string }) {
     };
   }, [db, refresh]);
   const model = useMemo(() => data && ledger(data), [data]);
-  if (!data || !model)
+  if (!data || !model || (data.mode??"official")!==mode)
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p role="status">{error || "Loading club finances…"}</p>
+        <p role="status">{error || "Loading club finances…"}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>{setMode("official");const u=new URL(location.href);u.searchParams.delete("mode");history.replaceState(null,"",u);}}>Return to official data</button>}
 
       </main>
     );
   const { loans, bills, reversed } = model,
     entries = model.live;
-  const secretary = data.me === data.secretary || (data.admin && data.verified),
+  const secretary = mode==="official" && (data.me === data.secretary || (data.admin && data.verified)),
     editor = secretary && data.verified;
   const tabs = [
     "Overview",
@@ -274,7 +276,7 @@ export default function Finance({ section }: { section: string }) {
           ]),
         ];
   async function submit(form: HTMLFormElement) {
-    if (busy || error) { if (error) say("Waiting for automatic access verification."); return; }
+    if (mode==="test" || busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
     wait(true);
     say("");
@@ -387,6 +389,7 @@ export default function Finance({ section }: { section: string }) {
     <main className="fin finance-premium" id="main-content">
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className="wrap">
+        <section className="finance-info financial-mode-bar"><div><strong>{mode==="test"?"TEST FINANCIAL DATA — READ ONLY":"OFFICIAL FINANCIAL DATA"}</strong><p>{mode==="test"?"Confirmed dummy records only. Posting, refunds and official publication are disabled.":"Confirmed test records are excluded from official figures."}</p></div>{data.admin&&data.verified&&!["Manage","Refunds"].includes(tab)&&<label>Financial dataset<select aria-label="Financial dataset" value={mode} onChange={e=>{const next=e.target.value as "official"|"test";set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}><option value="official">Official</option><option value="test">Test only</option></select></label>}</section>
         {tab !== "Overview" && (
           <>
             <header>
@@ -417,7 +420,7 @@ export default function Finance({ section }: { section: string }) {
           </h2>
         )}
         {tab === "Reports" && (
-          <Link className="underline" href="/dashboard/finance/audit">
+          <Link className="underline" href={"/dashboard/finance/audit"+(mode==="test"?"?mode=test":"")}>
             Open audit trail →
           </Link>
         )}
@@ -430,7 +433,7 @@ export default function Finance({ section }: { section: string }) {
             live={live}
           />
         ) : tab === "Reports" ? (
-          <Statements entries={entries} />
+          <Statements entries={entries} mode={mode} />
         ) : tab === "Refunds" ? (
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
@@ -474,7 +477,7 @@ export default function Finance({ section }: { section: string }) {
                 </label>
               )}
               <button type="button" className="portal-clear-filter" onClick={() => {search("");filter("");choose("");personal(false);}}>Reset filters</button>
-              <button onClick={() => download(report, tab)}>
+              <button onClick={() => download(report, mode+"-"+tab)}>
                 <Download size={16} />
                 Excel CSV
               </button>
@@ -830,7 +833,7 @@ export default function Finance({ section }: { section: string }) {
   );
 }
 
-function Statements({ entries }: { entries: Snapshot["events"] }) {
+function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"official"|"test" }) {
   const [year, setYear] = useState(today().slice(0, 4)),
     [month, setMonth] = useState("");
   const period = year + (month ? "-" + month : "");
@@ -894,7 +897,7 @@ function Statements({ entries }: { entries: Snapshot["events"] }) {
                 ["Period", "Cash movement", "NGN"],
                 ...amounts.map(([k, v]) => [period, k, v / 100]),
               ],
-              period,
+              mode+"-"+period,
             )
           }
         >

@@ -325,7 +325,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     Welfare:[{label:"Welfare",tabs:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]]}],
     "Communications & resources":[
       {label:"Communications",tabs:[["Announcements","/updates"],...(admin?[["Manage announcements","/admin/announcements"]]:[])]},
-      {label:"Document centre",tabs:[["Document library","/resources"],["Constitution","/resources?q=constitution"],...(admin?[["Manage documents","/admin/resources"]]:[])]}
+      {label:"Document centre",tabs:[["Document library","/resources"],["Constitution","/resources/constitution"],...(admin?[["Manage documents","/admin/resources"]]:[])]}
     ],
     ...(admin||role==="Auditor"?{Administration:[
       ...(admin?[
@@ -343,7 +343,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     const [route,query]=href.split("?");
     if(route!==path)return false;
     if(query)return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
-    return !(route===election&&params.get("view")==="history")&&!(route==="/resources"&&params.get("q")==="constitution");
+    return !(route===election&&params.get("view")==="history");
   }
   const currentWorkspace=allWorkspaces.find(w=>w.tabs.some(([,href])=>exactCurrent(href)));
   const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];

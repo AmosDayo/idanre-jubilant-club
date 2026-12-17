@@ -52,7 +52,7 @@ export default async function MemberLedgerPage() {
     throw new Error("Unable to load the financial ledger.");
   }
 
-  const { data } = await supabase.rpc("finance_read");
+  const { data } = await supabase.rpc("finance_read_personal");
   const model = data ? ledger(data) : null;
   const bills = model?.bills.filter((b) => b.id === user.id) || [];
   const payments =

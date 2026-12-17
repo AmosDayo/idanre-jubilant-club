@@ -141,7 +141,6 @@ const icons: Record<string, LucideIcon> = {
   "Financial ledger": Receipt,
   "Leadership & governance": ShieldCheck,
   "Elections & voting": Vote,
-  "Document centre": FolderOpen,
   "Website management": Globe2,
   "System management": Settings,
   "My Account": UserRound,

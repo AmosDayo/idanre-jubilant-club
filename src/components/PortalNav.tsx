@@ -329,14 +329,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ],
     ...(admin||role==="Auditor"?{Administration:[
       ...(admin?[
-        {label:"Website management",tabs:[["Content","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]]},
+        {label:"Website management",tabs:[["Content","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Settings","/admin/settings"]]},
         {label:"System management",tabs:[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"],["Test Mode","/admin/test-mode"]]},
         {label:"Audit trail",tabs:[["Administrative audit","/admin/audit-log"],["Officer activity",office+"/audit"]]}
       ]:[{label:"Officer activity",tabs:[["Officer activity",office+"/audit"]]}])
     ]}:{})
   };
   const groups:Record<string,string[][]>=Object.fromEntries(Object.entries(workspaces).map(([group,items])=>[group,items.map(item=>[item.label,item.tabs[0][1]])]));
-  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const allWorkspaces=Object.values(workspaces).flat();
   const links=[...Object.values(groups).flat(),...allWorkspaces.flatMap(w=>w.tabs),...direct];
   function exactCurrent(href:string){
@@ -346,13 +346,13 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     return !(route===election&&params.get("view")==="history")&&!(route==="/resources"&&params.get("q")==="constitution");
   }
   const currentWorkspace=allWorkspaces.find(w=>w.tabs.some(([,href])=>exactCurrent(href)));
-  const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings",admin?"/admin/settings":"/dashboard/settings"]];
+  const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];
   const accountCurrent=accountTabs.some(([,href])=>exactCurrent(href));
   const activeTabs=currentWorkspace?.tabs??(accountCurrent?accountTabs:[]);
   const tabHref=(href:string)=>{if(!admin||params.get("mode")!=="test"||!href.startsWith(finance+"/")||[finance+"/manage",finance+"/refunds"].includes(href))return href;return href+(href.includes("?")?"&":"?")+"mode=test";};
   function isCurrent(href:string){
     if(exactCurrent(href))return true;
-    return allWorkspaces.some(w=>w.tabs[0][1]===href&&w.tabs.some(([,url])=>exactCurrent(url)))||(href===(admin?"/admin/settings":"/dashboard/settings")&&accountCurrent);
+    return allWorkspaces.some(w=>w.tabs[0][1]===href&&w.tabs.some(([,url])=>exactCurrent(url)))||(href===("/dashboard/settings")&&accountCurrent);
   }
   function groupCurrent(items:string[][]){
     return items.some(([,href])=>isCurrent(href))||(items.some(([,href])=>href==="/members")&&path.startsWith("/members/")&&path!=="/members/"+accountId);
@@ -547,7 +547,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <div className="rail-section-label">Quick access</div>
           {direct.filter(([label])=>!["Profile","Notifications"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={label} aria-label={label} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{label}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
-        <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:admin?"/admin/settings":"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {admin?"Administrator":"Member access"}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
+        <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {admin?"Administrator":"Member access"}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
       <nav aria-label="Mobile shortcuts" className="ijc-dock">
         {shortcuts.map(([label, href, Icon]) => (

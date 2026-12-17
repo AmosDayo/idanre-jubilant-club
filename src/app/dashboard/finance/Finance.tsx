@@ -390,7 +390,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
-        {!postingOnly&&<div className="fm-mode-row"><p className="fm-mode-status" data-mode={mode} role="status">{mode==="test"?"TEST MODE · Dummy records only · Read-only":"OFFICIAL MODE · Genuine club records only"}</p>{data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<FinancialMode mode={mode} onChange={switchMode}/>}</div>}
+        {!postingOnly&&data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
         {!postingOnly&&tab !== "Overview" && (
           <>
             <header>

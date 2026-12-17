@@ -349,7 +349,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];
   const accountCurrent=accountTabs.some(([,href])=>exactCurrent(href));
   const activeTabs=currentWorkspace?.tabs??(accountCurrent?accountTabs:[]);
-  const tabHref=(href:string)=>{if(!admin||params.get("mode")!=="test"||!href.startsWith(finance+"/")||[finance+"/manage",finance+"/refunds"].includes(href))return href;return href+(href.includes("?")?"&":"?")+"mode=test";};
+  const tabHref=(href:string)=>{if(!admin||params.get("mode")!=="test"||!(href===finance||href.startsWith(finance+"/"))||[finance+"/manage",finance+"/refunds"].includes(href))return href;return href+(href.includes("?")?"&":"?")+"mode=test";};
   function isCurrent(href:string){
     if(exactCurrent(href))return true;
     return allWorkspaces.some(w=>w.tabs[0][1]===href&&w.tabs.some(([,url])=>exactCurrent(url)))||(href===("/dashboard/settings")&&accountCurrent);

@@ -286,3 +286,47 @@ body:has(.ijc-nav.night) .fm-control .fm-trigger[data-mode=test]{background:#463
 body:has(.ijc-nav.night) .fm-control .fm-trigger[data-mode=test] svg{color:#f7d993}
 @media(max-width:540px){.fm-toolbar{margin-bottom:10px}.fm-dialog .fm-heading{padding:20px 17px 14px}.fm-dialog .fm-options{padding:0 17px 18px;gap:10px}.fm-dialog .fm-option{padding:12px;gap:10px;grid-template-columns:36px minmax(0,1fr) 22px}.fm-dialog .fm-option-icon{width:36px;height:36px}.fm-dialog .fm-foot{padding:15px 17px 19px}.fm-trigger span{gap:6px}}
 @media print{.fm-toolbar,.fm-control{display:none!important}.fm-test-note{display:block}}
+
+/* Shared disclosure system for authenticated workspaces. Native details retain keyboard and browser behavior. */
+@media screen {
+body:has(.ijc-nav) {--disclosure-bg:#fff;--disclosure-ink:#173348;--disclosure-muted:#536b79;--disclosure-line:#dce5e8;--disclosure-soft:#f1f6f5;--disclosure-accent:#075e4b;--disclosure-focus:#b08a42}
+body:has(.ijc-nav.night) {--disclosure-bg:#162938;--disclosure-ink:#edf5fa;--disclosure-muted:#b8cbd7;--disclosure-line:#405768;--disclosure-soft:#203b49;--disclosure-accent:#a1e4cc;--disclosure-focus:#e4c37e}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details:not(.print-only){
+  box-sizing:border-box;min-width:0;max-width:100%;margin-block:10px;
+  border:1px solid var(--disclosure-line)!important;border-radius:14px!important;
+  background:var(--disclosure-bg)!important;color:var(--disclosure-ink)!important;
+  box-shadow:0 4px 16px #102b3f08;
+}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details:not(.print-only)>summary{
+  box-sizing:border-box;display:flex!important;align-items:center;justify-content:flex-start;gap:12px;
+  position:relative;min-height:54px;padding:14px 16px!important;margin:0!important;
+  border:0!important;border-radius:13px;background:var(--disclosure-bg)!important;
+  color:var(--disclosure-ink)!important;font-size:14px!important;font-weight:700!important;
+  line-height:1.45;cursor:pointer;list-style:none;overflow-wrap:anywhere;white-space:normal;
+}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary::-webkit-details-marker{display:none}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary::marker{content:""}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary::after{
+  content:"";display:block;flex:0 0 10px;width:10px;height:10px;margin-left:auto;margin-right:4px;
+  border-right:2px solid var(--disclosure-accent);border-bottom:2px solid var(--disclosure-accent);
+  transform:rotate(45deg);transition:transform .18s ease;
+}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary:hover{background:var(--disclosure-soft)!important}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>summary{
+  background:var(--disclosure-soft)!important;border-radius:13px 13px 0 0;
+  border-bottom:1px solid var(--disclosure-line)!important;
+}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>summary::after{transform:rotate(225deg)}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary:focus-visible{outline:2px solid var(--disclosure-focus);outline-offset:3px}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>:not(summary){min-width:0;max-width:100%}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form{box-sizing:border-box;padding:18px!important;margin:0!important;gap:14px}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form>label{min-width:0;line-height:1.45;font-size:13px;font-weight:600;color:var(--disclosure-ink)}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%;border:1px solid var(--disclosure-line);border-radius:9px;background:var(--disclosure-bg);color:var(--disclosure-ink);padding:10px 12px;min-height:44px;font-size:14px}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form textarea{min-height:96px;resize:vertical}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form :is(input,select,textarea):focus-visible{outline:2px solid var(--disclosure-focus);outline-offset:2px}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form>p{font-size:13px;line-height:1.6;color:var(--disclosure-muted)}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form>button{min-height:44px;border-radius:10px}
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary>svg{flex:none}
+@media(max-width:540px){body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary{padding:12px!important;min-height:52px;font-size:13px!important}body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form{padding:13px!important}}
+@media(prefers-reduced-motion:reduce){body:has(.ijc-nav) details>summary::after{transition:none!important}}
+}

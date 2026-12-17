@@ -783,11 +783,11 @@ export default function OfficePage({ section }: { section: string }) {
         <details className={kind==="Expense"?"office-create-panel ea-create":"office-create-panel"} open={["Dispute", "Welfare"].includes(kind)}>
           <summary>
             {kind === "Expense"
-              ? "+ Submit an expense"
+              ? <><span className="ea-form-icon"><Plus size={21} aria-hidden="true"/></span><span className="ea-form-title"><strong>Submit an expense</strong><small>Create a request for independent verification and approval</small></span></>
               : "New " + kind.toLowerCase()}
           </summary>
           <form className="office-record-form" onSubmit={submit("Create", { kind })}>
-            <p>
+            {kind==="Expense"?<div className="ea-form-intro"><ShieldCheck size={22} aria-hidden="true"/><div><strong>Expense approval request</strong><p>Submit the amount, date and purpose. Treasurer verification and President approval are required before the Financial Secretary posts the expense. Supporting evidence can be attached to the submitted record. The description becomes visible to members.</p></div></div>:<p>
               {{
                 Dispute:
                   "Only you and the Financial Secretary. Include the transaction reference.",
@@ -797,13 +797,13 @@ export default function OfficePage({ section }: { section: string }) {
                   "Treasurer review → President approval → Financial Secretary posts. Description becomes visible to members.",
                 Poll: "Members see totals after the poll closes. Votes cannot be changed.",
               }[kind] || "Visible to all members."}
-            </p>
+            </p>}
             <label>
               {kind === "Poll"
                 ? "Last voting day (WAT)"
                 : kind === "Budget"
                   ? "Budget year (select a date)"
-                  : "Date"}
+                  : kind==="Expense"?"Expense date":"Date"}
               <input name="day" type="date" required defaultValue={today()} />
             </label>
             {kind === "Project" && (
@@ -832,17 +832,7 @@ export default function OfficePage({ section }: { section: string }) {
                 </label>
               </>
             )}
-            {kind === "Expense" && (
-              <label>
-                <input
-                  type="checkbox"
-                  name="welfare"
-                  style={{ display: "inline", width: "auto" }}
-                />{" "}
-                Charge welfare fund
-              </label>
-            )}
-            {["Budget", "Expense", "Project"].includes(kind) && (
+             {["Budget", "Expense", "Project"].includes(kind) && (
               <label>
                 {kind === "Project" ? "Approved budget (₦)" : "Amount (₦)"}
                 <input
@@ -859,15 +849,18 @@ export default function OfficePage({ section }: { section: string }) {
                 ? "Meeting and agenda"
                 : kind === "Poll"
                   ? "Yes/no question"
-                  : "Details"}
+                  : kind==="Expense"?"Expense purpose / description":"Details"}
               <textarea
                 required
                 minLength={3}
                 maxLength={["Expense", "Budget"].includes(kind) ? 180 : 1200}
                 name="detail"
+                placeholder={kind==="Expense"?"Briefly describe the expense and its purpose.":undefined}
               />
+              {kind==="Expense"&&<small className="ea-help">Maximum 180 characters. Do not include private bank details.</small>}
             </label>
-            <button disabled={busy || !!refreshError}>Submit</button>
+            {kind==="Expense"&&<label className="ea-fund-choice"><input type="checkbox" name="welfare"/><span><strong>Charge welfare fund</strong><small>Leave unchecked for a general club expense.</small></span></label>}
+            {kind==="Expense"?<div className="ea-form-footer"><small>Submission creates a pending request; it does not post an expense.</small><button disabled={busy || !!refreshError}>{busy?"Submitting…":"Submit for verification"}</button></div>:<button disabled={busy || !!refreshError}>Submit</button>}
           </form>
         </details>
       )}

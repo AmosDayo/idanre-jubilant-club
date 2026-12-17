@@ -32,6 +32,7 @@ import {
 } from "./ledger";
 import "./finance.css";
 import "./finance-premium.css";
+import "./ledger-posting.css";
 import Overview from "./Overview";
 import Refunds from "./Refunds";
 
@@ -570,14 +571,14 @@ export default function Finance({ section }: { section: string }) {
             <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
               ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions","/dashboard/finance/transactions","Review ledger records"],["Refunds","/dashboard/finance/refunds","Review refunded payments and accounting corrections"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
             ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section>
-            <article className="manage-entry" id="ledger-entry"><h2>Post a ledger entry</h2><p>All entries are recorded with your identity and retain their audit history.</p>
-            {editor && <div className="manage-entry-actions" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Investment"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}>{label}</button>)}</div>}
+            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><small>FINANCIAL OPERATIONS</small><h2>Post a ledger entry</h2><p>Record transactions accurately with a permanent audit history.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
+            {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
             {data.admin && !data.secretary && (
               <p role="status">
                 No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
               </p>
             )}
-            <div className="finance-info"><Link href="/dashboard/payments">Review submitted payments →</Link><p>Online payment submissions are reviewed separately from manual ledger entries.</p></div>
+            <div className="lp-links"><Link href="/dashboard/payments"><HandCoins size={18}/><span><strong>Review submitted payments</strong><small>Approve online member submissions separately.</small></span><span aria-hidden="true">→</span></Link><Link href="/dashboard/office/approvals"><ClipboardList size={18}/><span><strong>Expense approvals</strong><small>Submit and independently review expenditure.</small></span><span aria-hidden="true">→</span></Link></div>
 
             <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>
             {editor && (
@@ -624,6 +625,7 @@ export default function Finance({ section }: { section: string }) {
                 "Unassigned or inactive"}
             </p>
             <form
+              className="lp-form"
               key={
                 kind + String(editor) + (data.admin ? data.secretary || "" : "")
               }
@@ -636,6 +638,7 @@ export default function Finance({ section }: { section: string }) {
                 void submit(e.currentTarget);
               }}
             >
+              <div className="lp-section-title lp-form-title"><small>02 · {editor?"ENTRY DETAILS":"IDENTITY VERIFICATION"}</small><h3>{editor?kind==="Import"?"Import ledger entries":kind+" details":"Verify posting access"}</h3><p>{editor?"Complete the required fields for this transaction.":"Confirm your identity before making ledger changes."}</p></div>
               {!editor ? (
                 <>
                   {factor.secret && (
@@ -659,7 +662,7 @@ export default function Finance({ section }: { section: string }) {
                 </>
               ) : (
                 <>
-                  <label>
+                  <label className="lp-type-field">
                     Entry type
                     <select
                       name="kind"
@@ -672,10 +675,7 @@ export default function Finance({ section }: { section: string }) {
                       <option>Import</option>
                     </select>
                   </label>
-                  <p>{hints[kind]}</p>
-                  <Link href="/dashboard/office" className="underline">
-                    Submit an expense, review older payments or bill all members
-                  </Link>
+                  <div className="lp-hint"><ShieldCheck size={18} aria-hidden="true"/><p>{hints[kind]|| (kind==="Income"?"Record club income received outside member dues and levies.":"Import a validated CSV batch. Review every entry before posting.")}</p></div>
                   {kind === "Import" ? (
                     <>
                       <p>
@@ -797,25 +797,27 @@ export default function Finance({ section }: { section: string }) {
                         </>
                       )}
                       {["Payment", "Income"].includes(kind) && (
-                        <label>
-                          <input type="checkbox" name="welfare" /> Allocate to
-                          welfare fund
+                        <label className="lp-fund">
+                          <input type="checkbox" name="welfare" /> <span><strong>Allocate to welfare fund</strong><small>Leave unchecked for general club finances.</small></span>
                         </label>
                       )}
-                      <label>
+                      <label className="lp-description">
                         Description or reason · visible to members
-                        <input
+                        <textarea
                           name="note"
                           required
                           minLength={2}
                           maxLength={180}
+                          placeholder="Enter a clear description or reason for this entry"
+                          rows={3}
                         />
+                        <small>Maximum 180 characters. Avoid private banking information.</small>
                       </label>
                     </>
                   )}
                 </>
               )}
-              <button disabled={busy || !!error} type="submit">
+              <div className="lp-footer"><div><small>03 · FINAL REVIEW</small><p>{editor?"Confirm the details before posting. Closed periods and independent approval controls remain protected.":"Verification is required for financial posting."}</p></div><button disabled={busy || !!error} type="submit">
                 {busy
                   ? "Working…"
                   : editor
@@ -823,7 +825,7 @@ export default function Finance({ section }: { section: string }) {
                       : factor.id
                         ? "Verify code"
                         : "Set up or verify authenticator"}
-              </button>
+              </button></div>
             </form>
             <p role="status" aria-live="polite">{notice}</p>
           </article>

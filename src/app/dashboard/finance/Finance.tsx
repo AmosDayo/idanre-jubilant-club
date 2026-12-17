@@ -392,23 +392,15 @@ export default function Finance({ section,postingOnly=false }: { section: string
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly&&data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
         {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
-          <>
-            <header>
-              <small>Financial workspace</small>
-
-              <span role="status" className="inline-flex items-center gap-2"><RefreshCw size={15}/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span>
-            </header>
-            <section className="hero">
-              <Landmark size={34} />
-              <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
-              <p>
-                {data.events.length
-                  ? "Last entry · " + dateTime(data.events[0].created_at)
-                  : "No records posted yet"}
-              </p>
-            </section>
-          </>
+          <section className="finance-page-hero" aria-labelledby="finance-hero-title">
+            <div className="finance-hero-copy">
+              <span className="finance-hero-kicker">IDANRE JUBILANT CLUB / FINANCES</span>
+              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1>
+              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+              <div className="finance-hero-meta"><span role="status"><RefreshCw size={14} aria-hidden="true"/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span><span>{data.events.length?"Last ledger entry · "+dateTime(data.events[0].created_at):"No records posted yet"}</span></div>
+            </div>
+            <div className="finance-hero-emblem" aria-hidden="true"><Landmark size={36}/></div>
+          </section>
         )}
         
         {tab === "Reports" && (

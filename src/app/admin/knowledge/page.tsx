@@ -90,7 +90,7 @@ export default function Knowledge() {
     "rounded-xl bg-emerald-900 px-4 py-3 text-white disabled:opacity-50";
   return (
     <AdminWorkspace kind="knowledge" title="Knowledge Centre" description="Review source text and audience before publishing. Never include bank details, medical records or ballots.">
-      <details className="panel p-5">
+      <details className="premium-panel knowledge-activity">
         <summary>Assistant activity · past 30 days</summary>
         <div className="my-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
@@ -103,7 +103,7 @@ export default function Knowledge() {
             "limit",
             "unavailable",
           ].map((m) => (
-            <div key={m} className="capitalize">
+            <div key={m} className="knowledge-metric capitalize">
               {m}
               <strong className="block text-2xl">{sum(m)}</strong>
             </div>
@@ -123,8 +123,8 @@ export default function Knowledge() {
         </small>
       </details>
       <p role="status">{notice}</p>
-      <fieldset disabled={busy} className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <section className="panel space-y-4 p-5">
+      <fieldset disabled={busy} className="knowledge-workbench grid min-w-0 gap-6 lg:grid-cols-2">
+        <section className="premium-panel space-y-4 knowledge-panel">
           <h2 className="text-2xl">
             {review
               ? "Review source"

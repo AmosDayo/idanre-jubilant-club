@@ -499,7 +499,7 @@ export default function OfficePage({ section }: { section: string }) {
         className={
           section === "roles"
             ? "relative isolate overflow-hidden rounded-3xl border border-[#d6bd7a]/20 bg-[#102b3f] p-7 text-white shadow-[0_18px_48px_rgba(16,43,63,0.14)] sm:p-9"
-            : "rounded-3xl bg-[#102b3f] p-7 text-white"
+            : ["billing","approvals","welfare","disputes"].includes(section) ? "office-finance-hero" : "rounded-3xl bg-[#102b3f] p-7 text-white"
         }
       >
         {section === "roles" ? (
@@ -542,15 +542,13 @@ export default function OfficePage({ section }: { section: string }) {
           </>
         ) : (
           <>
-            <p className="text-sm text-amber-200">{o.role}</p>
-            <h1 className="serif text-4xl">
-              {permitted ? title : "Section unavailable"}
-            </h1>
-            <p>
-              {permitted
-                ? description
-                : "This section is unavailable for your role."}
-            </p>
+            <div className={["billing","approvals","welfare","disputes"].includes(section)?"finance-hero-copy":undefined}>
+              <span className={["billing","approvals","welfare","disputes"].includes(section)?"finance-hero-kicker":"text-sm text-amber-200"}>{["billing","approvals","welfare","disputes"].includes(section)?"IDANRE JUBILANT CLUB / FINANCES":o.role}</span>
+              <h1 className="serif text-4xl">{permitted ? title : "Section unavailable"}</h1>
+              <p>{permitted ? description : "This section is unavailable for your role."}</p>
+              {["billing","approvals","welfare","disputes"].includes(section)&&<div className="finance-hero-meta"><span><ShieldCheck size={14} aria-hidden="true"/>{o.role}</span></div>}
+            </div>
+            {["billing","approvals","welfare","disputes"].includes(section)&&<div className="finance-hero-emblem" aria-hidden="true"><ShieldCheck size={36}/></div>}
           </>
         )}
       </header>

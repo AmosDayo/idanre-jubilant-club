@@ -56,3 +56,28 @@ body:has(.ijc-nav.night) :is(.pd-members,.pd-applications,.pd-office) :is(.text-
 body:has(.ijc-nav.night) :is(.pd-members,.pd-applications,.pd-office) :is(.bg-white,.bg-slate-50){background:var(--pd-surface);color:var(--pd-ink)}
 body:has(.ijc-nav.night) .pd-members a[class*="text-[#102b3f]"]{color:var(--pd-ink)}
 @media(max-width:600px){.pd-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pd-kpi{padding:12px}.pd-register{padding:12px}.pd-office .pd-section-head h2{font-size:1.1rem}}
+
+
+/* Refund control centre: responsive finance workspace */
+.pd-refunds .refund-hero{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:clamp(1.25rem,4vw,2.25rem);border-radius:20px;background:linear-gradient(120deg,#102b3f,#164b50);color:#fff;margin-bottom:1.25rem}
+.pd-refunds .refund-hero h2{font-size:clamp(1.65rem,3vw,2.35rem);line-height:1.15;color:#fff;margin:.45rem 0}
+.pd-refunds .refund-hero p{color:#d9e8e8;max-width:48ch;margin-bottom:.8rem}
+.pd-refunds .refund-eyebrow{font-size:.69rem;letter-spacing:.14em;font-weight:700;color:#b5d8d3}
+.pd-refunds .refund-secure{display:inline-flex;align-items:center;gap:.4rem;font-size:.75rem;color:#e4f5ef}
+.pd-refunds .refund-hero-icon{flex:none;color:#b5d8d3}
+.pd-refunds .refund-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-bottom:1.25rem}
+.pd-refunds .refund-metric{display:grid;gap:.45rem;padding:1rem;border:1px solid #dce5e7;border-radius:16px;background:var(--panel,#fff);min-width:0}
+.pd-refunds .refund-metric strong{font-size:clamp(1.15rem,2vw,1.65rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pd-refunds .refund-metric-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;color:#075e4b;background:#e4f2ed}
+.pd-refunds .refund-workbench{align-items:start;gap:1rem}
+.pd-refunds .refund-receipt-summary{border-left:3px solid #16856a;padding:.85rem;background:#edf7f3;color:#173d35;border-radius:6px;line-height:1.6}
+.pd-refunds .refund-register{margin-top:1.25rem}
+.pd-refunds .refund-subtitle{font-size:.8rem;opacity:.75;margin:.25rem 0}
+.pd-refunds .refund-filters{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.pd-refunds .refund-filters input{flex:1;min-width:130px}
+.pd-refunds .refund-record{border:1px solid #dce5e7;border-radius:14px;padding:1rem;margin:.75rem 0;overflow-wrap:anywhere}
+.pd-refunds .refund-record .pd-record-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.pd-refunds .refund-record .pd-record-meta{font-size:.85rem;line-height:1.5}
+.pd-refunds .refund-completion{border-left:3px solid #16856a;background:#edf7f3;color:#173d35;padding:.75rem;border-radius:6px;font-size:.85rem;margin-top:.75rem}
+@media(max-width:800px){.pd-refunds .refund-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-refunds .refund-workbench{grid-template-columns:1fr}.pd-refunds .refund-hero-icon{width:36px}}
+@media(max-width:420px){.pd-refunds .refund-hero{gap:.6rem}.pd-refunds .refund-hero-icon{display:none}.pd-refunds .refund-filters select{width:100%}.pd-refunds .refund-record button{white-space:normal}}

@@ -10,7 +10,7 @@ export default async function Receipt({
 }) {
   const db = await createClient(),
     { id } = await params;
-  const { data } = await db.rpc("finance_read");
+  const { data } = await db.rpc("finance_read_personal");
   if (!data) notFound();
   const e = ledger(data).live.find(
     (x) => x.seq === Number(id) && x.kind === "Payment" && x.member === data.me,

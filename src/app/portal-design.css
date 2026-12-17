@@ -330,3 +330,28 @@ body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary>svg
 @media(max-width:540px){body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details>summary{padding:12px!important;min-height:52px;font-size:13px!important}body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details[open]>form{padding:13px!important}}
 @media(prefers-reduced-motion:reduce){body:has(.ijc-nav) details>summary::after{transition:none!important}}
 }
+
+/* Shared financial hero system — one banner per financial workspace. */
+body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero){
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:clamp(16px,3vw,32px);min-width:0;
+ padding:clamp(22px,3vw,36px)!important;border-radius:20px;border:1px solid #58827d66;
+ background:radial-gradient(ellipse at 98% 10%,#287e7160,transparent 60%),linear-gradient(120deg,#102536 0%,#173c48 75%,#18574f 100%)!important;
+ color:#fff!important;box-shadow:0 12px 32px #10253614;margin:0 0 18px!important
+}
+body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero)::after{content:"";position:absolute;z-index:-1;right:-75px;top:-138px;width:280px;height:280px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 56px #ffffff06;pointer-events:none}
+body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero) h1{font-family:var(--font-club-sans),system-ui,sans-serif!important;font-size:clamp(26px,3.1vw,39px)!important;line-height:1.14!important;letter-spacing:-.035em;font-weight:720!important;color:#fff!important;margin:8px 0!important}
+body:has(.ijc-nav) :is(.finance-page-hero,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero) p{font-size:14px!important;line-height:1.6!important;color:#dce9ed!important;max-width:70ch;margin:0!important}
+.finance-hero-copy{flex:1;min-width:0}
+.finance-hero-kicker,.office-finance-hero .finance-hero-kicker{font:700 10px/1.45 var(--font-club-sans),system-ui,sans-serif;letter-spacing:.14em;color:#eed19c!important;display:block}
+.finance-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:15px;color:#dce9ed;font-size:11px;line-height:1.5}
+.finance-hero-meta>span:first-child{display:inline-flex;gap:6px;align-items:center;padding:5px 9px;border:1px solid #ffffff30;border-radius:7px;background:#ffffff0c}
+.finance-hero-emblem,body:has(.ijc-nav) :is(.pd-refunds .refund-hero,.payment-workspace .finance-banner) .premium-hero-emblem{display:grid;place-items:center;flex:none;width:76px;height:76px;border:1px solid #ffffff2b;border-radius:20px;background:#ffffff0d;color:#eed19c}
+body:has(.ijc-nav) .fin .fo-banner>div+div{border-left:1px solid #ffffff30;padding-left:26px;text-align:right}
+body:has(.ijc-nav) .fin .fo-banner .fo-total{font-size:clamp(25px,3.2vw,40px);color:white}
+body:has(.ijc-nav) .pd-refunds .refund-hero .refund-secure{margin-top:12px}
+@media(max-width:640px){body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero){padding:20px 16px!important;gap:14px;border-radius:16px}
+.finance-hero-emblem,body:has(.ijc-nav) :is(.pd-refunds .refund-hero,.payment-workspace .finance-banner) .premium-hero-emblem{width:48px;height:48px;border-radius:13px;align-self:flex-start}.finance-hero-emblem svg{width:25px;height:25px}
+body:has(.ijc-nav) .fin .fo-banner>div+div{border-left:0;border-top:1px solid #ffffff30;padding:14px 0 0;text-align:left;width:100%}
+.finance-hero-meta{gap:8px;font-size:10px}}
+@media(max-width:360px){.finance-hero-emblem{display:none}}
+@media print{body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero){background:white!important;color:#111!important;box-shadow:none;border:1px solid #ccc;break-inside:avoid}body:has(.ijc-nav) :is(.finance-page-hero,.fin .fo-banner,.pd-refunds .refund-hero,.payment-workspace .finance-banner,.office-finance-hero) :is(h1,p,span,div){color:#111!important}.finance-hero-emblem,.finance-hero-meta>span:first-child{display:none!important}}

@@ -30,6 +30,8 @@ import {
   parseCSV,
   type Snapshot,
   verifiedSnapshot,
+  hasTestFinancialRecords,
+  showReportingMode,
   cashMovement,
 } from "./ledger";
 import "./finance.css";
@@ -102,6 +104,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     }
     let snapshot:Snapshot;
     try { snapshot=verifiedSnapshot(data,mode); } catch(e) { set(null);setPostingPeople([]);setBudgets(null);fail((e as Error).message);return; }
+    if(mode==="test"&&!hasTestFinancialRecords(snapshot)){set(null);setPostingPeople([]);setBudgets(null);const u=new URL(location.href);u.searchParams.delete("mode");history.replaceState(null,"",u);return;}
     const directoryResult = mode==="official" && snapshot.admin ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
@@ -390,7 +393,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
-        {!postingOnly&&data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
+        {!postingOnly&&showReportingMode(data)&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
         {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">

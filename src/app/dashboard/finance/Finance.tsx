@@ -168,6 +168,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     entries = model.live;
   const secretary = mode==="official" && (data.me === data.secretary || (data.admin && data.verified)),
     editor = secretary && data.verified;
+  if(postingOnly&&!secretary)return null;
   const tabs = [
     "Overview",
     "Members",
@@ -390,13 +391,14 @@ export default function Finance({ section,postingOnly=false }: { section: string
       {p.name}
     </option>
   ));
+  const Container=postingOnly?"section":"main";
   return (
-    <main className="fin finance-premium" id={postingOnly?undefined:"main-content"}>
+    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
 
-        {tab !== "Overview" && (
+        {!postingOnly&&tab !== "Overview" && (
           <>
             <header>
               <small>Financial workspace</small>
@@ -836,7 +838,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
           </div>
         )}
       </div>
-    </main>
+    </Container>
   );
 }
 

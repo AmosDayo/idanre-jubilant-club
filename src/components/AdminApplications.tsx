@@ -42,13 +42,13 @@ export default function AdminApplications({ initialApplications }: { initialAppl
     }
   }
 
-  return <div className="pd-page"><section className="pd-kpis" aria-label="Application summary"><div className="pd-kpi"><small>Awaiting review</small><strong>{applications.length}</strong></div></section><div className="pd-section-head"><h2>Application queue</h2></div>
+  return <div className="pd-page"><section className="premium-kpis application-kpis" aria-label="Application summary"><div className="premium-kpi"><small>Awaiting review</small><strong>{applications.length}</strong></div></section><div className="pd-section-head"><h2>Application queue</h2></div>
     {notice && <p role="status" className="mb-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {!applications.length
-      ? <p className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-600">There are no applications awaiting review.</p>
+      ? <p className="premium-empty">There are no applications awaiting review.</p>
       : <div className="pd-application-list">
-        {applications.map((application) => <article key={application.id} className="pd-record flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {applications.map((application) => <article key={application.id} className="pd-record application-record flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <span className="pd-status" data-status="Pending">Pending review</span><h2 className="font-semibold">{application.full_name || "Name not provided"}</h2>
             <p className="mt-1 break-all text-sm text-slate-600">{application.email}</p>

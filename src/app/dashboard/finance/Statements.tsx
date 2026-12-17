@@ -38,7 +38,7 @@ export default function Statements({
       paid = items.reduce((s, b) => s + b.paid, 0);
     return [due, paid, due - paid];
   };
-  const register = Array.from(people)
+  const register = Array.from(people).filter(([id])=>rows.some(b=>b.id===id))
     .sort((a, b) => a[1].localeCompare(b[1]))
     .filter(([, n]) => n.toLowerCase().includes(search.trim().toLowerCase()));
   const balance = (k: string) => totals(rows.filter((b) => b.id === k))[2];
@@ -83,6 +83,7 @@ export default function Statements({
               key={v}
               aria-pressed={view === v}
               onClick={() => {
+                if(v==="mine"){location.href="/dashboard/ledger";return;}
                 change(v);
                 go(0);
                 find(false);
@@ -254,7 +255,7 @@ export default function Statements({
         </div>
       )}
       <p>
-        Shared ledger · {year || "All years"} · As of {today()} WAT. Payments
+        {data.mode==="test"?"TEST ONLY":"OFFICIAL"} · {year || "All years"} · As of {today()} WAT. Payments
         are grouped by billing period. Historical contributions appear
         separately on each member profile.
       </p>
@@ -356,7 +357,7 @@ export default function Statements({
               >
                 {k}
                 <strong className="block">
-                  {due || v ? money(Number(v)) : "—"}
+                  {money(Number(v))}
                 </strong>
               </div>
             ))}

@@ -14,6 +14,7 @@ import {
   Wallet, ShieldCheck, HandCoins, HeartHandshake, ClipboardList,
 } from "lucide-react";
 import Link from "next/link";
+import {useSearchParams} from "next/navigation";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -22,13 +23,14 @@ import {
   ledger,
   money,
   today,
-  sign,
   value,
   sum,
   cash,
   download,
   parseCSV,
   type Snapshot,
+  verifiedSnapshot,
+  cashMovement,
 } from "./ledger";
 import "./finance.css";
 import "./finance-premium.css";
@@ -63,8 +65,9 @@ const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcil
 export default function Finance({ section,postingOnly=false }: { section: string;postingOnly?:boolean }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
-  const [mode,setMode]=useState<"official"|"test">("official");
-  useEffect(()=>{if(!postingOnly&&!["manage","refunds"].includes(section)&&new URLSearchParams(location.search).get("mode")==="test")setMode("test");},[section,postingOnly]);
+  const params=useSearchParams();
+  const mode: "official"|"test" = !postingOnly&&!["manage","refunds"].includes(section)&&params.get("mode")==="test"?"test":"official";
+  const [postingPeople,setPostingPeople]=useState<Snapshot["people"]>([]);
   const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
   const [officers, setOfficers] = useState<Record<string, string>>({});
@@ -97,10 +100,13 @@ export default function Finance({ section,postingOnly=false }: { section: string
       fail(isTransientRefresh(error) ? "Connection interrupted. Showing the last verified financial records. Automatically reconnecting; posting is paused." : "Finance access could not be verified. Access will be checked automatically.");
       return;
     }
-    const directoryResult = mode==="official" && data.admin ? await loadActiveDirectory(db) : null;
+    let snapshot:Snapshot;
+    try { snapshot=verifiedSnapshot(data,mode); } catch(e) { set(null);setPostingPeople([]);setBudgets(null);fail((e as Error).message);return; }
+    const directoryResult = mode==="official" && snapshot.admin ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
-    set({ ...data, mode, people: mode==="test"?data.people:roster.data ?? data.people });
+    set(snapshot);
+    setPostingPeople(mode==="official"?Array.from(new Map([...snapshot.people,...(roster.error?[]:roster.data||[])].map((p:Snapshot["people"][number])=>[p.id,p])).values()):[]);
     if (!office.error) setOfficers(office.data?.officers || {});
     setBudgets(
       mode==="test" || office.error
@@ -142,12 +148,13 @@ export default function Finance({ section,postingOnly=false }: { section: string
       void db.removeChannel(channel);
     };
   }, [db, refresh]);
-  const model = useMemo(() => data && ledger(data), [data]);
-  if (!data || !model || (data.mode??"official")!==mode)
+  const model = useMemo(() => data && data.mode===mode && ledger(data), [data,mode]);
+  const switchMode=(next:"official"|"test")=>{if(next===mode)return;version.current++;set(null);setPostingPeople([]);setBudgets(null);fail("");search("");filter("");choose("");personal(false);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);};
+  if (!data || !model || data.mode!==mode)
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p role="status">{error || "Loading club finances…"}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>{setMode("official");const u=new URL(location.href);u.searchParams.delete("mode");history.replaceState(null,"",u);}}>Return to official data</button>}
+        <p role="status">{error || "Loading club finances…"}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>switchMode("official")}>Return to official data</button>}
 
       </main>
     );
@@ -195,8 +202,8 @@ export default function Finance({ section,postingOnly=false }: { section: string
   const portfolio = loans.filter(
     (e) => e.day.startsWith(period) && matches(e.note),
   );
-  const flow = (rows: typeof entries, dir: number) =>
-    sum(rows.filter((e) => sign[e.kind] === dir));
+  const movement=cashMovement(list.filter(e=>!reversed.has(e.seq)));
+  const flow = (_rows: typeof entries, dir: number) => dir===1?movement.inflows:movement.outflows;
   const start = period.length === 4 ? period + "-01-01" : period + "-01";
   const opening = sum(
     entries.filter((e) => e.day < start),
@@ -373,7 +380,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
       wait(false);
     }
   }
-  const people = data.people.map((p) => (
+  const people = postingPeople.map((p) => (
     <option key={p.id} value={p.id}>
       {p.name}
     </option>
@@ -383,8 +390,9 @@ export default function Finance({ section,postingOnly=false }: { section: string
     <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
-        {data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
+        {data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}
 
+        {!postingOnly&&<p className="fm-test-note" role="status">{mode==="test"?"TEST MODE · Dummy financial records only · Read-only":"OFFICIAL MODE · Genuine club financial records only"}</p>}
         {!postingOnly&&tab !== "Overview" && (
           <>
             <header>
@@ -433,7 +441,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
-            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
+            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
             <div id="contributions" className="controls portal-filterbar">
               <input
                 type="search"
@@ -492,7 +500,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                       {money(opening + sum(list, cash))}
                     </p>
                   )}
-                <div className="finance-summary-grid">{[["Income",money(flow(list,1))],["Expenses",money(flow(list,-1))],["Net cash movement",money(sum(list,cash))]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
+                <div className="finance-summary-grid">{[["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
               </article>
             )}
             {isDues&&<div className="finance-stat-grid">{[["Total charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Total paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]].map(([label,amount])=><article key={label}><span>{label}</span><strong>{amount}</strong></article>)}</div>}
@@ -551,7 +559,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 </table>
               </div>
             )}
-            {report.length === 1 && <p>No matching entries.</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine?"No records match the selected filters.":`No ${mode==="test"?"test":"official"} ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
@@ -694,7 +702,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                           download(
                             [
                               ["member", "name"],
-                              ...data.people.map((p) => [p.id, p.name]),
+                              ...postingPeople.map((p) => [p.id, p.name]),
                             ],
                             "roster",
                           )
@@ -834,6 +842,7 @@ function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"offici
       "Payment",
       "Interest",
       "Expense",
+      "Refund",
       "Investment",
       "Redemption",
     ].map((k): [string, number] => [
@@ -889,7 +898,7 @@ function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"offici
         </button>
         <button onClick={() => window.print()}>Print / PDF</button>
       </div>
-      <h3>Cash statement · {period}</h3>
+      <h3>{mode==="test"?"TEST ONLY":"OFFICIAL"} · Cash statement · {period}</h3>
       <p>Shared ledger only. Outflows appear as negative amounts.</p>
       {amounts.map(([k, v]) => (
         <div

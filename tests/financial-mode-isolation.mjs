@@ -28,3 +28,13 @@ assert.throws(()=>verifiedSnapshot({mode:"test",events:null,people:[]},"test"));
 const reversed=snapshot("test",[...test.events,entry(8,"Reverse",0,{target:2})]);
 assert.equal(ledger(reversed).live.some(e=>e.seq===2),false);
 console.log("Financial reporting isolation: empty modes, mixed modes, cash, linked refunds, investment returns and mismatch rejection passed.");
+
+const ui=fs.readFileSync("src/app/dashboard/finance/Finance.tsx","utf8"),exec=fs.readFileSync("src/components/ExecutiveSummary.tsx","utf8");
+assert.match(ui,/verifiedSnapshot\(data,mode\)/);
+assert.match(ui,/data\.mode===mode && ledger\(data\)/);
+assert.match(ui,/set\(snapshot\)/);
+assert.match(ui,/download\(report, mode\+"-"\+tab\)/);
+assert.doesNotMatch(ui,/className="fm-mode-status"/);
+assert.match(exec,/mode==="test"\?testFinance:officialFinance\.mode==="official"\?officialFinance:null/);
+assert.doesNotMatch(exec,/className="fm-mode-status"/);
+console.log("Mode switch, export and notification contracts passed.");

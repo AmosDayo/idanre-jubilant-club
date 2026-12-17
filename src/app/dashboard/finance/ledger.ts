@@ -23,8 +23,15 @@ export type Snapshot = {
   people: { id: string; name: string; status?: string }[];
   events: Entry[];
 };
+export type ReportingMode = "official" | "test";
+export function verifiedSnapshot(raw: unknown, mode: ReportingMode): Snapshot {
+  if (!raw || typeof raw !== "object") throw Error("Financial snapshot unavailable.");
+  const data = raw as Snapshot;
+  if (data.mode !== mode || !Array.isArray(data.events) || !Array.isArray(data.people)) throw Error("Financial dataset could not be verified.");
+  return data;
+}
 export const money = (k: number) =>
-  "₦" + (k / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
+  "₦" + (k / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const today = () =>
   new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 export const value = (e: Entry) => Math.round(e.amount * 100);
@@ -45,6 +52,11 @@ export const cash = (e: Entry) =>
     )[e.kind] || 0;
 export const sum = (rows: Entry[], fn = value) =>
   rows.reduce((s, e) => s + fn(e), 0);
+export function cashMovement(rows: Entry[]) {
+  const inflows = rows.reduce((n,e)=>n+Math.max(0,cash(e)),0);
+  const outflows = rows.reduce((n,e)=>n+Math.max(0,-cash(e)),0);
+  return {inflows,outflows,net:inflows-outflows};
+}
 export function ledger(data: Snapshot) {
   const reversed = new Set(
     data.events.filter((e) => e.kind === "Reverse").map((e) => e.target),
@@ -59,7 +71,7 @@ export function ledger(data: Snapshot) {
     { id: string; name: string; month: string; due: number; paid: number }
   >();
   for (const e of live) {
-    if (!e.member || !e.period) continue;
+    if (!e.member || !e.period || !["Dues","Levy","Payment","Refund"].includes(e.kind)) continue;
     const key = e.member + e.period;
     const row = bills.get(key) ?? {
       id: e.member,

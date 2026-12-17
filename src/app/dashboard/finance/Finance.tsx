@@ -72,10 +72,12 @@ const dateTime = (s: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }) + " WAT";
-export default function Finance({ section }: { section: string }) {
+const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcile","Reverse","Close","Import"],payments:["Payment"],billing:["Dues","Levy"],investments:["Investment","Interest","Redemption"]};
+export default function Finance({ section,postingOnly=false }: { section: string;postingOnly?:boolean }) {
+  const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
   const [mode,setMode]=useState<"official"|"test">("official");
-  useEffect(()=>{if(!["manage","refunds"].includes(section)&&new URLSearchParams(location.search).get("mode")==="test")setMode("test");},[section]);
+  useEffect(()=>{if(!postingOnly&&!["manage","refunds"].includes(section)&&new URLSearchParams(location.search).get("mode")==="test")setMode("test");},[section,postingOnly]);
   const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
   const [officers, setOfficers] = useState<Record<string, string>>({});
@@ -90,7 +92,7 @@ export default function Finance({ section }: { section: string }) {
     [period, filter] = useState(""),
     [status, choose] = useState(""),
     [mine, personal] = useState(false);
-  const [kind, pick] = useState("Payment"),
+  const [kind, pick] = useState(allowedKinds[0]),
     [notice, say] = useState(""),
     [factor, enrol] = useState({ id: "", secret: "" });
   const version = useRef(0),
@@ -178,7 +180,7 @@ export default function Finance({ section }: { section: string }) {
     "Audit",
     ...(secretary ? ["Manage", "Refunds"] : []),
   ];
-  const tab = ["mine", "register"].includes(section)
+  const tab = postingOnly?"Manage":["mine", "register"].includes(section)
     ? "Members"
     : tabs.find((t) => t.toLowerCase() === section) || "Overview";
   const isDues = tab === "Dues" || tab === "Outstanding";
@@ -320,6 +322,7 @@ export default function Finance({ section }: { section: string }) {
           throw Error("Submit expenses in Club office for review.");
       } else {
         const row = Object.fromEntries(fields);
+        if (!allowedKinds.includes(String(row.kind))) throw Error("Use the dedicated transaction workspace.");
         if (row.kind === "Assign" && (!directory || (row.member && !directory.some(p => p.id === row.member))))
           throw Error("Refresh the active member directory before assigning access.");
         if (row.kind === "Assign" && !data?.secretary && !row.member)
@@ -388,9 +391,9 @@ export default function Finance({ section }: { section: string }) {
     </option>
   ));
   return (
-    <main className="fin finance-premium" id="main-content">
+    <main className="fin finance-premium" id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
-      <div className="wrap">
+      <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
 
         {tab !== "Overview" && (
@@ -403,7 +406,7 @@ export default function Finance({ section }: { section: string }) {
             <section className="hero">
               <Landmark size={34} />
               <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Manage finances":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record transactions and review payments.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <p>
                 {data.events.length
                   ? "Last entry · " + dateTime(data.events[0].created_at)
@@ -563,25 +566,25 @@ export default function Finance({ section }: { section: string }) {
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
-        {tab === "Manage" && secretary && (
+        {(tab === "Manage" || tab==="Investments") && secretary && mode==="official" && (
           <div className="manage-workspace">
-            <section className="manage-metrics" aria-label="Ledger summary">{[
+            {!postingOnly&&tab==="Manage"&&<><section className="manage-metrics" aria-label="Ledger summary">{[
               ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
             ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
             <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
               ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions","/dashboard/finance/transactions","Review ledger records"],["Refunds","/dashboard/finance/refunds","Review refunded payments and accounting corrections"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
-            ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section>
-            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><small>FINANCIAL OPERATIONS</small><h2>Post a ledger entry</h2><p>Record transactions accurately with a permanent audit history.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
-            {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
+            ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section></>}
+            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><small>FINANCIAL OPERATIONS</small><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"Ledger operations"}</h2><p>Record transactions accurately with a permanent audit history.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
+            {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
             {data.admin && !data.secretary && (
               <p role="status">
                 No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
               </p>
             )}
-            <div className="lp-links"><Link href="/dashboard/payments"><HandCoins size={18}/><span><strong>Review submitted payments</strong><small>Approve online member submissions separately.</small></span><span aria-hidden="true">→</span></Link><Link href="/dashboard/office/approvals"><ClipboardList size={18}/><span><strong>Expense approvals</strong><small>Submit and independently review expenditure.</small></span><span aria-hidden="true">→</span></Link></div>
+            {section==="manage"&&<div className="lp-links"><Link href="/dashboard/payments"><HandCoins size={18}/><span><strong>Review submitted payments</strong><small>Approve online member submissions separately.</small></span><span aria-hidden="true">→</span></Link><Link href="/dashboard/office/approvals"><ClipboardList size={18}/><span><strong>Expense approvals</strong><small>Submit and independently review expenditure.</small></span><span aria-hidden="true">→</span></Link></div>}
 
             <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>
-            {editor && (
+            {editor && section==="manage" && (
               <details className="manage-publish">
                 <summary>Public financial overview</summary>
                 <p>
@@ -669,10 +672,10 @@ export default function Finance({ section }: { section: string }) {
                       value={kind}
                       onChange={(e) => pick(e.target.value)}
                     >
-                      {kinds.map((k) => (
+                      {kinds.filter(k=>allowedKinds.includes(k)).map((k) => (
                         <option key={k}>{k}</option>
                       ))}
-                      <option>Import</option>
+                      {allowedKinds.includes("Import")&&<option>Import</option>}
                     </select>
                   </label>
                   <div className="lp-hint"><ShieldCheck size={18} aria-hidden="true"/><p>{hints[kind]|| (kind==="Income"?"Record club income received outside member dues and levies.":"Import a validated CSV batch. Review every entry before posting.")}</p></div>
@@ -829,7 +832,7 @@ export default function Finance({ section }: { section: string }) {
             </form>
             <p role="status" aria-live="polite">{notice}</p>
           </article>
-          {editor && <article className="manage-queue"><h2>Member entry review</h2><p>Review pending member entries before they affect the ledger.</p><MemberEntries refresh={refresh}/></article>}
+          {editor && section==="payments" && <article className="manage-queue"><h2>Member entry review</h2><p>Review pending member entries before they affect the ledger.</p><MemberEntries refresh={refresh}/></article>}
           </div>
         )}
       </div>

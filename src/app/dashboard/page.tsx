@@ -77,9 +77,9 @@ export default async function DashboardPage() {
   }
   if (profile.role === "admin") redirect("/admin");
   const active = ["Active", "Dues Paid"].includes(profile.membership_status);
-  const finance = active ? await supabase.rpc("finance_read") : null;
+  const [finance, personalFinance] = active ? await Promise.all([supabase.rpc("finance_read"),supabase.rpc("finance_read_personal")]) : [null,null];
   const model = finance?.data ? ledger(finance.data) : null;
-  const mine = model?.bills.filter((b) => b.id === user.id) || [];
+  const mine = personalFinance?.data?.mode==="personal" ? ledger(personalFinance.data).bills.filter(b=>b.id===user.id) : [];
   const [{ data: news }, { count: unread }, { data: office }] = active
     ? await Promise.all([
         supabase

@@ -391,7 +391,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly&&data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
-        {!postingOnly&&tab !== "Overview" && (
+        {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
           <>
             <header>
               <small>Financial workspace</small>
@@ -401,7 +401,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
             <section className="hero">
               <Landmark size={34} />
               <small>JUBILANT CLUB OF IDANRE</small>
-              <h1>{tab==="Members"?"Member statements":tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+              <h1>{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1><p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <p>
                 {data.events.length
                   ? "Last entry · " + dateTime(data.events[0].created_at)
@@ -411,15 +411,6 @@ export default function Finance({ section,postingOnly=false }: { section: string
           </>
         )}
         
-        {tab !== "Overview" && tab !== "Manage" && tab !== "Refunds" && tab !== "Transactions" && (
-          <h2 className="finance-page-title">
-            {tab === "Members"
-              ? "Member statements"
-              : tab === "Transactions"
-                ? "Transactions"
-                : tab}
-          </h2>
-        )}
         {tab === "Reports" && (
           <Link className="underline" href={"/dashboard/finance/audit"+(mode==="test"?"?mode=test":"")}>
             Open audit trail →
@@ -569,7 +560,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
             <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
               ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions","/dashboard/finance/transactions","Review ledger records"],["Refunds","/dashboard/finance/refunds","Review refunded payments and accounting corrections"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
             ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section></>}
-            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><small>FINANCIAL OPERATIONS</small><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"Ledger operations"}</h2><p>Record transactions accurately with a permanent audit history.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
+            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"New ledger entry"}</h2><p>Select a transaction type and complete the details below.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
             {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
             {data.admin && !data.secretary && (
               <p role="status">

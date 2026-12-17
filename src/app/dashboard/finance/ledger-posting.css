@@ -39,3 +39,21 @@ body .fin .lp-footer button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:1000px){body .fin .lp-types{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){body .fin .lp-types{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-links{grid-template-columns:1fr}body .fin .lp-form{grid-template-columns:minmax(0,1fr);gap:13px!important}.lp-footer{align-items:stretch;flex-direction:column}.lp-footer button{width:100%}.lp-heading{gap:10px}.lp-emblem{width:42px;height:42px}.lp-security{margin-left:52px}}
 @media print{.lp-workspace{display:none!important}}
+
+/* Keep transaction tabs in a single row; remove inherited narrow form widths. */
+body .fin.finance-premium .lp-workspace .lp-types{display:flex!important;flex-wrap:nowrap!important;align-items:stretch;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:3px 2px 8px;margin:0!important;max-width:100%;min-width:0}
+body .fin.finance-premium .lp-workspace .lp-types>button{flex:1 0 124px;min-width:124px;min-height:52px;display:flex!important;align-items:center;justify-content:center;gap:0;text-align:center;white-space:nowrap;padding:10px 12px!important;box-sizing:border-box}
+body .fin.finance-premium .lp-workspace .lp-types>button>small{display:none}
+body .fin.finance-premium .lp-workspace .lp-types>button>span{font-size:13px;font-weight:650}
+body .fin.finance-premium .lp-workspace .lp-types>button[aria-pressed=true]{background:#075e4b!important;color:#fff!important;border-color:#075e4b!important;box-shadow:none}
+body .fin.finance-premium .lp-workspace .lp-form{width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px!important;padding:clamp(16px,2.5vw,26px)!important}
+body .fin.finance-premium .lp-workspace .lp-form>label{width:100%;box-sizing:border-box}
+body .fin.finance-premium .lp-workspace .lp-form>label input,body .fin.finance-premium .lp-workspace .lp-form>label textarea,body .fin.finance-premium .lp-workspace .lp-form>label select{margin-top:0}
+body .fin.finance-premium .lp-workspace .lp-fund strong{font-size:14px!important;line-height:1.4;letter-spacing:normal;font-weight:650}
+body .fin.finance-premium .lp-workspace .lp-links strong{font-size:13px!important;letter-spacing:normal}
+body .fin.finance-premium .lp-workspace .lp-description textarea{min-height:110px}
+body .fin.finance-premium .lp-workspace .lp-heading{margin:0;background:transparent;color:var(--lp-ink)}
+body .fin.finance-premium .lp-workspace .lp-hint{grid-column:1/-1}
+body .fin.finance-premium .lp-workspace .lp-footer{margin-top:2px}
+body:has(.ijc-nav) .fin.lp-embedded-container .wrap.lp-embedded{width:100%;max-width:none;padding:0;margin:0}
+@media(max-width:640px){body .fin.finance-premium .lp-workspace .lp-form{grid-template-columns:minmax(0,1fr);gap:14px!important;padding:14px!important}body .fin.finance-premium .lp-workspace .lp-types>button{flex:0 0 auto;min-width:118px}}

@@ -1,6 +1,7 @@
 "use client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
 import "./expense-approvals.css";
+import Finance from "../finance/Finance";
 
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
@@ -698,7 +699,7 @@ export default function OfficePage({ section }: { section: string }) {
       {section === "billing" && secretary && o.verified && (
         <>
           <section className="pd-kpis" aria-label="Billing summary">{[["Monthly dues",o.monthly?money(Math.round(o.monthly*100)):"Off"],["Historical items awaiting review",String(o.archive.length)],["Billing schedule",o.monthly?"Enabled":"Disabled"]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
-          <div className="pd-section-head"><h2>Billing operations</h2></div>
+          <div className="pd-section-head"><h2>Billing operations</h2></div><Finance section="billing" postingOnly/>
           <details>
             <summary>
               Automatic monthly dues ·{" "}

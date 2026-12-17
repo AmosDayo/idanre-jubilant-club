@@ -390,7 +390,7 @@ export default function Finance({ section }: { section: string }) {
     <main className="fin finance-premium" id="main-content">
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className="wrap">
-        {data.verified&&(data.admin||data.me===data.secretary)&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
+        {data.verified&&data.admin&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
 
         {tab !== "Overview" && (
           <>

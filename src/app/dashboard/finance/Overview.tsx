@@ -49,6 +49,8 @@ export default function Overview({
   budgets: { day: string; amount: number }[] | null;
   live: boolean;
 }) {
+  const mode=data.mode==="test"?"test":"official";
+  const reportLink=(section:string)=>root+section+(mode==="test"?"?mode=test":"");
   const now = today(),
     current = now.slice(0, 4);
   const [year, setYear] = useState(current),
@@ -92,6 +94,7 @@ export default function Overview({
     const file = workbook({
       Summary: [
         ["Club finances · NGN", r.prefix],
+        ["Dataset",mode==="test"?"TEST ONLY":"OFFICIAL"],
         ["As of", r.cutoff],
         ["Cash", r.cashBalance / 100],
         ["Invested principal", r.invested / 100],
@@ -147,7 +150,7 @@ export default function Overview({
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
-    a.download = "Idanre-" + r.prefix + ".xlsx";
+    a.download = "Idanre-" + mode + "-" + r.prefix + ".xlsx";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
@@ -226,8 +229,8 @@ export default function Overview({
           <Sheet size={16} />
           Excel
         </button>
-        {(data.admin || data.me === data.secretary) && (
-          <Link className="fo-action" href={root + "manage"}>
+        {mode==="official"&&(data.admin || data.me === data.secretary) && (
+          <Link className="fo-action" href={reportLink("manage")}>
             {data.admin
               ? "Secretary access"
               : data.verified
@@ -248,7 +251,7 @@ export default function Overview({
       )}
       <div className="fo-grid fo-four">
         {cards.map(({ name, amount, icon: Icon, to }) => (
-          <Link className="fo-box fo-kpi" key={name} href={root + to}>
+          <Link className="fo-box fo-kpi" key={name} href={reportLink(to)}>
             <div className="fo-row">
               <Icon size={19} />
               <ArrowUpRight size={16} />
@@ -333,7 +336,7 @@ export default function Overview({
           <div className="fo-row">
             Collected <b>{money(r.paid)}</b>
           </div>
-          <Link href={root + "members"}>Member statements →</Link>
+          <Link href={reportLink("members")}>Member statements →</Link>
         </section>
       </div>
       <div className="fo-grid fo-three">
@@ -413,14 +416,14 @@ export default function Overview({
           <div className="fo-row">
             Spent <b>{money(r.welfare.expense)}</b>
           </div>
-          <Link href={root + "welfare"}>Welfare transactions →</Link>
+          <Link href={reportLink("welfare")}>Welfare transactions →</Link>
         </section>
       </div>
       <div className="fo-grid fo-wide">
         <section className="fo-box">
           <div className="fo-row">
             <h3>Investment maturities</h3>
-            <Link href={root + "investments"}>Portfolio →</Link>
+            <Link href={reportLink("investments")}>Portfolio →</Link>
           </div>
           {!r.active.length && <p>No open investments at this date.</p>}
           {r.active.map((e) => (
@@ -458,7 +461,7 @@ export default function Overview({
           ) : (
             <p>No bank balance recorded by this date.</p>
           )}
-          <Link href={root + "reports"}>View reports →</Link>
+          <Link href={reportLink("reports")}>View reports →</Link>
         </section>
       </div>
       <section className="fo-box">

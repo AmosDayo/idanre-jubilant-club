@@ -14,6 +14,7 @@ export type Entry = {
   maturity: string | null;
 };
 export type Snapshot = {
+  mode?: "official" | "test" | "personal";
   me: string;
   secretary: string | null;
   admin: boolean;

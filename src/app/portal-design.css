@@ -81,3 +81,60 @@ body:has(.ijc-nav.night) .pd-members a[class*="text-[#102b3f]"]{color:var(--pd-i
 .pd-refunds .refund-completion{border-left:3px solid #16856a;background:#edf7f3;color:#173d35;padding:.75rem;border-radius:6px;font-size:.85rem;margin-top:.75rem}
 @media(max-width:800px){.pd-refunds .refund-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-refunds .refund-workbench{grid-template-columns:1fr}.pd-refunds .refund-hero-icon{width:36px}}
 @media(max-width:420px){.pd-refunds .refund-hero{gap:.6rem}.pd-refunds .refund-hero-icon{display:none}.pd-refunds .refund-filters select{width:100%}.pd-refunds .refund-record button{white-space:normal}}
+
+
+/* Premium administration workspaces — shared design system */
+.premium-admin{--pa-gold:#dbbd80;display:grid;gap:20px;min-width:0;color:var(--pd-ink)}
+.tm-workspace{width:100%;padding:clamp(12px,3vw,28px)}
+.premium-admin .premium-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(24px,4vw,40px);border-radius:22px;color:#fff;background:radial-gradient(ellipse at 95% 5%,#27796e 0,transparent 55%),linear-gradient(125deg,#102536 5%,#183f47 100%);border:1px solid #48746e;margin:0;box-shadow:0 14px 34px #10253616}
+.premium-hero:after{content:"";position:absolute;z-index:-1;width:300px;height:300px;border:1px solid #ffffff15;border-radius:50%;right:-80px;top:-140px;box-shadow:0 0 0 28px #ffffff06,0 0 0 56px #ffffff05;pointer-events:none}
+.premium-admin .premium-hero h1,.premium-admin .premium-hero h2{color:#fff;font-size:clamp(1.65rem,3.5vw,2.45rem);font-weight:720;letter-spacing:-.035em;line-height:1.12;margin:12px 0 10px}
+.premium-admin .premium-hero p{color:#d9e7e8;max-width:56ch;font-size:.92rem;line-height:1.6;margin:0 0 16px}
+.premium-kicker{display:flex;align-items:center;gap:8px;font-size:.66rem;font-weight:750;letter-spacing:.14em;color:var(--pa-gold)}
+.premium-hero-emblem{display:grid;place-items:center;flex:none;width:88px;height:88px;border-radius:24px;background:#ffffff12;border:1px solid #ffffff28;color:var(--pa-gold);box-shadow:0 8px 30px #0001}
+.premium-hero-link{display:inline-flex;gap:8px;align-items:center;color:#fff!important;font-size:.83rem;font-weight:650;padding:9px 13px;border-radius:9px;background:#ffffff16;border:1px solid #ffffff30}
+.premium-hero-link:hover{background:#ffffff26}
+.premium-admin .premium-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+.premium-admin .premium-kpi{position:relative;display:grid;align-content:start;gap:9px;padding:18px;min-width:0;border-radius:16px;border:1px solid var(--pd-line);background:var(--pd-surface);color:var(--pd-ink);box-shadow:var(--pd-shadow)}
+.premium-kpi>span,.premium-section-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--pd-soft);color:var(--pd-primary);flex:none}
+.premium-kpi small{font-size:.76rem;color:var(--pd-muted);font-weight:600;line-height:1.4}
+.premium-admin .premium-kpi strong{font-size:clamp(1.2rem,2.4vw,1.85rem);letter-spacing:-.04em;font-weight:730;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.premium-admin .premium-panel{background:var(--pd-surface);color:var(--pd-ink);border:1px solid var(--pd-line);border-radius:20px;box-shadow:var(--pd-shadow);padding:clamp(16px,2.5vw,25px);min-width:0;margin:0}
+.premium-section-heading{display:flex;align-items:center;gap:12px;margin:0 0 18px;min-width:0}
+.premium-section-heading>div{min-width:0;flex:1}
+.premium-admin .premium-section-heading h2,.premium-admin .premium-section-heading h3{color:var(--pd-ink);font-size:1.12rem;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.3}
+.premium-admin .premium-section-heading p{margin:3px 0 0;color:var(--pd-muted);font-size:.79rem;line-height:1.45}
+.premium-refresh{margin-left:auto;flex:none}
+.premium-muted{color:var(--pd-muted);font-size:.84rem;line-height:1.55;margin:0 0 14px}
+.premium-note{display:flex;gap:10px;align-items:flex-start;background:var(--pd-soft);border-radius:12px;padding:13px;color:var(--pd-muted);font-size:.79rem;line-height:1.55;margin-top:16px}
+.premium-note svg{flex:none;color:var(--pd-primary);margin-top:2px}.premium-note p{margin:0}
+.premium-alert,.premium-feedback{padding:12px 14px;border-radius:10px;border:1px solid var(--pd-line);background:var(--pd-soft);color:var(--pd-ink);font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
+.premium-alert{border-left:3px solid #cc8b32}.refund-empty-notice{display:none}
+.premium-empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:36px 16px;border:1px dashed var(--pd-line);border-radius:14px;color:var(--pd-muted);margin-top:12px}
+.premium-empty svg{color:var(--pd-primary)}.premium-empty strong{color:var(--pd-ink);font-size:.95rem}.premium-empty p{font-size:.8rem;margin:0;max-width:40ch}
+.tm-conversions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.tm-unit{display:grid;gap:8px;border:1px solid var(--pd-line);border-radius:14px;padding:14px;color:var(--pd-muted);font-size:.76rem;font-weight:650;min-width:0}
+.tm-unit .field{min-width:0;width:100%;font-size:1.3rem;font-variant-numeric:tabular-nums;font-weight:700}
+.tm-calculated{background:var(--pd-soft)}.tm-calculated .field{background:transparent;border-color:transparent;color:var(--pd-ink);cursor:default}
+.tm-account{display:grid;gap:14px;border:1px solid var(--pd-line);border-radius:16px;padding:16px;margin-top:12px}
+.tm-account-head{display:flex;align-items:center;gap:10px;min-width:0}.tm-account-head>div{flex:1;min-width:0;overflow-wrap:anywhere}.tm-account-head h3{font-size:.98rem;margin:0;font-weight:700}.tm-account-head p{margin:2px 0 0}
+.tm-account-status,.premium-outcome{display:inline-flex;align-items:center;border:1px solid var(--pd-line);border-radius:999px;padding:5px 9px;font-size:.72rem;font-weight:650;color:var(--pd-ink);background:var(--pd-soft)}
+.tm-expiry{display:flex;align-items:center;gap:7px;font-size:.82rem;color:var(--pd-muted);margin:0;line-height:1.5}.tm-expiry svg{flex:none}
+.tm-review{padding:16px;background:var(--pd-soft);border:1px solid var(--pd-line);border-radius:12px;min-width:0}.tm-review h4{margin:0 0 6px;font-size:.9rem}.tm-review p{font-size:.8rem;color:var(--pd-muted);overflow-wrap:anywhere}.tm-review-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--pd-line)}.tm-review-row>div{flex:1;min-width:150px;overflow-wrap:anywhere}.tm-review-row strong{font-size:.85rem}
+.premium-table{width:100%;border-collapse:collapse;font-size:.8rem;text-align:left;min-width:600px}.premium-table th{color:var(--pd-muted);font-weight:650;background:var(--pd-soft)}.premium-table th,.premium-table td{padding:12px!important;vertical-align:top;overflow-wrap:anywhere}.premium-table td{border-top:1px solid var(--pd-line)}
+.premium-outcome[data-outcome="Completed"]{color:var(--pd-primary)}.premium-outcome[data-outcome="Blocked"]{border-color:#cc8b32}
+.premium-admin.pd-refunds .refund-workbench{grid-template-columns:minmax(0,1.85fr) minmax(240px,1fr);gap:16px}
+.premium-admin .refund-entry .pd-form{margin-top:18px;gap:16px}
+.premium-admin .refund-receipt-summary{background:var(--pd-soft);color:var(--pd-ink);border:1px solid var(--pd-line);border-left:3px solid var(--pd-primary);border-radius:12px;padding:14px}
+.refund-receipt-meta{display:flex;gap:7px;align-items:center;color:var(--pd-muted);font-size:.78rem;margin-bottom:12px}
+.refund-receipt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.refund-receipt-grid>div{display:grid;gap:4px;min-width:0}.refund-receipt-grid small{font-size:.73rem;color:var(--pd-muted)}.refund-receipt-grid strong{font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.premium-admin .pd-refund-guide ol{list-style:none;padding:0;counter-reset:refundstep;gap:14px;margin:4px 0}
+.premium-admin .pd-refund-guide li{counter-increment:refundstep;display:flex;gap:10px;align-items:flex-start;color:var(--pd-ink);font-size:.84rem}
+.premium-admin .pd-refund-guide li:before{content:counter(refundstep);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--pd-soft);color:var(--pd-primary);font-size:.72rem;font-weight:750}
+.premium-admin .refund-filters{margin:12px 0;gap:10px;background:var(--pd-soft);border:1px solid var(--pd-line);border-radius:12px;padding:12px}
+.premium-admin .refund-record{border-color:var(--pd-line);background:var(--pd-surface);padding:16px;border-radius:14px;gap:12px}
+.refund-record-title{display:flex;align-items:center;gap:10px;flex:1;min-width:180px}.refund-record-title>div{min-width:0;overflow-wrap:anywhere}.refund-record-title strong{font-size:.98rem}.refund-record-amount{display:grid;justify-items:end;gap:5px}.refund-record-amount strong{font-size:1.12rem;font-variant-numeric:tabular-nums}
+.premium-admin .refund-completion{background:var(--pd-soft);color:var(--pd-muted);border-left:3px solid var(--pd-primary);padding:12px;border-radius:8px;font-size:.79rem;line-height:1.5}
+@media(max-width:950px){.premium-admin.pd-refunds .refund-workbench{grid-template-columns:1fr}.premium-admin .premium-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.premium-admin{gap:14px}.premium-admin .premium-hero{gap:12px;padding:20px;border-radius:16px}.premium-hero-emblem{width:52px;height:52px;border-radius:15px}.premium-hero-emblem svg{width:27px}.premium-admin .premium-kpi{padding:12px;gap:7px}.premium-kpi>span{width:32px;height:32px}.premium-admin .premium-panel{padding:14px;border-radius:15px}.premium-section-heading{gap:9px;flex-wrap:wrap}.premium-section-icon{width:34px;height:34px}.tm-conversions{gap:6px}.tm-unit{padding:8px;font-size:.68rem}.tm-unit .field{font-size:1rem;padding:8px}.refund-receipt-grid{gap:6px}.refund-receipt-grid strong{font-size:.85rem}.premium-admin button{white-space:normal}.refund-record-amount{justify-items:start}.premium-admin .refund-filters>svg{display:none}}
+@media(max-width:360px){.premium-hero-emblem{display:none}.tm-conversions{grid-template-columns:1fr}.refund-receipt-grid{grid-template-columns:1fr}}

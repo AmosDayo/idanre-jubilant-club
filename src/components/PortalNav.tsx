@@ -307,7 +307,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     "Club finances":[
       {label:"Financial overview",tabs:[["Overview",finance]]},
       {label:"Member finances",tabs:[["Statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["My statement",finance+"/mine"],["Financial register",finance+"/register"]]},
-      {label:financeEditor?"Financial management":"Payments",tabs:[...(financeEditor?[["Post entries",finance+"/manage"]]:[]),["Payments","/dashboard/payments"],...(financeEditor?[["Refunds",finance+"/refunds"],["Billing schedules",office+"/billing"]]:[]),...(canApprove?[["Expense approvals",office+"/approvals"]]:[])]},
+      {label:financeEditor?"Financial management":"Payments",tabs:[...(financeEditor?[["Ledger operations",finance+"/manage"]]:[]),["Payments","/dashboard/payments"],...(financeEditor?[["Refunds",finance+"/refunds"],["Billing",office+"/billing"]]:[]),...(canApprove?[["Expense approvals",office+"/approvals"]]:[])]},
       {label:"Financial ledger",tabs:[["Transactions",finance+"/transactions"],["Ledger audit",finance+"/audit"]]},
       {label:"Investments",tabs:[["Investments",finance+"/investments"]]},
       {label:"Reports",tabs:[["Reports",finance+"/reports"]]}

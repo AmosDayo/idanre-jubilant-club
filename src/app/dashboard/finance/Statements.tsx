@@ -1,5 +1,5 @@
 "use client";
-import { UserRound, Users, ClipboardList } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
@@ -15,8 +15,8 @@ export default function Statements({
   initial: string;
   onChanged:()=>Promise<void>;
 }) {
-  const [view, change] = useState(["mine","register","members"].includes(initial)?initial:"members"),
-    [year, filter] = useState(""),
+  const view = ["mine","register","members"].includes(initial)?initial:"members";
+  const [year, filter] = useState(""),
     [search, query] = useState(""),
     [selected, pick] = useState(data.me);
   useEffect(() => {
@@ -73,34 +73,6 @@ export default function Statements({
   return (
     <section className="statements pd-page space-y-4"><header className="pd-intro"><div><h2>Contribution statements</h2><p>Review charges, receipts and outstanding balances by member and billing year.</p></div><ClipboardList size={32}/></header>
       <div className="controls">
-        <div className="view-switch">
-          {[
-            ["mine", "My statement"],
-            ["members", "Member statements"],
-            ["register", "Financial register"],
-          ].map(([v, t]) => (
-            <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => {
-                if(v==="mine"){location.href="/dashboard/ledger";return;}
-                change(v);
-                go(0);
-                find(false);
-                query("");
-              }}
-            >
-              {v === "mine" ? (
-                <UserRound size={16} />
-              ) : v === "members" ? (
-                <Users size={16} />
-              ) : (
-                <ClipboardList size={16} />
-              )}{" "}
-              {t}
-            </button>
-          ))}
-        </div>
         <details>
           <summary>More options</summary>{" "}
           <nav className="flex flex-wrap gap-4 text-sm">
@@ -281,9 +253,7 @@ export default function Statements({
                   <td data-label="Member">
                     <button
                       onClick={() => {
-                        pick(key);
-                        change("members");
-                        query("");
+                        location.href="/dashboard/finance/members?member="+encodeURIComponent(key)+(data.mode==="test"?"&mode=test":"");
                       }}
                     >
                       {n}

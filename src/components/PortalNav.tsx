@@ -96,6 +96,7 @@ const icons: Record<string, LucideIcon> = {
   "Manage documents": FileText,
   "Secretary access": Wallet,
   "Audit trail": History,
+  "Test Mode": ShieldCheck,
   "Club details": SlidersHorizontal,
   "Content management": FilePenLine,
   Media: Photo,
@@ -291,7 +292,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     "Elections & governance":[["Executive Officers",office+"/officers"],["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"],["Constitution","/resources?q=constitution"]],
     Welfare:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
     "Communications & resources":[["Announcements","/updates"],["Document library","/resources"],...(admin?[["Manage events","/admin/events"],["Manage announcements","/admin/announcements"],["Manage documents","/admin/resources"]]:[])],
-    ...(admin||role==="Auditor"?{"Administration":[...(admin?[["Roles & permissions","/admin/roles"],["Audit trail","/admin/audit-log"],["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]:[]),["Officer activity",office+"/audit"]]}:{})
+    ...(admin||role==="Auditor"?{"Administration":[...(admin?[["Roles & permissions","/admin/roles"],["Audit trail","/admin/audit-log"],["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"],["Test Mode","/admin/test-mode"]]:[]),["Officer activity",office+"/audit"]]}:{})
   };
   const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const links = [...Object.values(groups).flat(),...direct];

@@ -1,6 +1,7 @@
 "use client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
 
+import FinancialMode from "@/components/FinancialMode";
 import MemberEntries from "@/components/MemberEntries";
 import MemberStatements from "./Statements";
 import {
@@ -389,7 +390,8 @@ export default function Finance({ section }: { section: string }) {
     <main className="fin finance-premium" id="main-content">
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className="wrap">
-        <section className="finance-info financial-mode-bar"><div><strong>{mode==="test"?"TEST FINANCIAL DATA — READ ONLY":"OFFICIAL FINANCIAL DATA"}</strong><p>{mode==="test"?"Confirmed dummy records only. Posting, refunds and official publication are disabled.":"Confirmed test records are excluded from official figures."}</p></div>{data.admin&&data.verified&&!["Manage","Refunds"].includes(tab)&&<label>Financial dataset<select aria-label="Financial dataset" value={mode} onChange={e=>{const next=e.target.value as "official"|"test";set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}><option value="official">Official</option><option value="test">Test only</option></select></label>}</section>
+        {data.verified&&(data.admin||data.me===data.secretary)&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={next=>{set(null);setMode(next);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);}}/></div>}
+
         {tab !== "Overview" && (
           <>
             <header>

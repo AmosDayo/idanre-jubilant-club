@@ -135,6 +135,17 @@ const icons: Record<string, LucideIcon> = {
   "Advisory polls": ClipboardCheck,
   "Knowledge Centre": Sparkles,
   "Ask Jubilant": Sparkles,
+  "Membership management": UserCog,
+  "Member finances": BookOpen,
+  "Financial management": Wallet,
+  "Financial ledger": Receipt,
+  "Leadership & governance": ShieldCheck,
+  "Elections & voting": Vote,
+  "Document centre": FolderOpen,
+  "Website management": Globe2,
+  "System management": Settings,
+  "My Account": UserRound,
+  Payments: Receipt,
 };
 export default function PortalNav(props: { admin?: boolean; userId?: string }) {
   return <Suspense fallback={null}><PortalNavigation {...props}/></Suspense>;
@@ -285,30 +296,72 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     };
   }, [q]);
   const financeEditor=admin||role==="Financial Secretary";
-  const groups: Record<string,string[][]> = {
-    Membership:[["Member directory","/members"],["Accountability","/dashboard/accountability"],["Birthdays & celebrations","/dashboard/community"],...(admin?[["Applications","/admin/applications"],["Manage members","/admin/members"]]:[])],
-    "Club finances":[["Financial overview",finance],[financeEditor?"Review & submit payments":"Submit & track payments","/dashboard/payments"],...(financeEditor?[["Manage finances",finance+"/manage"],["Refunds",finance+"/refunds"],["Billing schedules",office+"/billing"]]:[]),...((admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role))?[["Expense approvals",office+"/approvals"]]:[]),["Member statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Transactions",finance+"/transactions"],["Investments",finance+"/investments"],["Reports",finance+"/reports"],["Ledger audit",finance+"/audit"]],
-    "Club operations":[["Meetings & minutes",office+"/meetings"],["Projects",office+"/projects"],["Events","/events"],["Club office",office]],
-    "Elections & governance":[["Executive Officers",office+"/officers"],["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"],["Constitution","/resources?q=constitution"]],
-    Welfare:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]],
-    "Communications & resources":[["Announcements","/updates"],["Document library","/resources"],...(admin?[["Manage events","/admin/events"],["Manage announcements","/admin/announcements"],["Manage documents","/admin/resources"]]:[])],
-    ...(admin||role==="Auditor"?{"Administration":[...(admin?[["Roles & permissions","/admin/roles"],["Audit trail","/admin/audit-log"],["Content management","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"],["Test Mode","/admin/test-mode"]]:[]),["Officer activity",office+"/audit"]]}:{})
+  const canApprove=admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role);
+  type Destination={label:string;tabs:string[][]};
+  const workspaces:Record<string,Destination[]>={
+    Membership:[
+      {label:"Member directory",tabs:[["Directory","/members"]]},
+      ...(admin?[{label:"Membership management",tabs:[["Manage members","/admin/members"],["Applications","/admin/applications"]]}]:[]),
+      {label:"Accountability",tabs:[["Accountability","/dashboard/accountability"]]},
+      {label:"Birthdays & celebrations",tabs:[["Celebrations","/dashboard/community"]]}
+    ],
+    "Club finances":[
+      {label:"Financial overview",tabs:[["Overview",finance]]},
+      {label:"Member finances",tabs:[["Statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["My statement",finance+"/mine"],["Financial register",finance+"/register"]]},
+      {label:financeEditor?"Financial management":"Payments",tabs:[...(financeEditor?[["Post entries",finance+"/manage"]]:[]),["Payments","/dashboard/payments"],...(financeEditor?[["Refunds",finance+"/refunds"],["Billing schedules",office+"/billing"]]:[]),...(canApprove?[["Expense approvals",office+"/approvals"]]:[])]},
+      {label:"Financial ledger",tabs:[["Transactions",finance+"/transactions"],["Ledger audit",finance+"/audit"]]},
+      {label:"Investments",tabs:[["Investments",finance+"/investments"]]},
+      {label:"Reports",tabs:[["Reports",finance+"/reports"]]}
+    ],
+    "Club operations":[
+      {label:"Meetings & minutes",tabs:[["Meetings",office+"/meetings"]]},
+      {label:"Projects",tabs:[["Projects",office+"/projects"]]},
+      {label:"Events",tabs:[["Events","/events"],...(admin?[["Manage events","/admin/events"]]:[])]},
+      {label:"Club office",tabs:[["Club office",office]]}
+    ],
+    "Elections & governance":[
+      {label:"Leadership & governance",tabs:[["Executive officers",office+"/officers"],...(admin?[["Roles & permissions","/admin/roles"]]:[])]},
+      {label:"Elections & voting",tabs:[["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]]}
+    ],
+    Welfare:[{label:"Welfare",tabs:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]]}],
+    "Communications & resources":[
+      {label:"Communications",tabs:[["Announcements","/updates"],...(admin?[["Manage announcements","/admin/announcements"]]:[])]},
+      {label:"Document centre",tabs:[["Document library","/resources"],["Constitution","/resources?q=constitution"],...(admin?[["Manage documents","/admin/resources"]]:[])]}
+    ],
+    ...(admin||role==="Auditor"?{Administration:[
+      ...(admin?[
+        {label:"Website management",tabs:[["Content","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"]]},
+        {label:"System management",tabs:[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"],["Test Mode","/admin/test-mode"]]},
+        {label:"Audit trail",tabs:[["Administrative audit","/admin/audit-log"],["Officer activity",office+"/audit"]]}
+      ]:[{label:"Officer activity",tabs:[["Officer activity",office+"/audit"]]}])
+    ]}:{})
   };
-  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["Settings",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
-  const links = [...Object.values(groups).flat(),...direct];
-  function isCurrent(href: string) {
-    const [route, query] = href.split("?");
-    if (route !== path) return false;
-    if (query) return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
-    return !(route === election && params.get("view")==="history") && !(route === "/resources" && params.get("q")==="constitution");
+  const groups:Record<string,string[][]>=Object.fromEntries(Object.entries(workspaces).map(([group,items])=>[group,items.map(item=>[item.label,item.tabs[0][1]])]));
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account",admin?"/admin/settings":"/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const allWorkspaces=Object.values(workspaces).flat();
+  const links=[...Object.values(groups).flat(),...allWorkspaces.flatMap(w=>w.tabs),...direct];
+  function exactCurrent(href:string){
+    const [route,query]=href.split("?");
+    if(route!==path)return false;
+    if(query)return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
+    return !(route===election&&params.get("view")==="history")&&!(route==="/resources"&&params.get("q")==="constitution");
   }
-  function groupCurrent(items: string[][]) {
-    return items.some(([,href])=>isCurrent(href)) || (items.some(([,href])=>href==="/members") && path.startsWith("/members/") && path!=="/members/"+accountId);
+  const currentWorkspace=allWorkspaces.find(w=>w.tabs.some(([,href])=>exactCurrent(href)));
+  const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings",admin?"/admin/settings":"/dashboard/settings"]];
+  const accountCurrent=accountTabs.some(([,href])=>exactCurrent(href));
+  const activeTabs=currentWorkspace?.tabs??(accountCurrent?accountTabs:[]);
+  const tabHref=(href:string)=>{if(!admin||params.get("mode")!=="test"||!href.startsWith(finance+"/")||[finance+"/manage",finance+"/refunds"].includes(href))return href;return href+(href.includes("?")?"&":"?")+"mode=test";};
+  function isCurrent(href:string){
+    if(exactCurrent(href))return true;
+    return allWorkspaces.some(w=>w.tabs[0][1]===href&&w.tabs.some(([,url])=>exactCurrent(url)))||(href===(admin?"/admin/settings":"/dashboard/settings")&&accountCurrent);
+  }
+  function groupCurrent(items:string[][]){
+    return items.some(([,href])=>isCurrent(href))||(items.some(([,href])=>href==="/members")&&path.startsWith("/members/")&&path!=="/members/"+accountId);
   }
   const activeGroup = Object.entries(groups).find(([,items])=>groupCurrent(items))?.[0];
   useEffect(()=>{if(activeGroup) expand(old=>old.includes(activeGroup)?old:[...old,activeGroup]);},[activeGroup]);
   const suggestions = Array.from(new Map([[ "Dashboard",home],...links,...hits].filter(([label])=>label?.toLowerCase().includes(q.trim().toLowerCase())).map(item=>[item.join("|"),item])).values()).slice(0,12);
-  const crumb = links.find(([,href])=>isCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
+  const crumb = activeTabs.find(([,href])=>exactCurrent(href))?.[0] || links.find(([,href])=>exactCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
   const groupLanding = activeGroup ? groups[activeGroup]?.[0] : undefined;
   useEffect(()=>setHighlight(0),[q,hits]);
   function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
@@ -386,6 +439,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         </button>
         <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
       </div>
+      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{currentWorkspace?.label??"My Account"}</span></div><nav aria-label="Workspace sections" className="workspace-tabs">{activeTabs.map(([label,href])=><Link key={href} href={tabHref(href)} aria-current={exactCurrent(href)?"page":undefined}>{label}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"

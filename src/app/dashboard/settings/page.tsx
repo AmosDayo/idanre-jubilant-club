@@ -1,3 +1,4 @@
+import WhatsAppPreferences from "@/components/WhatsAppPreferences";
 import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
 import { Settings as PageIcon } from "lucide-react";
@@ -108,6 +109,7 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
+          <WhatsAppPreferences/>
         </div>
       </main>
     </>

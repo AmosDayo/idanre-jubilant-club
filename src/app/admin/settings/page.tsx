@@ -1,2 +1,3 @@
+import WhatsAppPreferences from "@/components/WhatsAppPreferences";
 import AdminWorkspace,{WorkspaceSection} from "@/components/AdminWorkspace";import AdminContentEditor from "@/components/AdminContentEditor";
-export default function Page(){return <AdminWorkspace kind="settings" title="Social & contact settings" description="Manage official contact details and public social destinations."><WorkspaceSection title="Public contact information"><AdminContentEditor section="settings"/></WorkspaceSection></AdminWorkspace>}
+export default function Page(){return <AdminWorkspace kind="settings" title="Social & contact settings" description="Manage official contact details and public social destinations."><WorkspaceSection title="Public contact information"><AdminContentEditor section="settings"/></WorkspaceSection><WorkspaceSection title="Financial notifications"><WhatsAppPreferences admin/></WorkspaceSection></AdminWorkspace>}

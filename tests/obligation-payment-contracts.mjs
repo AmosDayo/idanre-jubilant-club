@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const sql=readFileSync('supabase/obligation_payment_allocations.sql','utf8');
+const ui=readFileSync('src/components/PaymentSubmissions.tsx','utf8');
+assert.match(sql,/payment_seq bigint primary key/);
+assert.match(sql,/obligation_seq bigint not null/);
+assert.match(sql,/validate_obligation_allocations\(s.member,s.allocations\)/);
+assert.match(sql,/s.member=actor or s.submitted_by=actor/);
+assert.match(sql,/r.kind='Refund' and r.target=p.seq/);
+assert.match(sql,/guard_allocated_charge_reversal before insert/);
+assert.match(ui,/club_payment_submit_obligations/);
+assert.match(ui,/club_payment_obligations/);
+console.log('Obligation allocation source contracts passed');

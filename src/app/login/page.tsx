@@ -251,7 +251,7 @@ export default function LoginPage() {
           )}
         </button>
       </form>
-      <details className="mt-4"><summary>Accessibility and text size</summary><AccessibilityControls compact/></details>
+      <p className="mt-4"><a className="underline" href="/ijc-public-guide.html">Public help guide (available offline after setup)</a></p><details className="mt-4"><summary>Accessibility and text size</summary><AccessibilityControls compact/></details>
       <div className="access-switch">
         New to the club? <Link href="/signup">Apply for membership</Link>
       </div>

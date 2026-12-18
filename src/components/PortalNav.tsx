@@ -336,7 +336,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ]}:{})
   };
   const groups:Record<string,string[][]>=Object.fromEntries(Object.entries(workspaces).map(([group,items])=>[group,items.map(item=>[item.label,item.tabs[0][1]])]));
-  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],["Help","/dashboard/help"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const allWorkspaces=Object.values(workspaces).flat();
   const links=[...Object.values(groups).flat(),...allWorkspaces.flatMap(w=>w.tabs),...direct];
   function exactCurrent(href:string){
@@ -368,8 +368,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ["Home", home, House],
     ["Finances", finance, Wallet],
 
-    ["Members", "/members", Users],
-    ["Activities", "/events", CalendarDays],
+    ["Events", "/events", CalendarDays],
+    ["Alerts", "/dashboard/notifications", Bell],
   ] as const;
   return (
     <div
@@ -557,7 +557,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             aria-current={path === href ? "page" : undefined}
           >
             <Icon size={20} />
-            {label}
+            {label}{label==="Alerts"&&unread>0&&<span aria-label={unread+" unread notifications"}> ({unread>99?"99+":unread})</span>}
           </Link>
         ))}
         <button

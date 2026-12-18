@@ -1,3 +1,4 @@
+import MemberWelcomeGuide from "@/components/MemberWelcomeGuide";
 import MemberWorkspace from "@/components/MemberWorkspace";
 import MyResponsibilities from "@/components/MyResponsibilities";
 import { displayClubPosition } from "@/lib/club-position";
@@ -8,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  CalendarDays,
+  CalendarDays, Wallet, Bell, Users, Vote, HelpCircle, Receipt,
   CheckCircle2,
   Settings,
   ShieldCheck,
@@ -156,7 +157,7 @@ export default async function DashboardPage() {
             )}
             <section
               aria-label="Membership summary"
-              className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              className="ijc-member-detail mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             >
               <Stat
                 title="Membership status"
@@ -187,8 +188,10 @@ export default async function DashboardPage() {
             </section>
           </section>
 
+          {active && <MemberWelcomeGuide memberId={user.id}/>}
+          {active && <section className="ijc-simple-home" aria-label="Essential member services"><article className="panel p-5"><h2>My outstanding balance</h2><p className="text-3xl font-semibold">{personalFinance?.data?.mode==="personal"?money(mine.reduce((a,b)=>a+Math.max(0,b.due-b.paid),0)):"Balance unavailable"}</p><p>Check your dues and levies or submit a payment you have already made.</p><Link className="btn btn-primary mt-3" href="/dashboard/payments">Submit payment</Link></article><nav className="ijc-home-actions" aria-label="Common member actions">{[["My statement","/dashboard/ledger",Receipt],["Events","/events",CalendarDays],["Notifications","/dashboard/notifications",Bell],["Club members","/members",Users],["Voting","/dashboard/elections",Vote],["Get help","/dashboard/help",HelpCircle]].map(([label,href,Icon])=>{const Symbol=Icon as typeof Receipt;return <Link key={String(href)} href={String(href)}><Symbol size={22} aria-hidden="true"/>{String(label)}</Link>})}</nav><Link className="panel p-5" href="/updates"><h2>Latest announcement</h2><p>{news?.[0]?.title||"No announcements yet"}</p></Link><Link className="underline" href="/dashboard/settings">Change accessibility and dashboard preferences</Link></section>}
           {active && (
-            <section className="mt-5 rounded-3xl bg-[#102b3f] p-6 text-white">
+            <section className="ijc-member-detail mt-5 rounded-3xl bg-[#102b3f] p-6 text-white">
               <p className="text-amber-200">
                 Member {profile.membership_number} · Joined {profile.join_date}
               </p>
@@ -235,11 +238,10 @@ export default async function DashboardPage() {
               </div>
             </section>
           )}
-          {active && <section aria-label="Quick actions" className="panel mt-5 p-5"><h2 className="serif text-2xl">What would you like to do?</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[[role==="Financial Secretary"?"Review payments":"Submit a payment","/dashboard/payments"],["Check my balance","/dashboard/ledger"],["Find a member","/members"],["Update my profile","/dashboard/settings"]].map(([label,href])=><Link key={href} href={href} className="btn btn-outline w-full">{label} →</Link>)}</div></section>}
-          {active && <MemberWorkspace id={user.id}/>}
+          {active && <div className="ijc-member-detail"><MemberWorkspace id={user.id}/></div>}
           {active && (
             <>
-              <section className="mt-5 grid gap-4 sm:grid-cols-2">
+              <section className="ijc-member-detail mt-5 grid gap-4 sm:grid-cols-2">
                 <MyResponsibilities role={role||"Member"} pending={openActionCount}/>
                 <Link
                   href="/dashboard/finance/investments"
@@ -263,7 +265,7 @@ export default async function DashboardPage() {
                 </Link>
               </section>
               {model && (
-                <section className="panel mt-5 p-5">
+                <section className="ijc-member-detail panel mt-5 p-5">
                   <h2 className="serif text-2xl">My recent payments</h2>
                   {model.live
                     .filter((e) => e.kind === "Payment" && e.member === user.id)
@@ -293,7 +295,7 @@ export default async function DashboardPage() {
           )}
           <section
             aria-labelledby="profile-card-title"
-            className="panel mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"
+            className="ijc-member-detail panel mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7"
           >
             <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl font-semibold text-[#075e4b]">
               {avatarPreviewUrl ? (
@@ -350,7 +352,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
+          <div className="ijc-member-detail mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
             <section
               aria-labelledby="recent-activity-title"
               className="panel min-w-0 p-5 md:p-7"

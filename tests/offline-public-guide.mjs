@@ -1,0 +1,5 @@
+import assert from "node:assert/strict";import {readFileSync} from "node:fs";import vm from "node:vm";
+const handlers={},self={location:{origin:"https://club.example"},addEventListener:(name,fn)=>handlers[name]=fn};let cached=null;
+vm.runInNewContext(readFileSync("public/ijc-offline-worker.js","utf8"),{self,URL,Request,caches:{open:async()=>({match:async()=>({public:true})})}});
+for(const [method,url] of [["GET","/dashboard"],["GET","/dashboard/payments"],["GET","/api/cron/event-reminders"],["POST","/ijc-public-guide.html"],["GET","/ijc-public-guide.html?private=1"],["GET","https://external.example/ijc-public-guide.html"]]){let intercepted=false;handlers.fetch({request:{method,url:new URL(url,self.location.origin).href},respondWith:()=>intercepted=true});assert.equal(intercepted,false,url);}
+handlers.fetch({request:{method:"GET",url:self.location.origin+"/ijc-public-guide.html"},respondWith:p=>cached=p});assert.equal((await cached).public,true);assert.match(readFileSync("public/ijc-public-guide.html","utf8"),/lang="yo"/);console.log("Offline public help allowlist, private-route exclusion and Yoruba guide passed");

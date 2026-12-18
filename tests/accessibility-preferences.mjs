@@ -1,0 +1,8 @@
+import assert from "node:assert/strict";import {readFileSync} from "node:fs";import ts from "typescript";
+const read=p=>readFileSync(p,"utf8");
+const js=ts.transpileModule(read("src/lib/accessibility.ts"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {normalizePreferences,defaults,savePreferences,readPreferences}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
+assert.deepEqual(normalizePreferences(null),defaults);assert.deepEqual(normalizePreferences({size:"invalid",contrast:"true",simple:1}),defaults);
+const store=new Map();globalThis.localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};globalThis.document={documentElement:{dataset:{}}};globalThis.window=new EventTarget();
+const custom={size:"extra",contrast:true,motion:true,simple:true,lowData:true};assert.equal(savePreferences(custom),true);assert.deepEqual(readPreferences(),custom);assert.equal(document.documentElement.dataset.ijcText,"extra");assert.equal(document.documentElement.dataset.ijcLowData,"true");
+const dashboard=read("src/app/dashboard/page.tsx");assert.match(dashboard,/active && <section className="ijc-simple-home"/);assert.match(dashboard,/personalFinance\?\.data\?\.mode==="personal"/);assert.match(dashboard,/\/dashboard\/payments/);assert.match(read("src/app/layout.tsx"),/AccessibilityRuntime/);assert.match(read("src/app/accessibility.css"),/forced-colors:active/);assert.match(read("src/components/PortalNav.tsx"),/\["Alerts", "\/dashboard\/notifications", Bell\]/);assert.match(read("src/app/dashboard/help/page.tsx"),/auth.getUser/);console.log("Accessibility preferences, safe defaults and essential member navigation passed");

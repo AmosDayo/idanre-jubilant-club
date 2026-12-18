@@ -11,7 +11,7 @@ import {
   Landmark as Bank,
   FileText,
   Settings,
-  Wallet, ShieldCheck, HandCoins, HeartHandshake, ClipboardList,
+  Wallet, ShieldCheck, HeartHandshake,
 } from "lucide-react";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
@@ -406,11 +406,6 @@ export default function Finance({ section,postingOnly=false }: { section: string
           </section>
         )}
         
-        {tab === "Reports" && (
-          <Link className="underline" href={"/dashboard/finance/audit"+(mode==="test"?"?mode=test":"")}>
-            Open audit trail →
-          </Link>
-        )}
         {tab === "Members" ? (
           <MemberStatements data={data} model={model} initial={section} onChanged={refresh} />
         ) : tab === "Overview" ? (
@@ -487,7 +482,6 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 <div className="finance-summary-grid">{[["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
               </article>
             )}
-            {isDues&&<div className="finance-stat-grid">{[["Total charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Total paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]].map(([label,amount])=><article key={label}><span>{label}</span><strong>{amount}</strong></article>)}</div>}
             {tab === "Investments" ? (
               <div className="finance-investments-grid">
                 {portfolio.map((e) => (
@@ -552,9 +546,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
             {!postingOnly&&tab==="Manage"&&<><section className="manage-metrics" aria-label="Ledger summary">{[
               ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
             ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
-            <section className="manage-actions" aria-label="Financial workspaces"><h2>Financial operations</h2><p>Choose a workspace or start a ledger entry.</p><div className="manage-action-grid">{[
-              ["Review payments","/dashboard/payments","Verify submitted payments"],["Billing & dues","/dashboard/office/billing","Manage billing schedules"],["Expense approvals","/dashboard/office/approvals","Initiate and independently review expenses"],["Transactions","/dashboard/finance/transactions","Review ledger records"],["Refunds","/dashboard/finance/refunds","Review refunded payments and accounting corrections"],["Investments","/dashboard/finance/investments","Monitor principal and returns"],["Reports & audit","/dashboard/finance/audit","Inspect the complete audit trail"]
-            ].map(([label,href,description])=><Link key={href} href={href}><strong>{label} →</strong><span>{description}</span></Link>)}</div></section></>}
+            </>}
             <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"New ledger entry"}</h2><p>Select a transaction type and complete the details below.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
             {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
             {data.admin && !data.secretary && (
@@ -562,7 +554,6 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
               </p>
             )}
-            {section==="manage"&&<div className="lp-links"><Link href="/dashboard/payments"><HandCoins size={18}/><span><strong>Review submitted payments</strong><small>Approve online member submissions separately.</small></span><span aria-hidden="true">→</span></Link><Link href="/dashboard/office/approvals"><ClipboardList size={18}/><span><strong>Expense approvals</strong><small>Submit and independently review expenditure.</small></span><span aria-hidden="true">→</span></Link></div>}
 
             <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>
             {editor && section==="manage" && (

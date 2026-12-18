@@ -74,12 +74,8 @@ export default function Statements({
     <section className="statements pd-page space-y-4">
       <div className="controls">
         <details>
-          <summary>More options</summary>{" "}
+          <summary>Related records and disputes</summary>{" "}
           <nav className="flex flex-wrap gap-4 text-sm">
-            <Link href={"/dashboard/finance/dues"+(data.mode==="test"?"?mode=test":"")}>Dues by month</Link>
-            <Link href={"/dashboard/finance/outstanding"+(data.mode==="test"?"?mode=test":"")}>
-              Outstanding balances
-            </Link>
             <Link href="/dashboard/office/disputes">Payment disputes</Link>
             {!data.admin && (
               <Link href="/dashboard/ledger">My historical contributions</Link>

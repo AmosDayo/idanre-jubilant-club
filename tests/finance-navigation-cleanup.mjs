@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(p,"utf8");
+const f=read("src/app/dashboard/finance/Finance.tsx"), s=read("src/app/dashboard/finance/Statements.tsx"), p=read("src/components/PaymentSubmissions.tsx"), nav=read("src/components/PortalNav.tsx");
+assert.doesNotMatch(f,/aria-label="Financial workspaces"|className="lp-links"|Open audit trail →|className="finance-stat-grid"/);
+assert.match(f,/aria-label="Ledger summary"/);
+assert.match(f,/aria-label="Choose entry type"/);
+assert.match(f,/aria-label="Filtered ledger summary"/);
+assert.doesNotMatch(s,/Dues by month<\/Link>|Outstanding balances\s*<\/Link>/);
+assert.match(s,/\/dashboard\/office\/disputes/);
+assert.match(s,/\/dashboard\/finance\/refunds\?receipt=/);
+assert.equal((p.match(/href="#submit-payment"/g)||[]).length,1);
+assert.equal((p.match(/href="\/dashboard\/finance"/g)||[]).length,1);
+assert.match(p,/\/dashboard\/payments\?view=contributions/);
+assert.match(p,/id="payment-register"/);
+assert.match(p,/Please submit each bank transaction only once/);
+for(const route of ["manage","dues","outstanding","transactions","audit","refunds","reports"])assert.ok(nav.includes('finance+"/'+route+'"'),route+" navigation preserved");
+console.log("Finance navigation deduplication and workflow preservation contracts passed");

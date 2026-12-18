@@ -1,3 +1,4 @@
+import {AccessibilityRuntime} from "@/components/AccessibilityControls";
 import AutomaticPageRefresh from "@/components/AutomaticPageRefresh";
 import Assistant from "@/components/Assistant";
 import PortalSession from "@/components/PortalSession";
@@ -11,6 +12,7 @@ import "./responsive.css";
 import "./mobile-system.css";
 import "./public-experience.css";
 import "./portal-design.css";
+import "./accessibility.css";
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",
@@ -39,6 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable+" "+playfair.variable}>
       <body>
+        <AccessibilityRuntime/>
         {children}
         <PortalSession />
         <AutomaticPageRefresh />

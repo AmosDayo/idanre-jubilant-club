@@ -1,3 +1,4 @@
+import AccessibilityControls from "@/components/AccessibilityControls";
 import WhatsAppPreferences from "@/components/WhatsAppPreferences";
 import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
@@ -109,6 +110,7 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
+          <AccessibilityControls/>
           <WhatsAppPreferences/>
         </div>
       </main>

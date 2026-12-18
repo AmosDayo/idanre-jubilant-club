@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AccessibilityControls from "@/components/AccessibilityControls";
 import AccessField from "@/components/AccessField";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 
@@ -250,6 +251,7 @@ export default function LoginPage() {
           )}
         </button>
       </form>
+      <details className="mt-4"><summary>Accessibility and text size</summary><AccessibilityControls compact/></details>
       <div className="access-switch">
         New to the club? <Link href="/signup">Apply for membership</Link>
       </div>

@@ -1,3 +1,4 @@
+import {sendFinanceWhatsApp} from "@/lib/server/finance-whatsapp";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {runMeetingJob} from "@/lib/server/meeting-worker";
@@ -38,6 +39,7 @@ export async function GET(request:Request){
   }
  }catch{failures.push("Unexpected automation failure");}
  try{await runMeetingJob(db);}catch{console.error("Meeting queue processing failed");failures.push("Meeting processing could not be completed");}
+ try{await sendFinanceWhatsApp(db);}catch{failures.push("WhatsApp delivery processing failed");}
  const status=failures.length?"Failed":"Success";
  const finished=await db.from("club_automation_runs").update({status,finished_at:new Date().toISOString(),dues_created:dues,events_reminded:reminded,recipients,notifications_created:notifications,email_sent:emailSent,email_pending:emailPending,error_detail:failures.join("; ").slice(0,500)}).eq("id",id).select("id").single();
  if(finished.error){console.error("Automation audit finish failed",finished.error.code);return NextResponse.json({error:"Execution outcome could not be recorded",id},{status:500});}

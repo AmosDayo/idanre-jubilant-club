@@ -64,7 +64,7 @@ begin
    or n>greatest(0,least(b.amount-b.paid-b.legacy_unallocated,b.month_remaining))
   then raise exception 'Allocation exceeds confirmed outstanding obligation'; end if;
  end loop;
- if exists(select 1 from jsonb_array_elements(p_allocations) x join club_ops.obligation_balances b on b.seq=(x->>'obligation_seq')::bigint group by b.period,b.month_remaining having sum((x->>'amount')::numeric)>b.month_remaining) then raise exception 'Allocation exceeds monthly outstanding balance'; end if;
+ if exists(select 1 from jsonb_array_elements(p_allocations) x join club_ops.obligation_balances ob on ob.seq=(x->>'obligation_seq')::bigint group by ob.period,ob.month_remaining having sum((x->>'amount')::numeric)>ob.month_remaining) then raise exception 'Allocation exceeds monthly outstanding balance'; end if;
 end $$;
 revoke all on function club_ops.validate_obligation_allocations(uuid,jsonb) from public,anon,authenticated;
 

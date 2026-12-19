@@ -1,4 +1,4 @@
-name: Phone and tablet signup patch verification
+name: WebKit signup layout confirmation
 on:
   pull_request:
     branches: [main]
@@ -74,14 +74,25 @@ jobs:
             for (const [target, origin] of [['patched', base], ['live', 'https://idanrejubilantclub.vercel.app']]) {
             await check(label + ' ' + target + ' signup to review', async () => {
               await page.goto(origin + '/signup', { waitUntil: 'load', timeout: 20000 });
-              page.setDefaultTimeout(8000);
-              await page.locator('input[autocomplete="name"]').fill('Layout QA');
-              await page.locator('input[type="email"]').fill('layout-qa@example.com');
-              await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
-              await page.getByRole('heading', { name: 'Account security', exact: true }).waitFor();
-              await page.locator('input[type="password"]').fill('Layout-QA-Use-Only-2026!');
-              await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
-              await page.getByRole('heading', { name: 'Review application' }).waitFor({ timeout: 8000 });
+              page.setDefaultTimeout(5000);
+              const fullName = page.locator('#signup-name');
+              const email = page.locator('#signup-email');
+              const password = page.locator('#signup-password');
+              await fullName.pressSequentially('Layout QA');
+              await email.pressSequentially('layout-qa@example.com');
+              assert.ok(await email.evaluate(el => el.validity.valid && el.value.length > 0),
+                'Unable to enter a valid email in WebKit');
+              await email.press('Enter');
+              await page.getByRole('heading', { name: 'Account security', exact: true }).waitFor().catch(() => {
+                throw new Error('WebKit could not advance from member details');
+              });
+              await password.pressSequentially('Layout-QA-Use-Only-2026!');
+              const next = page.getByRole('button', { name: 'Continue', exact: true });
+              assert.ok(await next.isEnabled(), 'WebKit did not enable Continue after password entry');
+              await password.press('Enter');
+              await page.getByRole('heading', { name: 'Review application', exact: true }).waitFor().catch(() => {
+                throw new Error('WebKit could not advance from account security');
+              });
               const control = page.getByRole('button', { name: 'Submit application' });
               const box = await control.boundingBox();
               assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1,

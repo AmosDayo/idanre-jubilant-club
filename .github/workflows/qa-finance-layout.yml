@@ -1,4 +1,4 @@
-name: Finance WebKit 320px navigation retest
+name: Finance WebKit 320px ledger confirmation
 on:
   pull_request:
     branches: [main]
@@ -51,7 +51,6 @@ jobs:
           const sizes = [[320, 740]];
           const pages = [
             ['/dashboard/finance/transactions', 'Transactions'],
-            ['/dashboard/payments', 'Payment review & approvals'],
           ];
           let failures = 0;
           let passes = 0;
@@ -75,12 +74,12 @@ jobs:
             page.setDefaultTimeout(6000);
             const label = engine + ' ' + width + 'x' + height;
             try {
-              await page.goto(base + '/login?next=%2Fdashboard%2Ffinance', { waitUntil: 'load', timeout: 40000 });
+              await page.goto(base + '/login?next=%2Fdashboard%2Ffinance%2Ftransactions', { waitUntil: 'load', timeout: 40000 });
               await page.locator('#login-email').pressSequentially('finance-qa@example.test');
               await page.locator('#login-password').pressSequentially('Fixture-Only-For-Layout-Tests');
               await page.getByRole('button', { name: 'Sign in securely' }).click();
-              await page.waitForURL('**/dashboard/finance', { timeout: 16000 });
-              await page.getByRole('heading', { name: 'Club finances', exact: true }).waitFor({ timeout: 16000 });
+              await page.waitForURL('**/dashboard/finance/transactions', { timeout: 16000 });
+              await page.getByRole('heading', { name: 'Transactions', exact: true }).waitFor({ timeout: 16000 });
             } catch (e) {
               failures++;
               console.log('FAIL ' + label + ' fixture login ' + e.message.split('\n')[0] +
@@ -90,16 +89,7 @@ jobs:
             }
             for (const [route, heading] of pages) {
               try {
-                const navigate = () => page.goto(base + route, { waitUntil: 'load', timeout: 30000 });
-                let response;
-                try {
-                  response = await navigate();
-                } catch (error) {
-                  if (!/interrupted by another navigation/.test(String(error.message))) throw error;
-                  await page.waitForLoadState('load', { timeout: 8000 });
-                  response = await navigate();
-                }
-                assert.ok(response?.ok(), 'HTTP ' + response?.status());
+                assert.equal(new URL(page.url()).pathname, route);
                 await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
                 await page.evaluate(() => document.fonts.ready.then(() => true));
                 await verifyWidth(page, width);

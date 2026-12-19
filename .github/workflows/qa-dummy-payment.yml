@@ -1,0 +1,119 @@
+name: Isolated dummy payment browser inspection
+on:
+  pull_request:
+    branches: [main]
+    paths: [qa/payment-workflow-fixture.mjs, .github/workflows/qa-dummy-payment.yml]
+permissions:
+  contents: read
+jobs:
+  end-to-end:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-audit --no-fund --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start isolated app and local SQL-backed fixture
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-dummy-payment-fixture
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          node qa/payment-workflow-fixture.mjs >/tmp/payment-fixture.log 2>&1 &
+          npm run dev -- --hostname 127.0.0.1 >/tmp/payment-app.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 10 http://127.0.0.1:54321/_qa/state -o /dev/null &&
+               curl -fsS --max-time 15 http://127.0.0.1:3000/login -o /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/payment-fixture.log /tmp/payment-app.log
+          exit 1
+      - name: Submit and approve one synthetic payment in separate sessions
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch();
+          const base='http://127.0.0.1:3000';
+          const reference='qa-browser-payment-001';
+          const state=async()=>{const response=await fetch('http://127.0.0.1:54321/_qa/state');assert.ok(response.ok);return response.json();};
+          async function session(email, title) {
+            const context=await browser.newContext();
+            const page=await context.newPage();
+            page.setDefaultTimeout(10000);
+            await page.goto(base+'/login?next=%2Fdashboard%2Fpayments',{waitUntil:'load'});
+            await page.locator('#login-email').fill(email);
+            await page.locator('#login-password').fill('Local-Finance-Workflow-QA-Only');
+            await page.getByRole('button',{name:'Sign in securely'}).click();
+            await page.getByRole('heading',{name:title,exact:true}).waitFor({timeout:25000});
+            return page;
+          }
+          async function card(page) {
+            const item=page.locator('article').filter({hasText:reference}).first();
+            await item.waitFor();
+            return item;
+          }
+          try {
+            const member=await session('member@example.test','Submit & track payments');
+            await member.getByRole('heading',{name:'My payment submissions'}).waitFor();
+            const obligation=member.getByRole('combobox',{name:'Obligation',exact:true});
+            await obligation.locator('option').filter({hasText:/Monthly dues/}).waitFor({state:'attached'});
+            await obligation.selectOption({label:await obligation.locator('option').filter({hasText:/Monthly dues/}).innerText()});
+            await member.getByLabel('Payment date').fill('2025-01-02');
+            await member.getByLabel('Bank transaction reference').fill(reference);
+            await member.getByRole('spinbutton',{name:/Amount/}).fill('40');
+            await member.getByRole('button',{name:'Submit payment for approval'}).click();
+            await member.getByText('Payment submitted. Your balance updates only after verification.',{exact:true}).waitFor();
+            const pending=await card(member);
+            await pending.getByText('Pending',{exact:true}).waitFor();
+            assert.equal(await pending.getByRole('button',{name:'Approve payment'}).count(),0);
+            let before=await state();
+            assert.equal(before.submission.status,'Pending');
+            assert.equal(Number(before.dues.paid),0);
+            assert.equal(Number(before.dues.available),100);
+            assert.deepEqual(before.receipts,[]);
+            console.log('PASS member submission is pending, cannot be self-approved, and does not change the ledger or balance');
+
+            const other=await session('other@example.test','Submit & track payments');
+            await other.getByText('No payment submissions recorded yet.',{exact:true}).waitFor();
+            assert.equal(await other.getByText(reference,{exact:false}).count(),0);
+            assert.equal(await other.getByRole('button',{name:'Approve payment'}).count(),0);
+            console.log('PASS unrelated member cannot see or review the submission');
+
+            const reviewer=await session('reviewer@example.test','Payment review & approvals');
+            const reviewItem=await card(reviewer);
+            await reviewItem.getByRole('button',{name:'Approve payment',exact:true}).click();
+            await reviewItem.getByLabel('Verification or rejection reason').fill('Synthetic bank reference verified for QA');
+            reviewer.once('dialog',dialog=>dialog.accept());
+            await reviewItem.getByRole('button',{name:'Confirm decision',exact:true}).click();
+            await reviewer.getByText('Decision recorded successfully.',{exact:true}).waitFor();
+            await reviewItem.getByText('Approved',{exact:true}).waitFor();
+            const after=await state();
+            assert.equal(after.submission.status,'Approved');
+            assert.equal(after.submission.reviewer,after.ids.reviewer);
+            assert.notEqual(after.submission.reviewer,after.ids.member);
+            assert.equal(after.receipts.length,1);
+            assert.ok(Number(after.receipts[0].seq)>0);
+            assert.equal(after.receipts[0].member,after.ids.member);
+            assert.equal(Number(after.receipts[0].amount),40);
+            assert.equal(Number(after.dues.paid),40);
+            assert.equal(Number(after.dues.available),60);
+            console.log('PASS independent approval posts exactly one linked receipt and reduces the outstanding balance from 100 to 60');
+
+            await member.reload({waitUntil:'load'});
+            await (await card(member)).getByText('Approved',{exact:true}).waitFor();
+            await (await card(member)).getByText(/Synthetic bank reference verified for QA/).waitFor();
+            await other.reload({waitUntil:'load'});
+            await other.getByText('No payment submissions recorded yet.',{exact:true}).waitFor();
+            console.log('PASS the submitting member sees the approval and the unrelated member still cannot see it');
+          } finally {
+            await browser.close();
+          }
+          NODE
+      - name: Report local logs on failure
+        if: failure()
+        run: tail -n 70 /tmp/payment-fixture.log /tmp/payment-app.log

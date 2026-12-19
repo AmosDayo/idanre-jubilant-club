@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import ResponsiveAccountNavigation from "@/components/ResponsiveAccountNavigation";
 import SocialBrandIcon from "@/components/SocialBrandIcon";
+import PublicNavigationDisclosure from "@/components/PublicNavigationDisclosure";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import { formatClubEventDateTime } from "@/lib/club-event-datetime";
 
@@ -327,7 +328,19 @@ export default async function PublicSite({
                 {[
                   ["Discover",["about","leadership","projects"]],
                   ["Explore",["events","gallery","finances"]],
-                ].map(([label,keys])=><details key={label as string} className="public-nav-group"><summary>{label as string}</summary><div>{publicNavigationLinks.filter(item=>(keys as string[]).some(key=>item.href==="/club/"+key)).map(item=><Link key={item.href} href={item.href} aria-current={item.current?"page":undefined}>{item.label}</Link>)}</div></details>)}
+                ].map(([label, keys]) => (
+                  <PublicNavigationDisclosure key={label as string} label={label as string}>
+                    <div>
+                      {publicNavigationLinks
+                        .filter((item) => (keys as string[]).some((key) => item.href === "/club/" + key))
+                        .map((item) => (
+                          <Link key={item.href} href={item.href} aria-current={item.current ? "page" : undefined}>
+                            {item.label}
+                          </Link>
+                        ))}
+                    </div>
+                  </PublicNavigationDisclosure>
+                ))}
                 <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}>Membership</Link>
                 <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}>Contact</Link>
               </nav>

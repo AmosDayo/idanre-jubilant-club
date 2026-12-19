@@ -23,6 +23,7 @@ const payload = Buffer.from(JSON.stringify({
 const unsigned = header + '.' + payload;
 const token = unsigned + '.' + createHmac('sha256', dbKey).update(unsigned).digest('base64url');
 const events = [
+  ...Array.from({length: 42}, (_, index) => ({ seq: 200 + index, kind: index % 2 === 0 ? 'Income' : 'Expense', amount: 100, note: 'Synthetic pagination record ' + index, member: null })),
   { seq: 100, kind: 'Income', amount: 25000, note: 'Community programme fundraising receipt with a representative long description', member: null },
   { seq: 101, kind: 'Dues', amount: 5000, note: 'Monthly membership dues for the layout test fixture', member: personId },
   { seq: 102, kind: 'Investment', amount: 4000, note: 'Fixed deposit for the community programme', member: null, maturity: '2027-06-01', rate: 9 },

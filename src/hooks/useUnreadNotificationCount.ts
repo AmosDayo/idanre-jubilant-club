@@ -31,7 +31,9 @@ export function useUnreadNotificationCount(userId?: string): number {
       if (!targetUserId) {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) {
-          console.error("Unable to verify member notification access.", error);
+          if (error.name !== "AuthSessionMissingError") {
+            console.error("Unable to verify member notification access.", error);
+          }
           return;
         }
         targetUserId = user?.id;

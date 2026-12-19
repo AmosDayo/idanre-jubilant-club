@@ -282,3 +282,14 @@
   background: #102b3f;
   color: white;
 }
+
+@media screen {
+  .fin .finance-table tr.finance-page-hidden {
+    display: none;
+  }
+}
+@media print {
+  .fin .finance-pagination {
+    display: none;
+  }
+}

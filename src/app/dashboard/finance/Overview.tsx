@@ -197,6 +197,9 @@ export default function Overview({
         </div>
       </section>
       <div className="fo-tools">
+        {mode === "official" && (
+          <Link className="fo-action" href="/dashboard/payments">Submit & track payments ↗</Link>
+        )}
         <label>
           Year
           <select value={year} onChange={(e) => period(e.target.value, "")}>

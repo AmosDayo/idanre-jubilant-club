@@ -367,7 +367,16 @@
 .access-note p {
   margin: 8px 0;
 }
+.access-actions {
+  flex-wrap: wrap;
+}
+.access-sheet .access-actions > .access-primary {
+  flex: 1 1 auto;
+  width: auto;
+}
 .access-actions > button:first-child:not(:only-child) {
+  flex: none;
+  white-space: nowrap;
   padding: 14px;
   font-weight: 600;
 }

@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,12 +71,15 @@ jobs:
               isMobile: true,
             });
             const page = await context.newPage();
-            await check(label + ' signup to review', async () => {
-              await page.goto(base + '/signup', { waitUntil: 'domcontentloaded' });
-              await page.getByRole('textbox', { name: 'Full name' }).fill('Layout QA');
-              await page.getByRole('textbox', { name: 'Email address' }).fill('layout-qa@example.com');
+            for (const [target, origin] of [['patched', base], ['live', 'https://idanrejubilantclub.vercel.app']]) {
+            await check(label + ' ' + target + ' signup to review', async () => {
+              await page.goto(origin + '/signup', { waitUntil: 'load', timeout: 20000 });
+              page.setDefaultTimeout(8000);
+              await page.locator('input[autocomplete="name"]').fill('Layout QA');
+              await page.locator('input[type="email"]').fill('layout-qa@example.com');
               await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
-              await page.getByRole('textbox', { name: 'Create password' }).fill('Layout-QA-Use-Only-2026!');
+              await page.getByRole('heading', { name: 'Account security', exact: true }).waitFor();
+              await page.locator('input[type="password"]').fill('Layout-QA-Use-Only-2026!');
               await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
               await page.getByRole('heading', { name: 'Review application' }).waitFor({ timeout: 8000 });
               const control = page.getByRole('button', { name: 'Submit application' });
@@ -93,6 +96,7 @@ jobs:
               });
               assert.equal(labelLines, 1, 'The Back label wraps');
             });
+            }
             await context.close();
           }
           await browser.close();

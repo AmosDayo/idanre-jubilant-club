@@ -17,8 +17,20 @@ type Member = {
   join_date: string | null;
 };
 
-export default function AdminMembers({ initialMembers, currentUserId, configuredPositions = [] }: { initialMembers: Member[]; currentUserId: string; configuredPositions?: string[] }) {
+export default function AdminMembers({
+  initialMembers,
+  initialTestAccountIds,
+  currentUserId,
+  configuredPositions = [],
+}: {
+  initialMembers: Member[];
+  initialTestAccountIds: string[] | null;
+  currentUserId: string;
+  configuredPositions?: string[];
+}) {
   const [members, setMembers] = useState(initialMembers);
+  const [testAccountIds, setTestAccountIds] = useState(initialTestAccountIds);
+  useEffect(() => setTestAccountIds(initialTestAccountIds), [initialTestAccountIds]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [position, setPosition] = useState("");
@@ -27,14 +39,25 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
   const [selected, setSelected] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [testPreview,setTestPreview]=useState<{marked:boolean;blocked:boolean;blocking_reasons?:string[];ledger_entries:number;cash_removed:number;dues_removed:number;refunds:number;submissions:number;contributions:number;attendance:number;rsvps:number;progress:number;notifications:number}|null>(null);
+  const [memberTestPreview, setMemberTestPreview] = useState<{memberId:string;marked:boolean;blocked:boolean;blocking_reasons?:string[];ledger_entries:number;cash_removed:number;dues_removed:number;refunds:number;submissions:number;contributions:number;attendance:number;rsvps:number;progress:number;notifications:number}|null>(null);
   const [testBusy,setTestBusy]=useState(false);
-  useEffect(()=>{setTestPreview(null);},[selected?.id]);
-  async function testAction(operation:string){
+  const testPreview = memberTestPreview && memberTestPreview.memberId === selected?.id ? memberTestPreview : null;
+  const selectedAccountType = testPreview
+    ? testPreview.marked ? "test" : "official"
+    : !selected || testAccountIds === null
+      ? ""
+      : testAccountIds.includes(selected.id) ? "test" : "official";
+
+  async function testAction(operation: "mark" | "unmark" | "preview" | "cleanup"){
     if(!selected||testBusy)return;
     const id=selected.id;
     let confirmation:string|null=null;
-    if(operation==="mark"){confirmation=window.prompt("Confirm that every payment and personal record belonging to this account is dummy data. Type CONFIRM TEST ACCOUNT.");if(confirmation!=="CONFIRM TEST ACCOUNT")return;}
+    if (operation === "mark") {
+      if (members.find(member => member.id === id)?.role !== "member") return;
+      confirmation = window.prompt("Confirm that every payment and personal record belonging to this account is dummy data. Test records are excluded from official reporting and the account is subject to test expiry. Type CONFIRM TEST ACCOUNT.");
+      if (confirmation !== "CONFIRM TEST ACCOUNT") return;
+    }
+    if (operation === "unmark" && !window.confirm("Change this account to Official? Its activity may be included in official reports, and automatic test expiry will stop.")) return;
     if(operation==="cleanup"){if(!testPreview?.marked||testPreview.blocked)return;confirmation=window.prompt("This permanently removes the previewed test data and attempts to delete the account. Type DELETE TEST DATA.");if(confirmation!=="DELETE TEST DATA")return;}
     setTestBusy(true);setNotice("");
     try{
@@ -43,11 +66,24 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
       if(error)throw new Error(error.message);
       if(operation==="cleanup"){
         const response=await fetch(`/api/admin/members/${encodeURIComponent(id)}`,{method:"DELETE"});
-        if(!response.ok){setTestPreview(null);throw new Error("Test data cleared and account suspended, but login deletion failed. Retry account deletion after reviewing the remaining records.");}
-        setMembers(current=>current.filter(m=>m.id!==id));setSelected(null);setTestPreview(null);
+        if(!response.ok){setMemberTestPreview(null);throw new Error("Test data cleared and account suspended, but login deletion failed. Retry account deletion after reviewing the remaining records.");}
+        setMembers(current=>current.filter(m=>m.id!==id));
+        setTestAccountIds(current=>current?.filter(memberId=>memberId!==id) ?? null);
+        setSelected(current=>current?.id===id ? null : current);
+        setMemberTestPreview(null);
         setPageNotice("Test data and account deleted. Financial records recalculated.");
         window.dispatchEvent(new Event("club-members-changed"));
-      }else{setTestPreview(data);setNotice(operation==="mark"?"Test designation recorded. Review the preview before cleanup.":operation==="unmark"?"Test designation removed.":"Cleanup impact preview loaded.");}
+      } else {
+        if (typeof data?.marked !== "boolean") throw new Error("Unable to verify the account type.");
+        setMemberTestPreview({ ...data, memberId: id });
+        setTestAccountIds(current => {
+          if (current === null) return null;
+          const remaining = current.filter(memberId => memberId !== id);
+          return data.marked ? [...remaining, id] : remaining;
+        });
+        setNotice(operation === "mark" ? "Account type changed to Test." : operation === "unmark" ? "Account type changed to Official." : "Cleanup impact preview loaded.");
+        if (operation !== "preview") window.dispatchEvent(new Event("club-members-changed"));
+      }
     }catch(e){setNotice(e instanceof Error?e.message:"Test account operation failed.");}
     finally{setTestBusy(false);}
   }
@@ -210,13 +246,28 @@ export default function AdminMembers({ initialMembers, currentUserId, configured
       <button type="button" className="portal-clear-filter" onClick={() => {setSearch("");setStatus("All");setPosition("");}}>Reset</button>
       <span className="portal-result-count" aria-live="polite">{filtered.length} of {members.length} members</span>
     </div>
-    <div className="portal-table-shell member-management-table overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td data-label="Member" className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1"><span className="club-position-badge">{displayClubPosition(member.club_position)}</span></div><div className="mt-1 text-xs text-slate-500">{member.role === "admin" ? "Administrator access" : "Member access"}</div></td><td data-label="Contact" className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td data-label="Joined" className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td data-label="Status" className="px-4 py-4"><span className="membership-status" data-status={member.membership_status||"Pending"}>{member.membership_status || "Pending"}</span></td><td data-label="Action" className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
+    <div className="portal-table-shell member-management-table overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td data-label="Member" className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1"><span className="club-position-badge">{displayClubPosition(member.club_position)}</span></div><div className="mt-1 text-xs text-slate-500">{member.role === "admin" ? "Administrator access" : "Member access"}{testAccountIds !== null && <> · {testAccountIds.includes(member.id) ? "Test account" : "Official account"}</>}</div></td><td data-label="Contact" className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td data-label="Joined" className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td data-label="Status" className="px-4 py-4"><span className="membership-status" data-status={member.membership_status||"Pending"}>{member.membership_status || "Pending"}</span></td><td data-label="Action" className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setMemberTestPreview(null); setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
 
     {selected && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#102b3f]/70 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><div ref={dialogRef} className="membership-dialog my-auto w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl sm:p-6" style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem)" }} role="dialog" aria-modal="true" aria-labelledby="manage-member-title" tabIndex={-1}>
       <div className="flex items-start justify-between"><div><div className="eyebrow">Member record</div><h3 id="manage-member-title" className="serif mt-1 text-2xl text-[#102b3f]">{selected.full_name || "Member"}</h3><p className="mt-1 text-sm text-slate-600">{selected.email}</p></div><button type="button" className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100" onClick={() => setSelected(null)} aria-label="Close dialog">✕</button></div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Membership status<select className="field mt-2" value={selected.membership_status || "Pending"} onChange={(event) => setSelected({ ...selected, membership_status: event.target.value })}><option>Pending</option><option>Active</option><option>Dues Paid</option><option>Suspended</option><option>Rejected</option></select></label><label className="text-sm font-medium">System access<select className="field mt-2" disabled={selected.id === currentUserId} value={selected.role} onChange={(event) => setSelected({ ...selected, role: event.target.value })}><option value="member">Member</option><option value="admin">Administrator</option></select>{selected.id === currentUserId && <span className="mt-1 block text-xs text-slate-400">Your own administrator role cannot be changed here.</span>}</label></div>
       <div className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600"><p><strong>Phone:</strong> {selected.phone || "Not provided"}</p><p><strong>Join date:</strong> {selected.join_date || "Not recorded"}</p><p className="mt-2 text-xs text-slate-400">Deleting a member permanently removes their sign-in account and profile. Financial and approval history is retained.</p></div>
-      {selected.id!==currentUserId&&<section className="mt-5 rounded-xl border border-amber-300 p-4 space-y-3"><h3 className="font-semibold">Test account cleanup</h3><p className="text-sm">Use only for confirmed dummy accounts. Ordinary deletion retains ledger history.</p><div className="flex flex-wrap gap-2"><button type="button" className="btn btn-outline" disabled={testBusy||deleting||saving} onClick={()=>void testAction("preview")}>Preview test data</button>{testPreview&&!testPreview.marked&&<button type="button" className="btn btn-outline" disabled={testBusy} onClick={()=>void testAction("mark")}>Designate test account</button>}{testPreview?.marked&&<button type="button" className="btn btn-outline" disabled={testBusy} onClick={()=>void testAction("unmark")}>Remove designation</button>}</div>{testPreview&&<><dl className="grid grid-cols-2 gap-2 text-sm">{[["Test designation",testPreview.marked?"Confirmed":"Not marked"],["Ledger entries",testPreview.ledger_entries],["Cash removed","₦"+Number(testPreview.cash_removed).toLocaleString("en-NG")],["Outstanding removed","₦"+Number(testPreview.dues_removed).toLocaleString("en-NG")],["Refunds",testPreview.refunds],["Payment submissions",testPreview.submissions],["Contributions",testPreview.contributions],["Attendance",testPreview.attendance],["RSVPs",testPreview.rsvps],["Progress records",testPreview.progress],["Notifications",testPreview.notifications]].map(([label,value])=><div key={label}><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>{testPreview.blocked?<div role="alert" className="text-sm"><strong>Cleanup requires review</strong><ul className="list-disc pl-5 mt-2">{(testPreview.blocking_reasons?.length?testPreview.blocking_reasons:["Protected or shared records require review"]).map(reason=><li key={reason}>{reason}</li>)}</ul><Link className="underline" href="/admin/test-mode">Manage test lifespan and cleanup</Link></div>:<button type="button" className="btn border border-red-300 !text-red-700" disabled={!testPreview.marked||testBusy||deleting||saving} onClick={()=>void testAction("cleanup")}>Delete Test Account &amp; Data</button>}</>}</section>}
+      {selected.id!==currentUserId&&<section className="mt-5 rounded-xl border border-amber-300 p-4 space-y-3"><h3 className="font-semibold">Account type and cleanup</h3>
+        <label className="block text-sm font-medium">
+          Account type
+          <select
+            className="field mt-2"
+            value={selectedAccountType}
+            disabled={testBusy || deleting || saving || !selectedAccountType}
+            onChange={event => void testAction(event.target.value === "test" ? "mark" : "unmark")}
+          >
+            {!selectedAccountType && <option value="">Load current account type</option>}
+            <option value="official">Official</option>
+            <option value="test" disabled={members.find(member => member.id === selected.id)?.role !== "member"}>Test</option>
+          </select>
+        </label>
+        <p className="text-sm">Test accounts are excluded from official reporting and follow the test expiry settings. Ordinary deletion retains ledger history.</p>
+        <button type="button" className="btn btn-outline" disabled={testBusy || deleting || saving} onClick={() => void testAction("preview")}>{selectedAccountType ? "Preview test data" : "Load account type and preview"}</button>{testPreview&&<><dl className="grid grid-cols-2 gap-2 text-sm">{[["Test designation",testPreview.marked?"Confirmed":"Not marked"],["Ledger entries",testPreview.ledger_entries],["Cash removed","₦"+Number(testPreview.cash_removed).toLocaleString("en-NG")],["Outstanding removed","₦"+Number(testPreview.dues_removed).toLocaleString("en-NG")],["Refunds",testPreview.refunds],["Payment submissions",testPreview.submissions],["Contributions",testPreview.contributions],["Attendance",testPreview.attendance],["RSVPs",testPreview.rsvps],["Progress records",testPreview.progress],["Notifications",testPreview.notifications]].map(([label,value])=><div key={label}><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>{testPreview.blocked?<div role="alert" className="text-sm"><strong>Cleanup requires review</strong><ul className="list-disc pl-5 mt-2">{(testPreview.blocking_reasons?.length?testPreview.blocking_reasons:["Protected or shared records require review"]).map(reason=><li key={reason}>{reason}</li>)}</ul><Link className="underline" href="/admin/test-mode">Manage test lifespan and cleanup</Link></div>:<button type="button" className="btn border border-red-300 !text-red-700" disabled={!testPreview.marked||testBusy||deleting||saving} onClick={()=>void testAction("cleanup")}>Delete Test Account &amp; Data</button>}</>}</section>}
       {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
       <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={deleting || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => void deleteMember()}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>
     </div></div>}

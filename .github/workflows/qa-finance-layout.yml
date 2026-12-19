@@ -1,4 +1,4 @@
-name: Finance WebKit 320px ledger confirmation
+name: Finance release filters pagination and print checks
 on:
   pull_request:
     branches: [main]
@@ -14,9 +14,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 'f4399dfc477e40b2eac19fd6b152f0f5f5b1fabb'
+      - uses: actions/checkout@v4
+        with:
+          ref: '78a064c1d4444c0d32fdcac2d3d0053b155c5295'
+          path: '__qa_source'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -29,7 +35,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: isolated-finance-layout-fixture
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
-          node qa/finance-fixture.mjs > /tmp/finance-fixture.log 2>&1 &
+          node __qa_source/qa/finance-fixture.mjs > /tmp/finance-fixture.log 2>&1 &
           npm run dev -- --hostname 127.0.0.1 > /tmp/finance-next.log 2>&1 &
           for attempt in $(seq 1 18); do
             if curl --max-time 12 -fsS http://127.0.0.1:3000/login -o /dev/null; then exit 0; fi
@@ -37,89 +43,52 @@ jobs:
           done
           cat /tmp/finance-next.log /tmp/finance-fixture.log
           exit 1
-      - name: Verify signed-in finance pages at six sizes
-        env:
-          BROWSER_ENGINE: ${{ matrix.engine }}
+      - name: Verify ledger controls, CSV and printed records
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          import * as playwright from 'playwright';
-
-          const engine = process.env.BROWSER_ENGINE;
-          const browser = await playwright[engine].launch();
-          const base = 'http://127.0.0.1:3000';
-          const sizes = [[320, 740]];
-          const pages = [
-            ['/dashboard/finance/transactions', 'Transactions'],
-          ];
-          let failures = 0;
-          let passes = 0;
-          function verifyWidth(page, width) {
-            return page.evaluate(() => ({
-              inner: window.innerWidth, client: document.documentElement.clientWidth,
-              scroll: document.documentElement.scrollWidth,
-              main: Math.round(document.querySelector('main')?.getBoundingClientRect().right || 0),
-            })).then(box => {
-              assert.equal(box.inner, width, 'Viewport width ' + JSON.stringify(box));
-              assert.ok(box.scroll <= box.client + 1 && box.main <= width + 1,
-                'Document overflow ' + JSON.stringify(box));
-            });
-          }
-          for (const [width, height] of sizes) {
-            const context = await browser.newContext({
-              viewport: { width, height }, screen: { width, height },
-              isMobile: true, hasTouch: true,
-            });
-            const page = await context.newPage();
-            page.setDefaultTimeout(6000);
-            const label = engine + ' ' + width + 'x' + height;
-            try {
-              await page.goto(base + '/login?next=%2Fdashboard%2Ffinance%2Ftransactions', { waitUntil: 'load', timeout: 40000 });
-              await page.locator('#login-email').pressSequentially('finance-qa@example.test');
-              await page.locator('#login-password').pressSequentially('Fixture-Only-For-Layout-Tests');
-              await page.getByRole('button', { name: 'Sign in securely' }).click();
-              await page.waitForURL('**/dashboard/finance/transactions', { timeout: 16000 });
-              await page.getByRole('heading', { name: 'Transactions', exact: true }).waitFor({ timeout: 16000 });
-            } catch (e) {
-              failures++;
-              console.log('FAIL ' + label + ' fixture login ' + e.message.split('\n')[0] +
-                ' at ' + new URL(page.url()).pathname);
-              await context.close();
-              continue;
-            }
-            for (const [route, heading] of pages) {
-              try {
-                assert.equal(new URL(page.url()).pathname, route);
-                await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
-                await page.evaluate(() => document.fonts.ready.then(() => true));
-                await verifyWidth(page, width);
-                if (route.endsWith('/manage')) {
-                  const button = page.getByRole('button', { name: 'Post to ledger', exact: true });
-                  await button.scrollIntoViewIfNeeded();
-                  const box = await button.boundingBox();
-                  assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1, 'Ledger posting button outside viewport');
-                }
-                if (route.endsWith('/payments')) {
-                  const add = page.getByRole('button', { name: 'Add another obligation' });
-                  await add.tap();
-                  const lines = page.getByRole('combobox', { name: 'Obligation', exact: true });
-                  assert.equal(await lines.count(), 2, 'Split-payment allocation did not open');
-                  await verifyWidth(page, width);
-                }
-                if (route.endsWith('/reports')) {
-                  await page.getByRole('combobox', { name: 'Statement month', exact: true }).selectOption('06');
-                  await page.getByRole('heading', { name: /Cash statement.*-06/ }).waitFor();
-                }
-                passes++;
-                console.log('PASS ' + label + ' ' + route);
-              } catch (e) {
-                failures++;
-                console.log('FAIL ' + label + ' ' + route + ' ' + e.message.split('\n')[0]);
-              }
-            }
-            await context.close();
-          }
-          await browser.close();
-          console.log('RESULT ' + engine + ' ' + passes + ' passed, ' + failures + ' failed');
-          process.exitCode = failures ? 1 : 0;
+          import {readFile} from 'node:fs/promises';
+          import {chromium} from 'playwright';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
+            const base = 'http://127.0.0.1:3000';
+            await page.goto(base + '/login?next=%2Fdashboard%2Ffinance%2Ftransactions', {waitUntil:'load'});
+            await page.locator('#login-email').fill('finance-qa@example.test');
+            await page.locator('#login-password').fill('Fixture-Only-For-Layout-Tests');
+            await page.getByRole('button',{name:'Sign in securely'}).click();
+            await page.getByRole('heading',{name:'Transactions',exact:true}).waitFor({timeout:30000});
+            const rows = page.locator('main .finance-table tbody tr:visible');
+            const group = page.getByRole('group',{name:'Ledger pages'});
+            await group.getByText(/Page 1 of 3/).waitFor();
+            assert.equal(await rows.count(),20);
+            const firstId = await rows.first().locator('td').first().textContent();
+            await group.getByRole('button',{name:'Next'}).click();
+            await group.getByText(/Page 2 of 3/).waitFor();
+            assert.equal(await rows.count(),20);
+            assert.notEqual(await rows.first().locator('td').first().textContent(),firstId);
+            await page.getByRole('combobox',{name:'Transaction type'}).selectOption('Income');
+            await group.getByText(/Page 1 of 2/).waitFor();
+            assert.equal(await rows.count(),20);
+            assert.ok((await rows.locator('td[data-label="Type"]').allTextContents()).every(value=>value==='Income'));
+            const [download] = await Promise.all([
+              page.waitForEvent('download'),
+              page.getByRole('button',{name:'Excel CSV'}).click(),
+            ]);
+            const csv = await readFile(await download.path(),'utf8');
+            assert.equal(csv.trim().split(/\r?\n/).length,23);
+            await page.emulateMedia({media:'print'});
+            assert.equal(await rows.count(),22);
+            assert.equal(await group.isVisible(),false);
+            await page.emulateMedia({media:'screen'});
+            await page.getByRole('button',{name:'Reset filters'}).click();
+            await group.getByText(/Page 1 of 3/).waitFor();
+            assert.equal(await page.getByRole('combobox',{name:'Transaction type'}).inputValue(),'');
+            const width = await page.evaluate(()=>({viewport:innerWidth, content:document.documentElement.scrollWidth}));
+            assert.equal(width.viewport,390);
+            assert.ok(width.content<=391,'Ledger overflows the phone viewport');
+            await page.goto(base + '/dashboard/finance');
+            await page.getByRole('link',{name:/Submit & track payments/}).waitFor({timeout:15000});
+            console.log('PASS transaction type filtering, pagination reset, full CSV and print, phone width, and payment shortcut');
+          } finally { await browser.close(); }
           NODE

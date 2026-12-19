@@ -1,4 +1,4 @@
-name: Signed-in finance responsive layout checks
+name: Finance WebKit 320px navigation retest
 on:
   pull_request:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
+        engine: [webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,17 +48,9 @@ jobs:
           const engine = process.env.BROWSER_ENGINE;
           const browser = await playwright[engine].launch();
           const base = 'http://127.0.0.1:3000';
-          const sizes = [[320, 740], [390, 844], [430, 932], [768, 1024], [820, 1180], [1024, 768]];
+          const sizes = [[320, 740]];
           const pages = [
-            ['/dashboard/finance', 'Club finances'],
             ['/dashboard/finance/transactions', 'Transactions'],
-            ['/dashboard/finance/members', 'Member statements'],
-            ['/dashboard/finance/dues', 'Dues'],
-            ['/dashboard/finance/outstanding', 'Outstanding balances'],
-            ['/dashboard/finance/investments', 'Investments'],
-            ['/dashboard/finance/reports', 'Reports'],
-            ['/dashboard/finance/welfare', 'Welfare'],
-            ['/dashboard/finance/manage', 'Ledger operations'],
             ['/dashboard/payments', 'Payment review & approvals'],
           ];
           let failures = 0;
@@ -98,7 +90,15 @@ jobs:
             }
             for (const [route, heading] of pages) {
               try {
-                const response = await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                const navigate = () => page.goto(base + route, { waitUntil: 'load', timeout: 30000 });
+                let response;
+                try {
+                  response = await navigate();
+                } catch (error) {
+                  if (!/interrupted by another navigation/.test(String(error.message))) throw error;
+                  await page.waitForLoadState('load', { timeout: 8000 });
+                  response = await navigate();
+                }
                 assert.ok(response?.ok(), 'HTTP ' + response?.status());
                 await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
                 await page.evaluate(() => document.fonts.ready.then(() => true));

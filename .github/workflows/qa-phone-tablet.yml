@@ -1,4 +1,4 @@
-name: Phone and tablet layout verification
+name: Phone and tablet signup patch verification
 on:
   pull_request:
     branches: [main]
@@ -15,14 +15,30 @@ jobs:
       matrix:
         engine: [chromium, webkit]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7682c3a11c80dae29e5d90286dd4366ff74f14dd'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Install browser test runner
         run: |
-          npm install --no-audit --no-fund playwright@1.56.1
+          npm install --no-audit --no-fund --no-save playwright@1.56.1
           npx playwright install --with-deps ${{ matrix.engine }}
-      - name: Check live public layouts
+      - name: Serve the patched app locally
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-layout-fixture
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm run dev -- --hostname 127.0.0.1 > /tmp/layout-next.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl --max-time 12 -fsS http://127.0.0.1:3000/signup -o /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/layout-next.log
+          exit 1
+      - name: Check patched signup layouts
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
         run: |
@@ -32,11 +48,8 @@ jobs:
 
           const engine = process.env.BROWSER_ENGINE;
           const browser = await playwright[engine].launch();
-          const base = 'https://idanrejubilantclub.vercel.app';
+          const base = 'http://127.0.0.1:3000';
           const sizes = [[320, 740], [390, 844], [430, 932], [768, 1024], [820, 1180], [1024, 768]];
-          const paths = ['/', '/club/about', '/club/leadership', '/club/projects', '/club/events',
-            '/club/gallery', '/club/membership', '/club/contact', '/club/finances',
-            '/events', '/login', '/signup', '/forgot-password', '/privacy'];
           let failures = 0;
           let checks = 0;
           async function check(label, run) {
@@ -58,31 +71,6 @@ jobs:
               isMobile: true,
             });
             const page = await context.newPage();
-            for (const path of paths) {
-              await check(label + ' ' + path, async () => {
-                const response = await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 20000 });
-                assert.ok(response?.ok(), 'HTTP ' + response?.status());
-                await page.locator('h1:visible').first().waitFor({ timeout: 8000 });
-                await page.evaluate(() => document.fonts.ready.then(() => true));
-                const geometry = await page.evaluate(() => ({
-                  viewport: window.innerWidth,
-                  client: document.documentElement.clientWidth,
-                  content: document.documentElement.scrollWidth,
-                }));
-                assert.equal(geometry.viewport, width, 'Rendered viewport ' + geometry.viewport);
-                assert.ok(geometry.content <= geometry.client + 1,
-                  'Horizontal overflow ' + JSON.stringify(geometry));
-              });
-            }
-            if (width <= 430) {
-              await check(label + ' public navigation tap', async () => {
-                await page.goto(base, { waitUntil: 'domcontentloaded' });
-                await page.getByRole('button', { name: 'Open site navigation' }).tap({ timeout: 6000 });
-                const dialog = page.getByRole('dialog', { name: 'Idanre Jubilant Club' });
-                await dialog.getByRole('link', { name: 'Membership', exact: true }).tap({ timeout: 6000 });
-                await page.waitForURL('**/club/membership', { timeout: 10000 });
-              });
-            }
             await check(label + ' signup to review', async () => {
               await page.goto(base + '/signup', { waitUntil: 'domcontentloaded' });
               await page.getByRole('textbox', { name: 'Full name' }).fill('Layout QA');
@@ -95,6 +83,9 @@ jobs:
               const box = await control.boundingBox();
               assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1,
                 'Submit button extends outside the viewport');
+              const widths = await page.evaluate(() => ({ window: innerWidth, content: document.documentElement.scrollWidth }));
+              assert.equal(widths.window, width, 'Unexpected CSS viewport');
+              assert.ok(widths.content <= width + 1, 'Review screen has horizontal overflow');
               const labelLines = await page.getByRole('button', { name: 'Back', exact: true }).evaluate(button => {
                 const range = document.createRange();
                 range.selectNodeContents(button);

@@ -1,0 +1,108 @@
+name: Phone and tablet layout verification
+on:
+  push:
+    branches: [codex/qa-phone-tablet-layouts]
+permissions:
+  contents: read
+jobs:
+  viewport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runner
+        run: |
+          npm install --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Check live public layouts
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import * as playwright from 'playwright';
+
+          const engine = process.env.BROWSER_ENGINE;
+          const browser = await playwright[engine].launch();
+          const base = 'https://idanrejubilantclub.vercel.app';
+          const sizes = [[320, 740], [390, 844], [430, 932], [768, 1024], [820, 1180], [1024, 768]];
+          const paths = ['/', '/club/about', '/club/leadership', '/club/projects', '/club/events',
+            '/club/gallery', '/club/membership', '/club/contact', '/club/finances',
+            '/events', '/login', '/signup', '/forgot-password', '/privacy'];
+          let failures = 0;
+          let checks = 0;
+          async function check(label, run) {
+            checks++;
+            try {
+              await run();
+              console.log('PASS ' + label);
+            } catch (error) {
+              failures++;
+              console.log('FAIL ' + label + ' ' + String(error.message).split('\n')[0]);
+            }
+          }
+          for (const [width, height] of sizes) {
+            const label = engine + ' ' + width + 'x' + height;
+            const context = await browser.newContext({
+              viewport: { width, height },
+              screen: { width, height },
+              hasTouch: true,
+              isMobile: true,
+            });
+            const page = await context.newPage();
+            for (const path of paths) {
+              await check(label + ' ' + path, async () => {
+                const response = await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 20000 });
+                assert.ok(response?.ok(), 'HTTP ' + response?.status());
+                await page.locator('h1:visible').first().waitFor({ timeout: 8000 });
+                await page.evaluate(() => document.fonts.ready.then(() => true));
+                const geometry = await page.evaluate(() => ({
+                  viewport: window.innerWidth,
+                  client: document.documentElement.clientWidth,
+                  content: document.documentElement.scrollWidth,
+                }));
+                assert.equal(geometry.viewport, width, 'Rendered viewport ' + geometry.viewport);
+                assert.ok(geometry.content <= geometry.client + 1,
+                  'Horizontal overflow ' + JSON.stringify(geometry));
+              });
+            }
+            if (width <= 430) {
+              await check(label + ' public navigation tap', async () => {
+                await page.goto(base, { waitUntil: 'domcontentloaded' });
+                await page.getByRole('button', { name: 'Open site navigation' }).tap({ timeout: 6000 });
+                const dialog = page.getByRole('dialog', { name: 'Idanre Jubilant Club' });
+                await dialog.getByRole('link', { name: 'Membership', exact: true }).tap({ timeout: 6000 });
+                await page.waitForURL('**/club/membership', { timeout: 10000 });
+              });
+            }
+            await check(label + ' signup to review', async () => {
+              await page.goto(base + '/signup', { waitUntil: 'domcontentloaded' });
+              await page.getByRole('textbox', { name: 'Full name' }).fill('Layout QA');
+              await page.getByRole('textbox', { name: 'Email address' }).fill('layout-qa@example.com');
+              await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
+              await page.getByRole('textbox', { name: 'Create password' }).fill('Layout-QA-Use-Only-2026!');
+              await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 6000 });
+              await page.getByRole('heading', { name: 'Review application' }).waitFor({ timeout: 8000 });
+              const control = page.getByRole('button', { name: 'Submit application' });
+              const box = await control.boundingBox();
+              assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1,
+                'Submit button extends outside the viewport');
+              const labelLines = await page.getByRole('button', { name: 'Back', exact: true }).evaluate(button => {
+                const range = document.createRange();
+                range.selectNodeContents(button);
+                return new Set([...range.getClientRects()].map(rect => rect.top)).size;
+              });
+              assert.equal(labelLines, 1, 'The Back label wraps');
+            });
+            await context.close();
+          }
+          await browser.close();
+          console.log('RESULT ' + engine + ' ' + (checks - failures) + '/' + checks + ' passed');
+          process.exitCode = failures ? 1 : 0;
+          NODE

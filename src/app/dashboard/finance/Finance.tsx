@@ -63,6 +63,7 @@ const dateTime = (s: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }) + " WAT";
+const ledgerPageSize = 20;
 const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcile","Reverse","Close","Import"],payments:["Payment"],billing:["Dues","Levy"],investments:["Investment","Interest","Redemption"]};
 export default function Finance({ section,postingOnly=false }: { section: string;postingOnly?:boolean }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
@@ -84,6 +85,8 @@ export default function Finance({ section,postingOnly=false }: { section: string
     [period, filter] = useState(""),
     [status, choose] = useState(""),
     [mine, personal] = useState(false);
+  const [transactionType, setTransactionType] = useState("");
+  const [page, setPage] = useState(0);
   const [kind, pick] = useState(allowedKinds[0]),
     [notice, say] = useState(""),
     [factor, enrol] = useState({ id: "", secret: "" });
@@ -152,7 +155,15 @@ export default function Finance({ section,postingOnly=false }: { section: string
     };
   }, [db, refresh]);
   const model = useMemo(() => data && data.mode===mode && ledger(data), [data,mode]);
-  const switchMode=(next:"official"|"test")=>{if(next===mode)return;version.current++;set(null);setPostingPeople([]);setBudgets(null);fail("");search("");filter("");choose("");personal(false);const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);};
+  const resetFilters = () => {
+    search("");
+    filter("");
+    choose("");
+    personal(false);
+    setTransactionType("");
+    setPage(0);
+  };
+  const switchMode=(next:"official"|"test")=>{if(next===mode)return;version.current++;set(null);setPostingPeople([]);setBudgets(null);fail("");resetFilters();const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);};
   if (!data || !model || data.mode!==mode)
     return (
       <main className="p-8">
@@ -193,11 +204,16 @@ export default function Finance({ section,postingOnly=false }: { section: string
       (!status ||
         status === (b.paid === b.due ? "Paid" : b.paid ? "Partial" : "Unpaid")),
   );
-  const list = (tab === "Audit" ? data.events : entries)
+  const showTransactionType = ["Transactions", "Audit", "Welfare"].includes(tab);
+  const ledgerEntries = (tab === "Audit" ? data.events : entries).filter(
+    (entry) => tab !== "Welfare" || entry.note.startsWith("[Welfare] "),
+  );
+  const transactionTypes = [...new Set(ledgerEntries.map((entry) => entry.kind))].sort();
+  const list = ledgerEntries
     .filter(
       (e) =>
         e.day.startsWith(period) &&
-        (tab !== "Welfare" || e.note.startsWith("[Welfare] ")) &&
+        (!showTransactionType || !transactionType || e.kind === transactionType) &&
         matches([e.seq, e.person, e.kind, e.note, e.author].join(" ")) &&
         (!mine || e.member === data.me),
     )
@@ -277,6 +293,11 @@ export default function Finance({ section,postingOnly=false }: { section: string
             reversed.has(e.seq) ? "Yes" : "",
           ]),
         ];
+  const recordCount = report.length - 1;
+  const pageCount = Math.max(1, Math.ceil(recordCount / ledgerPageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const firstVisibleRow = currentPage * ledgerPageSize;
+
   async function submit(form: HTMLFormElement) {
     if (mode==="test" || busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
@@ -428,19 +449,29 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 placeholder="Search records"
                 aria-label="Search records"
                 value={q}
-                onChange={(e) => search(e.target.value)}
+                onChange={(e) => { search(e.target.value); setPage(0); }}
               />
               <input
                 placeholder="YYYY or YYYY-MM"
                 aria-label="Year or month"
                 value={period}
-                onChange={(e) => filter(e.target.value)}
+                onChange={(e) => { filter(e.target.value); setPage(0); }}
               />
+              {showTransactionType && (
+                <select
+                  aria-label="Transaction type"
+                  value={transactionType}
+                  onChange={(e) => { setTransactionType(e.target.value); setPage(0); }}
+                >
+                  <option value="">All transaction types</option>
+                  {transactionTypes.map((type) => <option key={type}>{type}</option>)}
+                </select>
+              )}
               {isDues && (
                 <select
                   aria-label="Payment status"
                   value={status}
-                  onChange={(e) => choose(e.target.value)}
+                  onChange={(e) => { choose(e.target.value); setPage(0); }}
                 >
                   <option value="">All statuses</option>
                   <option>Paid</option>
@@ -453,12 +484,12 @@ export default function Finance({ section,postingOnly=false }: { section: string
                   <input
                     type="checkbox"
                     checked={mine}
-                    onChange={(e) => personal(e.target.checked)}
+                    onChange={(e) => { personal(e.target.checked); setPage(0); }}
                   />{" "}
                   My records
                 </label>
               )}
-              <button type="button" className="portal-clear-filter" onClick={() => {search("");filter("");choose("");personal(false);}}>Reset filters</button>
+              <button type="button" className="portal-clear-filter" onClick={resetFilters}>Reset filters</button>
               <button onClick={() => download(report, mode+"-"+tab)}>
                 <Download size={16} />
                 Excel CSV
@@ -472,7 +503,8 @@ export default function Finance({ section,postingOnly=false }: { section: string
               <article className="finance-cash-summary">
                 {tab === "Transactions" &&
                   !mine &&
-                  !q &&
+                  !q.trim() &&
+                  !transactionType &&
                   /^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period) && (
                     <p>
                       {period} · Opening cash {money(opening)} · Closing cash{" "}
@@ -512,6 +544,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 ))}
               </div>
             ) : (
+              <>
               <div className="scroll finance-table">
                 <table>
                   <thead>
@@ -523,7 +556,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                   </thead>
                   <tbody>
                     {report.slice(1).map((r, i) => (
-                      <tr key={i}>
+                      <tr key={i} className={i < firstVisibleRow || i >= firstVisibleRow + ledgerPageSize ? "finance-page-hidden" : undefined}>
                         {r.map((c, j) => (
                           <td key={j} data-label={report[0][j]}>
                             {typeof c === "number" && j > 0 && j !== 8
@@ -536,8 +569,16 @@ export default function Finance({ section,postingOnly=false }: { section: string
                   </tbody>
                 </table>
               </div>
+              {pageCount > 1 && (
+                <div className="finance-pagination flex flex-wrap items-center justify-between gap-3 py-3" role="group" aria-label="Ledger pages">
+                  <button className="btn btn-outline" type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  <span role="status">Page {currentPage + 1} of {pageCount} · {recordCount} records</span>
+                  <button className="btn btn-outline" type="button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next</button>
+                </div>
+              )}
+              </>
             )}
-            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine?"No records match the selected filters.":`No ${mode==="test"?"test":"official"} ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No ${mode==="test"?"test":"official"} ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}

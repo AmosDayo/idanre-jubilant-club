@@ -1,0 +1,135 @@
+name: Signed-in finance responsive layout checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - qa/finance-fixture.mjs
+      - .github/workflows/qa-finance-layout.yml
+permissions:
+  contents: read
+jobs:
+  viewport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-audit --no-fund --no-save playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Start isolated club app and finance fixtures
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: isolated-finance-layout-fixture
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          node qa/finance-fixture.mjs > /tmp/finance-fixture.log 2>&1 &
+          npm run dev -- --hostname 127.0.0.1 > /tmp/finance-next.log 2>&1 &
+          for attempt in $(seq 1 18); do
+            if curl --max-time 12 -fsS http://127.0.0.1:3000/login -o /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/finance-next.log /tmp/finance-fixture.log
+          exit 1
+      - name: Verify signed-in finance pages at six sizes
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import * as playwright from 'playwright';
+
+          const engine = process.env.BROWSER_ENGINE;
+          const browser = await playwright[engine].launch();
+          const base = 'http://127.0.0.1:3000';
+          const sizes = [[320, 740], [390, 844], [430, 932], [768, 1024], [820, 1180], [1024, 768]];
+          const pages = [
+            ['/dashboard/finance', 'Club finances'],
+            ['/dashboard/finance/transactions', 'Transactions'],
+            ['/dashboard/finance/members', 'Member statements'],
+            ['/dashboard/finance/dues', 'Dues'],
+            ['/dashboard/finance/outstanding', 'Outstanding balances'],
+            ['/dashboard/finance/investments', 'Investments'],
+            ['/dashboard/finance/reports', 'Reports'],
+            ['/dashboard/finance/welfare', 'Welfare'],
+            ['/dashboard/finance/manage', 'Ledger operations'],
+            ['/dashboard/payments', 'Payment review & approvals'],
+          ];
+          let failures = 0;
+          let passes = 0;
+          function verifyWidth(page, width) {
+            return page.evaluate(() => ({
+              inner: window.innerWidth, client: document.documentElement.clientWidth,
+              scroll: document.documentElement.scrollWidth,
+              main: Math.round(document.querySelector('main')?.getBoundingClientRect().right || 0),
+            })).then(box => {
+              assert.equal(box.inner, width, 'Viewport width ' + JSON.stringify(box));
+              assert.ok(box.scroll <= box.client + 1 && box.main <= width + 1,
+                'Document overflow ' + JSON.stringify(box));
+            });
+          }
+          for (const [width, height] of sizes) {
+            const context = await browser.newContext({
+              viewport: { width, height }, screen: { width, height },
+              isMobile: true, hasTouch: true,
+            });
+            const page = await context.newPage();
+            page.setDefaultTimeout(6000);
+            const label = engine + ' ' + width + 'x' + height;
+            try {
+              await page.goto(base + '/login?next=%2Fdashboard%2Ffinance', { waitUntil: 'load', timeout: 40000 });
+              await page.locator('#login-email').pressSequentially('finance-qa@example.test');
+              await page.locator('#login-password').pressSequentially('Fixture-Only-For-Layout-Tests');
+              await page.getByRole('button', { name: 'Sign in securely' }).click();
+              await page.waitForURL('**/dashboard/finance', { timeout: 16000 });
+              await page.getByRole('heading', { name: 'Club finances', exact: true }).waitFor({ timeout: 16000 });
+            } catch (e) {
+              failures++;
+              console.log('FAIL ' + label + ' fixture login ' + e.message.split('\n')[0] +
+                ' at ' + new URL(page.url()).pathname);
+              await context.close();
+              continue;
+            }
+            for (const [route, heading] of pages) {
+              try {
+                const response = await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                assert.ok(response?.ok(), 'HTTP ' + response?.status());
+                await page.getByRole('heading', { name: heading, exact: true }).waitFor({ timeout: 15000 });
+                await page.evaluate(() => document.fonts.ready.then(() => true));
+                await verifyWidth(page, width);
+                if (route.endsWith('/manage')) {
+                  const button = page.getByRole('button', { name: 'Post to ledger', exact: true });
+                  await button.scrollIntoViewIfNeeded();
+                  const box = await button.boundingBox();
+                  assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1, 'Ledger posting button outside viewport');
+                }
+                if (route.endsWith('/payments')) {
+                  const add = page.getByRole('button', { name: 'Add another obligation' });
+                  await add.tap();
+                  const lines = page.getByRole('combobox', { name: 'Obligation', exact: true });
+                  assert.equal(await lines.count(), 2, 'Split-payment allocation did not open');
+                  await verifyWidth(page, width);
+                }
+                if (route.endsWith('/reports')) {
+                  await page.getByRole('combobox', { name: 'Statement month', exact: true }).selectOption('06');
+                  await page.getByRole('heading', { name: /Cash statement.*-06/ }).waitFor();
+                }
+                passes++;
+                console.log('PASS ' + label + ' ' + route);
+              } catch (e) {
+                failures++;
+                console.log('FAIL ' + label + ' ' + route + ' ' + e.message.split('\n')[0]);
+              }
+            }
+            await context.close();
+          }
+          await browser.close();
+          console.log('RESULT ' + engine + ' ' + passes + ' passed, ' + failures + ' failed');
+          process.exitCode = failures ? 1 : 0;
+          NODE

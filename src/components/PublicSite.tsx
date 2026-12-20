@@ -344,9 +344,6 @@ export default async function PublicSite({
                 ))}
                 <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}><SiteText>Membership</SiteText></Link>
                 <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}><SiteText>Contact</SiteText></Link>
-                <PublicNavigationDisclosure label="Help">
-                  <div><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link></div>
-                </PublicNavigationDisclosure>
               </nav>
               <ResponsiveAccountNavigation
                 links={publicNavigationLinks}

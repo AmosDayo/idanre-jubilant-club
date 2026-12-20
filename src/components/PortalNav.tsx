@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
-import SiteLanguageSelect, { useSiteLanguage } from "@/components/SiteLanguage";
+import { useSiteLanguage } from "@/components/SiteLanguage";
 import { siteLabel } from "@/lib/site-language";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -433,7 +433,6 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           )}
         </div>
         <div className="portal-bar-actions">
-          <div className="hidden sm:block"><SiteLanguageSelect /></div>
           {active > 0 && (
             <Link className="live-vote" href={election + "?view=Voting"}>
               {active} live
@@ -461,7 +460,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           }}
         />
       )}
-      <aside ref={drawer} lang={language} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),select:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
+      <aside ref={drawer} lang={language} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
         <div className="ijc-brand">
           <Link href="/">
             <strong className="ijc-monogram">IJ</strong><span>Idanre Jubilant Club<small>{local(admin ? "Management portal" : "Member portal")}</small></span>
@@ -558,8 +557,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             );
           })}
           <div className="rail-section-label">{local("Quick access")}</div>
-          {direct.filter(([label])=>!["Profile","Notifications"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
-          <div className="px-3 py-2 sm:hidden"><SiteLanguageSelect showLabel /></div>
+          {direct.filter(([label])=>!["Profile","Notifications","Help","Accessibility"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>

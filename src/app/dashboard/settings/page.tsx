@@ -59,6 +59,10 @@ export default async function MemberSettingsPage() {
           <p className="mt-2 text-slate-500">
             Control what fellow members can see and how the club reaches you.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link className="btn btn-outline" href="/help/accessibility"><SiteText>Accessibility settings</SiteText></Link>
+            <Link className="btn btn-outline" href="/dashboard/help"><SiteText>Help</SiteText></Link>
+          </div>
           <section className="panel mt-6 p-6 sm:p-8 settings-profile-panel"><div className="eyebrow">Your account</div><h2 className="serif text-2xl mb-4">Personal information</h2>
             <ProfileEditor
               memberId={user.id}
@@ -110,7 +114,6 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
-          <Link className="btn btn-outline mt-6" href="/help/accessibility"><SiteText>Accessibility settings</SiteText></Link>
           <WhatsAppPreferences/>
         </div>
       </main>

@@ -1,4 +1,5 @@
 import { Receipt } from "lucide-react";
+import type { ReactNode } from "react";
 
 export type HistoricalReceipt = {
   id: string;
@@ -30,23 +31,25 @@ export default function HistoricalReceipts({ entries }: { entries: HistoricalRec
           <tbody role="rowgroup">
             {entries.map(entry => (
               <tr key={entry.id} role="row">
-                {[
-                  entry.title,
-                  entry.date ? <time dateTime={entry.date}>{entry.date}</time> : "—",
-                  entry.receipt_ref || "—",
-                  money.format(Number(entry.amount)),
-                  <span className="profile-receipt-status">{entry.status}</span>,
-                ].map((value, index) => (
-                  <td role="cell" key={columns[index]}>
-                    <span className="profile-receipt-mobile-label" aria-hidden="true">{columns[index]}</span>
-                    <span className="profile-receipt-value">{value}</span>
-                  </td>
-                ))}
+                <ReceiptCell label="Contribution">{entry.title}</ReceiptCell>
+                <ReceiptCell label="Date">{entry.date ? <time dateTime={entry.date}>{entry.date}</time> : "—"}</ReceiptCell>
+                <ReceiptCell label="Receipt">{entry.receipt_ref || "—"}</ReceiptCell>
+                <ReceiptCell label="Amount">{money.format(Number(entry.amount))}</ReceiptCell>
+                <ReceiptCell label="Status"><span className="profile-receipt-status">{entry.status}</span></ReceiptCell>
               </tr>
             ))}
           </tbody>
         </table>
       ) : <p className="profile-receipts-empty">No historical contribution receipts are available.</p>}
     </section>
+  );
+}
+
+function ReceiptCell({ label, children }: { label: typeof columns[number]; children: ReactNode }) {
+  return (
+    <td role="cell">
+      <span className="profile-receipt-mobile-label" aria-hidden="true">{label}</span>
+      <span className="profile-receipt-value">{children}</span>
+    </td>
   );
 }

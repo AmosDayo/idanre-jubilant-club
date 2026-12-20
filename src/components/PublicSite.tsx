@@ -465,55 +465,55 @@ export default async function PublicSite({
         {section === "finances" && (
           <section aria-label="Club financial reporting" className="public-content-width public-status-section">
             <div className="public-finance-layout">
-            {summary ? (
-              <div className="public-finance-summary">
-                <h2 className="text-xl">
-                  Financial Secretary’s report ·{" "}
-                  {new Date(summary.published).toLocaleDateString("en-GB", {
-                    timeZone: "Africa/Lagos",
-                    dateStyle: "long",
-                  })}
-                </h2>
-                <div className="grid gap-4 md:grid-cols-3">
-                  {[
-                    ["Cash balance", "cash"],
-                    ["Invested capital", "invested"],
-                    ["Outstanding dues and levies", "outstanding"],
-                  ].map(([label, key]) => (
-                    <div
-                      className="rounded-2xl bg-emerald-950 p-6 text-white"
-                      key={key}
-                    >
-                      {label}
-                      <strong className="mt-3 block break-words text-xl tabular-nums sm:text-2xl">
-                        {Number(summary[key]).toLocaleString("en-NG", {
-                          style: "currency",
-                          currency: "NGN",
-                        })}
-                      </strong>
-                    </div>
-                  ))}
+              {summary ? (
+                <div className="public-finance-summary">
+                  <h2 className="text-xl">
+                    Financial Secretary’s report ·{" "}
+                    {new Date(summary.published).toLocaleDateString("en-GB", {
+                      timeZone: "Africa/Lagos",
+                      dateStyle: "long",
+                    })}
+                  </h2>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {[
+                      ["Cash balance", "cash"],
+                      ["Invested capital", "invested"],
+                      ["Outstanding dues and levies", "outstanding"],
+                    ].map(([label, key]) => (
+                      <div
+                        className="rounded-2xl bg-emerald-950 p-6 text-white"
+                        key={key}
+                      >
+                        {label}
+                        <strong className="mt-3 block break-words text-xl tabular-nums sm:text-2xl">
+                          {Number(summary[key]).toLocaleString("en-NG", {
+                            style: "currency",
+                            currency: "NGN",
+                          })}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="public-info-card">
-                <Landmark size={24} aria-hidden="true" />
+              ) : (
+                <div className="public-info-card">
+                  <Landmark size={24} aria-hidden="true" />
+                  <div>
+                    <h2>Public financial summary</h2>
+                    <p>No financial summary is currently published.</p>
+                  </div>
+                </div>
+              )}
+              <div className="public-info-card public-member-access">
+                <ShieldCheck size={24} aria-hidden="true" />
                 <div>
-                  <h2>Public financial summary</h2>
-                  <p>No financial summary is currently published.</p>
+                  <h2>Member statements</h2>
+                  <p>Statements and transactions are available to signed-in club members.</p>
+                  <Link className="btn btn-primary" href="/dashboard/finance/members">
+                    Access member statements <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
-            )}
-            <div className="public-info-card public-member-access">
-              <ShieldCheck size={24} aria-hidden="true" />
-              <div>
-                <h2>Member statements</h2>
-                <p>Statements and transactions are available to signed-in club members.</p>
-                <Link className="btn btn-primary" href="/dashboard/finance/members">
-                  Access member statements <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
             </div>
           </section>
         )}
@@ -522,70 +522,46 @@ export default async function PublicSite({
             <div className="public-info-card">
               <Handshake size={24} aria-hidden="true" />
               <div className="public-contact-copy">
-              <h2 id="public-contact-title">Contact the club</h2>
-            {contact ? (
-              <>
-                <a className="public-content-link" href={"mailto:" + contact}>
-                  {contact}
-                </a>
-                <p>
-                  Open an email draft for your enquiry. Please leave out
-                  personal financial information.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  {["Membership", "Event enquiry", "Community project"].map(
-                    (t) => (
-                      <a
-                        key={t}
-                        href={
-                          "mailto:" +
-                          contact +
-                          "?subject=" +
-                          encodeURIComponent(t)
-                        }
-                        className="btn btn-outline"
-                      >
-                        {t}
-                      </a>
-                    ),
-                  )}
-                </div>
-              </>
-            ) : (
-              <p>
-                No public email has been published. Members can submit requests
-                through the club office.
-              </p>
-            )}
-            <Link className="btn btn-primary" href="/dashboard/office">
-              Member requests <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+                <h2 id="public-contact-title">Contact the club</h2>
+                {contact ? (
+                  <>
+                    <a className="public-content-link" href={"mailto:" + contact}>
+                      {contact}
+                    </a>
+                    <p>
+                      Open an email draft for your enquiry. Please leave out
+                      personal financial information.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      {["Membership", "Event enquiry", "Community project"].map(
+                        (t) => (
+                          <a
+                            key={t}
+                            href={
+                              "mailto:" +
+                              contact +
+                              "?subject=" +
+                              encodeURIComponent(t)
+                            }
+                            className="btn btn-outline"
+                          >
+                            {t}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p>
+                    No public email has been published. Members can submit requests
+                    through the club office.
+                  </p>
+                )}
+                <Link className="btn btn-primary" href="/dashboard/office">
+                  Member requests <ArrowRight size={16} aria-hidden="true" />
+                </Link>
               </div>
             </div>
-          </section>
-        )}
-        {section === "membership" && (
-          <section aria-labelledby="public-membership-faq" className="mx-auto max-w-7xl space-y-3 px-6 pt-12">
-            <h2 id="public-membership-faq" className="serif text-3xl">Frequently asked questions</h2>
-            {[
-              [
-                "How do I apply?",
-                "Submit your name and email, choose a password and follow the confirmation instructions.",
-              ],
-              [
-                "When can I access club records?",
-                "Your application starts as pending. Sign in to check whether the club has approved it.",
-              ],
-              [
-                "Who can see my payments?",
-                "Active members and verified administrators can review the shared ledger. Your directory preferences affect the separate historical archive.",
-              ],
-            ].map(([q, a]) => (
-              <details key={q} className="panel p-5">
-                <summary className="public-faq-question cursor-pointer font-semibold">{q}</summary>
-                <p className="mt-3">{a}</p>
-              </details>
-            ))}
           </section>
         )}
         {(!section || section === "about") && (
@@ -975,6 +951,30 @@ export default async function PublicSite({
               </div>
             </section>
           </>
+        )}
+        {section === "membership" && (
+          <section aria-labelledby="public-membership-faq" className="mx-auto max-w-7xl space-y-3 px-6 pb-12">
+            <h2 id="public-membership-faq" className="serif text-3xl">Frequently asked questions</h2>
+            {[
+              [
+                "How do I apply?",
+                "Submit your name and email, choose a password and follow the confirmation instructions.",
+              ],
+              [
+                "When can I access club records?",
+                "Your application starts as pending. Sign in to check whether the club has approved it.",
+              ],
+              [
+                "Who can see my payments?",
+                "Active members and verified administrators can review the shared ledger. Your directory preferences affect the separate historical archive.",
+              ],
+            ].map(([q, a]) => (
+              <details key={q} className="panel p-5">
+                <summary className="public-faq-question cursor-pointer font-semibold">{q}</summary>
+                <p className="mt-3">{a}</p>
+              </details>
+            ))}
+          </section>
         )}
       </main>
       <footer className="public-footer">

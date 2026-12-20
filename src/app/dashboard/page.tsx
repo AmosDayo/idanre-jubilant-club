@@ -189,7 +189,7 @@ export default async function DashboardPage() {
           </section>
 
           {active && <MemberWelcomeGuide memberId={user.id}/>}
-          {active && <section className="ijc-simple-home" aria-label="Essential member services"><article className="panel p-5"><h2>My outstanding balance</h2><p className="text-3xl font-semibold">{personalFinance?.data?.mode==="personal"?money(mine.reduce((a,b)=>a+Math.max(0,b.due-b.paid),0)):"Balance unavailable"}</p><p>Check your dues and levies or submit a payment you have already made.</p><Link className="btn btn-primary mt-3" href="/dashboard/payments">Submit payment</Link></article><nav className="ijc-home-actions" aria-label="Common member actions">{[["My statement","/dashboard/ledger",Receipt],["Events","/events",CalendarDays],["Notifications","/dashboard/notifications",Bell],["Club members","/members",Users],["Voting","/dashboard/elections",Vote],["Get help","/dashboard/help",HelpCircle]].map(([label,href,Icon])=>{const Symbol=Icon as typeof Receipt;return <Link key={String(href)} href={String(href)}><Symbol size={22} aria-hidden="true"/>{String(label)}</Link>})}</nav><Link className="panel p-5" href="/updates"><h2>Latest announcement</h2><p>{news?.[0]?.title||"No announcements yet"}</p></Link><Link className="underline" href="/dashboard/settings">Change accessibility and dashboard preferences</Link></section>}
+          {active && <section className="ijc-simple-home" aria-label="Essential member services"><article className="panel p-5"><h2>My outstanding balance</h2><p className="text-3xl font-semibold">{personalFinance?.data?.mode==="personal"?money(mine.reduce((a,b)=>a+Math.max(0,b.due-b.paid),0)):"Balance unavailable"}</p><p>Check your dues and levies or submit a payment you have already made.</p><Link className="btn btn-primary mt-3" href="/dashboard/ledger#submit-payment">Submit payment</Link></article><nav className="ijc-home-actions" aria-label="Common member actions">{[["My statement","/dashboard/ledger",Receipt],["Events","/events",CalendarDays],["Notifications","/dashboard/notifications",Bell],["Club members","/members",Users],["Voting","/dashboard/elections",Vote],["Get help","/dashboard/help",HelpCircle]].map(([label,href,Icon])=>{const Symbol=Icon as typeof Receipt;return <Link key={String(href)} href={String(href)}><Symbol size={22} aria-hidden="true"/>{String(label)}</Link>})}</nav><Link className="panel p-5" href="/updates"><h2>Latest announcement</h2><p>{news?.[0]?.title||"No announcements yet"}</p></Link><Link className="underline" href="/dashboard/settings">Change accessibility and dashboard preferences</Link></section>}
           {active && (
             <section className="ijc-member-detail mt-5 rounded-3xl bg-[#102b3f] p-6 text-white">
               <p className="text-amber-200">
@@ -232,7 +232,7 @@ export default async function DashboardPage() {
                 </label>
               )}
               <div className="flex flex-wrap gap-4 text-sm font-semibold underline">
-                <Link href="/dashboard/ledger">My statement & receipts</Link>
+                <Link href="/dashboard/ledger">My finances</Link>
                 <Link href="/dashboard/finance">Club finances</Link>
                 <Link href="/dashboard/office">Club office & requests</Link>
               </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { displayClubPosition } from "@/lib/club-position";
-import { ChevronDown, Search, UserPlus } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { TestAccountControls } from "@/components/MemberTestAccounts";
@@ -80,18 +80,9 @@ export default function AdminMembers({
   }
   const [notice, setNotice] = useState("");
   const [pageNotice, setPageNotice] = useState("");
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteName, setInviteName] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [invitePhone, setInvitePhone] = useState("");
-  const [inviteAccountType, setInviteAccountType] = useState<"official" | "test">("official");
-  const [inviting, setInviting] = useState(false);
-  const [inviteError, setInviteError] = useState("");
-  const [inviteSuccess, setInviteSuccess] = useState("");
   const manageTriggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const inviteFormRef = useRef<HTMLFormElement>(null);
   const wasDialogOpen = useRef(false);
   const selectedMemberId = selected?.id;
 
@@ -99,10 +90,6 @@ export default function AdminMembers({
     () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""} ${displayClubPosition(member.club_position)}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status) && (!position || displayClubPosition(member.club_position) === position) && (!typeFilter || testAccountIds === null || testAccountIds.includes(member.id) === (typeFilter === "test"))),
     [members, search, status, position, typeFilter, testAccountIds]
   );
-
-  useEffect(() => {
-    if (inviteOpen) inviteFormRef.current?.querySelector<HTMLInputElement>("input")?.focus();
-  }, [inviteOpen]);
 
   useEffect(() => {
     if (!selectedMemberId) {
@@ -143,35 +130,6 @@ export default function AdminMembers({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [selectedMemberId]);
-
-  async function inviteMember(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setInviting(true);
-    setInviteError("");
-    setInviteSuccess("");
-    try {
-      const response = await fetch("/api/admin/members/invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: inviteName, email: inviteEmail, phone: invitePhone, accountType: inviteAccountType })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The invitation could not be sent.");
-      const member = result.member as Member;
-      setMembers((current) => [member, ...current.filter((entry) => entry.id !== member.id)]);
-      if (result.accountType === "test") setTestAccountIds(current => current === null ? null : [...new Set([...current, member.id])]);
-      setInviteSuccess(`Invitation sent to ${member.email} for a ${result.accountType === "test" ? "Test" : "Official"} account. They can use the email link to set up their account.${result.auditWarning ? ` ${result.auditWarning}` : ""}`);
-      setInviteName("");
-      setInviteEmail("");
-      setInvitePhone("");
-      setInviteAccountType("official");
-    } catch (failure) {
-      console.error("Unable to invite member.", failure);
-      setInviteError(failure instanceof Error ? failure.message : "The invitation could not be sent.");
-    } finally {
-      setInviting(false);
-    }
-  }
 
   async function saveStatus() {
     if (!selected) return;
@@ -219,27 +177,6 @@ export default function AdminMembers({
     <div className="membership-toolbar"><div><h2>Membership overview</h2><p>Manage accounts, club positions and access.</p></div></div>
     <section className="premium-kpis membership-kpis" aria-label="Membership summary">{[["Total accounts",members.length],["Active / dues paid",members.filter(m=>["Active","Dues Paid"].includes(m.membership_status||"")).length],["Pending",members.filter(m=>m.membership_status==="Pending").length],["Administrators",members.filter(m=>m.role==="admin").length]].map(([label,count])=><div className="premium-kpi" key={label}><small>{label}</small><strong>{count}</strong></div>)}</section>
     {pageNotice && <p role="status" className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{pageNotice}</p>}
-    <section className="pd-invite membership-invite mb-6 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="font-semibold">Add a member</h3><p className="mt-1 text-sm text-slate-600">Send a secure invitation email so they can activate their account and complete their profile.</p></div>
-        <button type="button" aria-expanded={inviteOpen} aria-controls="invite-member-form" className="btn btn-primary" onClick={() => { setInviteOpen((value) => !value); setInviteError(""); }}><UserPlus size={17} aria-hidden="true"/>{inviteOpen ? "Close invite form" : "Invite member"}</button>
-      </div>
-      <form id="invite-member-form" ref={inviteFormRef} hidden={!inviteOpen} onSubmit={inviteMember} className={`mt-5 gap-4 border-t border-amber-200 pt-5 sm:grid-cols-3 ${inviteOpen ? "grid" : ""}`}>
-        <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={inviteName} onChange={(event) => setInviteName(event.target.value)}/></label>
-        <label className="text-sm font-medium">Email address<input className="field mt-2" type="email" autoComplete="email" required maxLength={254} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)}/></label>
-        <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" maxLength={40} value={invitePhone} onChange={(event) => setInvitePhone(event.target.value)}/></label>
-        <label className="text-sm font-medium">Account type
-          <select className="field mt-2" value={inviteAccountType} onChange={event => setInviteAccountType(event.target.value === "test" ? "test" : "official")}>
-            <option value="official">Official</option>
-            <option value="test">Test</option>
-          </select>
-        </label>
-        {inviteError && <p className="sm:col-span-3 rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{inviteError}</p>}
-        {inviteSuccess && <p className="sm:col-span-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{inviteSuccess}</p>}
-        <div className="sm:col-span-3"><button disabled={inviting} className="btn btn-primary disabled:opacity-60">{inviting ? "Sending invitation…" : "Create member & send invitation"}</button></div>
-      </form>
-    </section>
-
     <div className="pd-section-head membership-register-head"><div><h2>Membership register</h2><p>Search and manage the club directory.</p></div></div><div className="portal-filterbar mb-5">
       <div className="portal-search-field relative flex-1"><Search size={17} aria-hidden="true" className="text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" type="search" className="field" placeholder="Name, contact or position…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
       <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option><option>Rejected</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>

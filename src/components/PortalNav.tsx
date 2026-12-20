@@ -4,6 +4,7 @@ import { isTransientRefresh } from "@/lib/refresh-errors";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
 import { useSiteLanguage } from "@/components/SiteLanguage";
+import { financeOperationsAccess } from "@/lib/finance-operations";
 import { siteLabel } from "@/lib/site-language";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -91,6 +92,8 @@ const icons: Record<string, LucideIcon> = {
   Constitution: ScrollText,
   Applications: Inbox,
   "Manage members": UserCog,
+  "My finances": Wallet,
+  "Finance operations": Wallet,
   "Roles & permissions": ShieldCheck,
   "Executive Officers": UsersRound,
   "Manage events": CalendarDays,
@@ -298,20 +301,28 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       clearTimeout(timer);
     };
   }, [q]);
-  const financeEditor=admin||role==="Financial Secretary";
-  const canApprove=admin||["Financial Secretary","Treasurer","President","Auditor"].includes(role);
+  const financeAccess = financeOperationsAccess(admin, role);
   type Destination={label:string;tabs:string[][]};
   const workspaces:Record<string,Destination[]>={
     Membership:[
       {label:"Member directory",tabs:[["Directory","/members"]]},
-      ...(admin?[{label:"Membership management",tabs:[["Manage members","/admin/members"],["Applications","/admin/applications"]]}]:[]),
+      ...(admin?[{label:"Membership management",tabs:[
+        ["Members","/admin/members"],["Applications","/admin/applications"],
+        ["Invitations","/admin/members?tab=invitations"],["Test accounts","/admin/members?tab=test-accounts"],
+      ]}]:[]),
       {label:"Accountability",tabs:[["Accountability","/dashboard/accountability"]]},
       {label:"Birthdays & celebrations",tabs:[["Celebrations","/dashboard/community"]]}
     ],
     "Club finances":[
       {label:"Financial overview",tabs:[["Overview",finance]]},
-      {label:"Member finances",tabs:[["Statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["My statement",finance+"/mine"],["Financial register",finance+"/register"]]},
-      {label:financeEditor?"Financial management":"Payments",tabs:[...(financeEditor?[["Ledger operations",finance+"/manage"]]:[]),["Payments","/dashboard/payments"],...(financeEditor?[["Refunds",finance+"/refunds"],["Billing",office+"/billing"]]:[]),...(canApprove?[["Expense approvals",office+"/approvals"]]:[])]},
+      ...(!admin?[{label:"My finances",tabs:[["My finances","/dashboard/ledger"]]}]:[]),
+      {label:"Member statements",tabs:[["Statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Financial register",finance+"/register"]]},
+      ...(financeAccess.seesExpenseApprovals?[{label:"Finance operations",tabs:[
+        ["Operations",finance+"/operations"],
+        ...(financeAccess.reviewsPayments?[["Payment review","/dashboard/payments"]]:[]),
+        ...(financeAccess.postsLedger?[["Ledger operations",finance+"/manage"],["Refunds",finance+"/refunds"],["Billing",office+"/billing"]]:[]),
+        ["Expense approvals",office+"/approvals"],
+      ]}]:[]),
       {label:"Financial ledger",tabs:[["Transactions",finance+"/transactions"],["Ledger audit",finance+"/audit"]]},
       {label:"Investments",tabs:[["Investments",finance+"/investments"]]},
       {label:"Reports",tabs:[["Reports",finance+"/reports"]]}
@@ -346,6 +357,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   function exactCurrent(href:string){
     const [route,query]=href.split("?");
     if(route!==path)return false;
+    if(!query && route==="/admin/members" && ["invitations","test-accounts"].includes(params.get("tab") ?? ""))return false;
     if(query)return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
     return !(route===election&&params.get("view")==="history");
   }
@@ -376,7 +388,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
   const shortcuts = [
     ["Home", home, House],
-    ["Finances", finance, Wallet],
+    ["Finances", financeAccess.seesExpenseApprovals ? finance+"/operations" : "/dashboard/ledger", Wallet],
 
     ["Events", "/events", CalendarDays],
     ["Alerts", "/dashboard/notifications", Bell],
@@ -450,7 +462,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
         </div>
       </div>
-      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
+      {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"

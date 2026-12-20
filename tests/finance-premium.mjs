@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const r=p=>readFileSync(p,"utf8"),p=r("src/components/PaymentSubmissions.tsx"),f=r("src/app/dashboard/finance/Finance.tsx"),s=r("src/app/dashboard/finance/Statements.tsx"),v=r("src/app/dashboard/finance/RefundPayment.tsx"),refund=r("src/app/dashboard/finance/Refunds.tsx"),sql=r("supabase/refund_workflow.sql"),nav=r("src/components/PortalNav.tsx");
 // Active members and verified finance officers share the submission queue.
-assert.match(p,/\{\(member\|\|data\?\.can_approve\)\?<a href="#submit-payment"/);
+assert.match(p,/!personal&&\(\(member\|\|data\?\.can_approve\)\?<a href="#submit-payment"/);
 assert.match(p,/\{\(member\|\|data\?\.can_approve\)&&<form id="submit-payment"/);
 assert.match(p,/if\(busy\|\|\(!member&&!data\?\.can_approve\)\)return/);
 assert.match(p,/r.member!==id&&r.submitted_by!==id/);

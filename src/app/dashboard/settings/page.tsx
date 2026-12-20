@@ -1,4 +1,4 @@
-import AccessibilityControls from "@/components/AccessibilityControls";
+import { SiteText } from "@/components/SiteLanguage";
 import WhatsAppPreferences from "@/components/WhatsAppPreferences";
 import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
@@ -110,7 +110,7 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
-          <AccessibilityControls/>
+          <Link className="btn btn-outline mt-6" href="/help/accessibility"><SiteText>Accessibility settings</SiteText></Link>
           <WhatsAppPreferences/>
         </div>
       </main>

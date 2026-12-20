@@ -1,4 +1,6 @@
 import {Inbox} from "lucide-react";
+import MembershipWorkspaceTabs from "@/components/MembershipWorkspaceTabs";
+import { SiteText } from "@/components/SiteLanguage";
 import AdminApplications from "@/components/AdminApplications";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +17,19 @@ export default async function AdminApplicationsPage() {
     throw new Error("Unable to load membership applications.");
   }
 
-  return <main className="pd-page premium-admin pd-applications mx-auto max-w-5xl px-5 py-9"><header className="premium-hero"><div><div className="premium-kicker">MEMBERSHIP ADMINISTRATION</div><h1>Membership applications</h1><p>Review new member accounts. Approved members gain access to member-only resources and event RSVPs.</p></div><div className="premium-hero-emblem"><Inbox size={42}/></div></header><section className="premium-panel pd-register"><AdminApplications initialApplications={applications || []}/></section>
-  </main>;
+  return (
+    <div className="pd-page premium-admin pd-applications mx-auto max-w-7xl px-4 py-7 sm:px-5 sm:py-9">
+      <header className="premium-hero">
+        <div className="min-w-0">
+          <h1><SiteText>Membership management</SiteText></h1>
+          <p>Review new accounts before granting access to member resources and event RSVPs.</p>
+        </div>
+        <div className="premium-hero-emblem"><Inbox size={42} aria-hidden="true" /></div>
+      </header>
+      <MembershipWorkspaceTabs active="applications" />
+      <section className="premium-panel pd-register" aria-label="Membership applications">
+        <AdminApplications initialApplications={applications || []} />
+      </section>
+    </div>
+  );
 }

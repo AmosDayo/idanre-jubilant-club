@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import PaymentSubmissions from "@/components/PaymentSubmissions";
 import MemberNavigation from "@/components/MemberNavigation";
 import "../finance/finance-premium.css";
 
@@ -33,7 +34,7 @@ export default async function MemberLedgerPage() {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role,full_name")
+    .select("role,full_name,membership_status")
     .eq("id", user.id)
     .single();
   if (profileError) {
@@ -53,7 +54,8 @@ export default async function MemberLedgerPage() {
   }
 
   const { data } = await supabase.rpc("finance_read_personal");
-  const model = data ? ledger(data) : null;
+  const model = data?.mode === "personal" ? ledger(data) : null;
+  const maySubmit = ["Active", "Dues Paid"].includes(profile.membership_status);
   const bills = model?.bills.filter((b) => b.id === user.id) || [];
   const payments =
     model?.live.filter((e) => e.member === user.id && e.kind === "Payment") ||
@@ -91,19 +93,36 @@ export default async function MemberLedgerPage() {
             </h1>
           </div>
           <p className="mt-2 text-slate-500">
-            Current charges and payments come from Club finances.{" "}
-            <Link className="underline" href="/dashboard/office/disputes">
-              Dispute an entry
-            </Link>
+            Check your balance, submit payments, and track verification.
           </p>
-          {model && <Link href="/dashboard/payments" className="btn btn-primary mt-4">Submit & track a payment</Link>}
-          {model&&<div className="finance-stat-grid">{[["Total billed",bills.reduce((s,b)=>s+b.due,0)],["Total paid",bills.reduce((s,b)=>s+b.paid,0)],["Outstanding",bills.reduce((s,b)=>s+b.due-b.paid,0)]].map(([label,n])=><article key={label}><span>{label}</span><strong>{ngn(Number(n))}</strong></article>)}</div>}
+          <nav aria-label="My finances shortcuts" className="my-4 flex flex-wrap gap-2">
+            {maySubmit && <>
+              <a href="#submit-payment" className="btn btn-primary">Submit payment</a>
+              <a href="#payment-status" className="btn btn-outline">Track a payment</a>
+            </>}
+            <a href="#historical-contributions" className="btn btn-outline">Historical contributions</a>
+          </nav>
+          {model && (
+            <section className="finance-stat-grid" aria-label="Current balance">
+              {[
+                ["Outstanding", bills.reduce((sum, bill) => sum + Math.max(0, bill.due - bill.paid), 0)],
+                ["Total billed", bills.reduce((sum, bill) => sum + bill.due, 0)],
+                ["Total paid", bills.reduce((sum, bill) => sum + bill.paid, 0)],
+              ].map(([label, amount]) => (
+                <article key={label}><span>{label}</span><strong>{ngn(Number(amount))}</strong></article>
+              ))}
+            </section>
+          )}
           {model ? (
             <>
-              <div className="my-5 grid gap-3 sm:grid-cols-2">
+              <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="serif text-2xl">Current charges and receipts</h2>
+                <Link className="underline" href="/dashboard/office/disputes">Dispute an entry</Link>
+              </div>
+              <div className="my-4 grid gap-3 sm:grid-cols-2">
                 {bills.map((b) => (
                   <article key={b.month} className="panel p-5">
-                    <h2 className="font-semibold">{b.month}</h2>
+                    <h3 className="font-semibold">{b.month}</h3>
                     <p>
                       Billed {ngn(b.due)} · Paid {ngn(b.paid)} · Due{" "}
                       {ngn(b.due - b.paid)}
@@ -125,13 +144,16 @@ export default async function MemberLedgerPage() {
           ) : (
             <p>Shared statement unavailable. Active membership required.</p>
           )}
-          <h2 className="mt-10 text-xl font-semibold">
+          {maySubmit && (
+            <section className="my-8" aria-labelledby="payment-status-title">
+              <h2 id="payment-status-title" className="serif mb-3 text-2xl">Payments and verification</h2>
+              <PaymentSubmissions id={user.id} member personal />
+            </section>
+          )}
+          <h2 id="historical-contributions" className="mt-10 scroll-mt-24 text-xl font-semibold">
             Historical contributions
           </h2>
-          <p>
-            Historical records only. Do not add these totals to the current
-            ledger. Reconciled payments may also appear above.
-          </p>
+          <p>These archive totals are separate from your current balance. Reconciled payments may appear in both sections.</p>
           <section
             aria-label="Contribution totals"
             className="mt-7 grid gap-4 sm:grid-cols-2"
@@ -165,7 +187,7 @@ export default async function MemberLedgerPage() {
                 correction.
               </p>
             </div>
-            <div className="overflow-x-auto">
+            <div className="portal-table-shell overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">
                   Your club contribution payments and their status
@@ -192,17 +214,17 @@ export default async function MemberLedgerPage() {
                 <tbody>
                   {entries.map((entry) => (
                     <tr key={entry.id} className="border-t border-slate-100">
-                      <td className="px-6 py-4 font-medium">{entry.title}</td>
-                      <td className="px-4 py-4 text-slate-500">
+                      <td data-label="Contribution" className="px-6 py-4 font-medium">{entry.title}</td>
+                      <td data-label="Date" className="px-4 py-4 text-slate-500">
                         {entry.date || "—"}
                       </td>
-                      <td className="px-4 py-4 text-slate-500">
+                      <td data-label="Receipt reference" className="px-4 py-4 text-slate-500">
                         {entry.receipt_ref || "—"}
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Amount" className="px-4 py-4">
                         {money(Number(entry.amount))}
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Status" className="px-6 py-4">
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${entry.status === "Paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}
                         >

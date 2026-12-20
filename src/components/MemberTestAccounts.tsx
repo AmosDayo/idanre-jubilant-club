@@ -11,6 +11,8 @@ type Account = {
   last_error: string | null;
 };
 type Register = { default_hours: number; accounts: Account[] };
+const minutesPerUnit = { minutes: 1, hours: 60, days: 1440 };
+type ExpiryUnit = keyof typeof minutesPerUnit;
 type CleanupEntry = {
   id: number;
   member: string;
@@ -133,6 +135,11 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [duration, setDuration] = useState("");
+  const [unit, setUnit] = useState<ExpiryUnit>("days");
+  const [saved, setSaved] = useState("");
+  const minutes = Number(duration) * minutesPerUnit[unit];
+  const validDuration = Number.isInteger(Number(duration)) && Number(duration) > 0 && minutes <= 525600;
   const blocked = disabled || busy;
 
   useEffect(() => {
@@ -153,6 +160,7 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
     if (blocked) return;
     setBusy(true);
     setError("");
+    setSaved("");
     try { await action(); }
     catch (error) { setError(message(error)); }
     finally { setBusy(false); }
@@ -160,6 +168,30 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
 
   async function changeExpiry(op: "schedule" | "extend" | "pause" | "resume", hours: number | null = null) {
     await run(async () => setSettings(await testSettings(op, memberId, hours)));
+  }
+
+  async function reschedule(account: Account) {
+    if (!validDuration || blocked) return;
+    const paused = account.paused_seconds !== null;
+    const confirmation = paused
+      ? "Set a new remaining lifespan of " + duration + " " + unit + "? Expiry will stay paused."
+      : "Set expiry to " + duration + " " + unit + " from now? Eligible test data and the sign-in will be removed after expiry.";
+    if (!window.confirm(confirmation)) return;
+    await run(async () => {
+      const { data, error } = await createClient().rpc("club_reschedule_test_expiry", {
+        target_id: memberId,
+        duration_minutes: minutes,
+      });
+      if (error) throw error;
+      if (!data || data.id !== memberId) throw new Error("The new expiry could not be verified.");
+      setSettings(current => current && {
+        ...current,
+        accounts: current.accounts.map(member => member.id === memberId ? { ...member, ...data } : member),
+      });
+      setNow(Date.now());
+      setDuration("");
+      setSaved(data.paused_seconds !== null ? "New lifespan saved. Expiry is paused." : "New expiry saved.");
+    });
   }
 
   async function classifyOperation(record?: OperationalCandidate) {
@@ -198,6 +230,29 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
       {expiry.remaining !== null && <p role="timer" aria-label="Time remaining">{expiry.parts.map((part, index) => part + ["d", "h", "m", "s"][index]).join(" ")}</p>}
       {account.last_error && <p className="premium-alert" role="alert">{account.last_error}</p>}
       {error && <p className="premium-alert" role="alert">{error}</p>}
+      {saved && <p role="status">{saved}</p>}
+      <details className="rounded-lg border border-slate-200 p-3">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Change expiry</summary>
+        <p className="mb-3 text-slate-600">{account.paused_seconds !== null
+          ? "Set the remaining lifespan. The countdown starts when you resume expiry."
+          : "Set a new lifespan starting now. This replaces the current deadline."}</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="block min-w-0 flex-1 font-medium">
+            New lifespan
+            <input className="field mt-1 w-full" type="number" min={1} max={525600 / minutesPerUnit[unit]} step={1}
+              value={duration} onChange={event => setDuration(event.target.value)} disabled={blocked} />
+          </label>
+          <label className="block font-medium">
+            Unit
+            <select className="field mt-1 w-full" value={unit} onChange={event => setUnit(event.target.value as ExpiryUnit)} disabled={blocked}>
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
+            </select>
+          </label>
+          <button type="button" className="btn btn-primary" disabled={blocked || !validDuration} onClick={() => void reschedule(account)}>Save expiry</button>
+        </div>
+      </details>
       <div className="flex flex-wrap gap-2">
         {!account.expires_at && account.paused_seconds === null ? (
           <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => void changeExpiry("schedule", settings.default_hours)}>Set default lifespan</button>

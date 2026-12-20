@@ -761,7 +761,7 @@ export default async function PublicSite({
                 </p>
               </div>
               {events.length ? (
-                <div className="mt-8 grid gap-4 md:grid-cols-3">
+                <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
                   {events.map((event) => (
                     <article key={event.id} className="panel p-6">
                       <time

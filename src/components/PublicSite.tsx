@@ -287,7 +287,7 @@ export default async function PublicSite({
   );
   return (
     <div className="public-site">
-      <a className="skip-link" href="#homepage-title">
+      <a className="skip-link" href={section ? "#main-content" : "#homepage-title"}>
         Skip to main content
       </a>
       <div
@@ -437,11 +437,11 @@ export default async function PublicSite({
           </section>
         )}
       </div>
-      <main id="main-content" tabIndex={-1} className="public-main">
+      <main id="main-content" tabIndex={-1} className={section ? "public-main public-inner-page" : "public-main"}>
         {section && (
           <div className="public-page-heading bg-[#102b3f] text-white">
-            <div className="mx-auto max-w-7xl">
-              <Link className="text-sm text-amber-200" href="/">
+            <div className="public-content-width">
+              <Link className="public-back-link" href="/">
                 ← Home
               </Link>
               <h1 id="homepage-title" className="serif mt-3 text-4xl">
@@ -452,14 +452,21 @@ export default async function PublicSite({
           </div>
         )}
         {section === "leadership" && !content.executives.length && (
-          <p className="mx-auto max-w-5xl p-8">
-            Executive profiles have not yet been published.
-          </p>
+          <section aria-labelledby="leadership-status" className="public-content-width public-status-section">
+            <div className="public-info-card">
+              <Users size={24} aria-hidden="true" />
+              <div>
+                <h2 id="leadership-status">Executive profiles</h2>
+                <p>Executive profiles have not yet been published.</p>
+              </div>
+            </div>
+          </section>
         )}
         {section === "finances" && (
-          <section className="mx-auto max-w-5xl space-y-6 px-6 py-14">
+          <section aria-label="Club financial reporting" className="public-content-width public-status-section">
+            <div className="public-finance-layout">
             {summary ? (
-              <>
+              <div className="public-finance-summary">
                 <h2 className="text-xl">
                   Financial Secretary’s report ·{" "}
                   {new Date(summary.published).toLocaleDateString("en-GB", {
@@ -478,7 +485,7 @@ export default async function PublicSite({
                       key={key}
                     >
                       {label}
-                      <strong className="mt-3 block text-2xl">
+                      <strong className="mt-3 block break-words text-xl tabular-nums sm:text-2xl">
                         {Number(summary[key]).toLocaleString("en-NG", {
                           style: "currency",
                           currency: "NGN",
@@ -487,28 +494,38 @@ export default async function PublicSite({
                     </div>
                   ))}
                 </div>
-              </>
+              </div>
             ) : (
-              <p>No financial summary is currently published.</p>
+              <div className="public-info-card">
+                <Landmark size={24} aria-hidden="true" />
+                <div>
+                  <h2>Public financial summary</h2>
+                  <p>No financial summary is currently published.</p>
+                </div>
+              </div>
             )}
-            <p>
-              Member statements and transactions are available to signed-in club
-              members.
-            </p>
-            <Link
-              className="inline-block rounded-xl bg-[#102b3f] p-4 text-white"
-              href="/dashboard/finance/members"
-            >
-              Access member statements →
-            </Link>
+            <div className="public-info-card public-member-access">
+              <ShieldCheck size={24} aria-hidden="true" />
+              <div>
+                <h2>Member statements</h2>
+                <p>Statements and transactions are available to signed-in club members.</p>
+                <Link className="btn btn-primary" href="/dashboard/finance/members">
+                  Access member statements <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            </div>
           </section>
         )}
         {section === "contact" && (
-          <section className="mx-auto max-w-3xl space-y-4 px-6 py-12">
-            <h2 className="serif text-3xl">Contact the club</h2>
+          <section aria-labelledby="public-contact-title" className="public-content-width public-status-section">
+            <div className="public-info-card">
+              <Handshake size={24} aria-hidden="true" />
+              <div className="public-contact-copy">
+              <h2 id="public-contact-title">Contact the club</h2>
             {contact ? (
               <>
-                <a className="underline" href={"mailto:" + contact}>
+                <a className="public-content-link" href={"mailto:" + contact}>
                   {contact}
                 </a>
                 <p>
@@ -541,12 +558,15 @@ export default async function PublicSite({
               </p>
             )}
             <Link className="btn btn-primary" href="/dashboard/office">
-              Member requests
+              Member requests <ArrowRight size={16} aria-hidden="true" />
             </Link>
+              </div>
+            </div>
           </section>
         )}
         {section === "membership" && (
-          <section className="mx-auto max-w-7xl space-y-3 px-6 pt-12">
+          <section aria-labelledby="public-membership-faq" className="mx-auto max-w-7xl space-y-3 px-6 pt-12">
+            <h2 id="public-membership-faq" className="serif text-3xl">Frequently asked questions</h2>
             {[
               [
                 "How do I apply?",
@@ -562,7 +582,7 @@ export default async function PublicSite({
               ],
             ].map(([q, a]) => (
               <details key={q} className="panel p-5">
-                <summary className="cursor-pointer font-semibold">{q}</summary>
+                <summary className="public-faq-question cursor-pointer font-semibold">{q}</summary>
                 <p className="mt-3">{a}</p>
               </details>
             ))}

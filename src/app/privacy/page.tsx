@@ -1,3 +1,4 @@
+import PublicContactIconLink from "@/components/PublicContactIconLink";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 export const metadata = {
@@ -56,7 +57,7 @@ export default async function Privacy() {
           </section>
           <div className="public-privacy-actions">
             {data?.info?.email && (
-              <a className="public-content-link" href={"mailto:" + data.info.email}>{data.info.email}</a>
+              <PublicContactIconLink email={data.info.email.trim()} label="Email the club about privacy" />
             )}
             <Link href="/signup" className="btn btn-primary">Apply for membership</Link>
           </div>

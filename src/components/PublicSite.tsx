@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import ResponsiveAccountNavigation from "@/components/ResponsiveAccountNavigation";
-import SocialBrandIcon from "@/components/SocialBrandIcon";
+import PublicContactIconLink from "@/components/PublicContactIconLink";
 import PublicNavigationDisclosure from "@/components/PublicNavigationDisclosure";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import { formatClubEventDateTime } from "@/lib/club-event-datetime";
@@ -41,14 +41,24 @@ const values = [
   },
 ];
 
-const socialLinks: Array<{ label: string; key: SocialKey }> = [
-  { label: "Facebook", key: "facebook" },
-  { label: "X", key: "x" },
-  { label: "Instagram", key: "instagram" },
-  { label: "WhatsApp", key: "whatsapp" },
-  { label: "LinkedIn", key: "linkedin" },
-  { label: "YouTube", key: "youtube" },
+const socialLinks: Array<{ label: string; key: SocialKey; hosts: string[] }> = [
+  { label: "Facebook", key: "facebook", hosts: ["facebook.com", "fb.com", "fb.me"] },
+  { label: "X", key: "x", hosts: ["x.com", "twitter.com"] },
+  { label: "Instagram", key: "instagram", hosts: ["instagram.com"] },
+  { label: "WhatsApp", key: "whatsapp", hosts: ["whatsapp.com", "wa.me"] },
+  { label: "LinkedIn", key: "linkedin", hosts: ["linkedin.com"] },
+  { label: "YouTube", key: "youtube", hosts: ["youtube.com", "youtu.be"] },
 ];
+
+function findSocialPlatform(href: string) {
+  if (!/^https:\/\//i.test(href)) return undefined;
+  try {
+    const hostname = new URL(href).hostname.toLowerCase();
+    return socialLinks.find(({ hosts }) => hosts.some(host => hostname === host || hostname.endsWith("." + host)));
+  } catch {
+    return undefined;
+  }
+}
 
 type HomepageContent = {
   heroTitle: string;
@@ -280,10 +290,23 @@ export default async function PublicSite({
     href: "/",
     current: !section,
   });
-  const contact = info.email || content.contactEmail;
+  const contact = (info.email || content.contactEmail).trim();
+  const configuredSocialLinks = socialLinks.flatMap(({ label, key }) => {
+    const href = content.socialLinks[key]?.trim();
+    return href && /^https:\/\//i.test(href) ? [{ label, key, href }] : [];
+  });
+  const socialShortcutLinks = navigationLinks.flatMap(({ href }) => {
+    const platform = findSocialPlatform(href);
+    return platform ? [{ label: platform.label, key: platform.key, href }] : [];
+  });
+  const socialDestinations = Array.from(new Map(
+    [...socialShortcutLinks, ...configuredSocialLinks].map(item => [item.href, item]),
+  ).values());
+  const socialHrefs = new Set(socialDestinations.map(({ href }) => href));
   const extra = navigationLinks.filter(
     (l) =>
       !l.href.startsWith("#") &&
+      !socialHrefs.has(l.href) &&
       !publicNavigationLinks.some((p) => p.href === l.href),
   );
   return (
@@ -526,9 +549,7 @@ export default async function PublicSite({
                 <h2 id="public-contact-title">Contact the club</h2>
                 {contact ? (
                   <>
-                    <a className="public-content-link" href={"mailto:" + contact}>
-                      {contact}
-                    </a>
+                    <PublicContactIconLink email={contact} />
                     <p>
                       Open an email draft for your enquiry. Please leave out
                       personal financial information.
@@ -880,9 +901,7 @@ export default async function PublicSite({
         {section === "contact" && (
           <>
             {" "}
-            {Object.values(content.socialLinks).some((v) =>
-              v?.startsWith("https://"),
-            ) && (
+            {socialDestinations.length > 0 && (
               <section
                 aria-labelledby="social-title"
                 className="bg-[#f7f7f2] px-6 py-14"
@@ -903,22 +922,9 @@ export default async function PublicSite({
                     aria-label="Follow Idanre Jubilant Club"
                     className="mt-7 flex flex-wrap items-center justify-center gap-3"
                   >
-                    {socialLinks.map(({ label, key }) => {
-                      const href = content.socialLinks?.[key];
-                      return href && /^https:\/\//i.test(href) ? (
-                        <a
-                          key={key}
-                          aria-label={`Follow us on ${label}`}
-                          title={label}
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-[#102b3f] shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-50 hover:text-[#075e4b]"
-                        >
-                          <SocialBrandIcon brand={key} className="h-5 w-5" />
-                        </a>
-                      ) : null;
-                    })}
+                    {socialDestinations.map(({ label, key, href }) => (
+                      <PublicContactIconLink key={href} brand={key} href={href} label={`Idanre Jubilant Club on ${label}`} />
+                    ))}
                   </nav>
                 </div>
               </section>
@@ -944,11 +950,7 @@ export default async function PublicSite({
                   Privacy & membership
                 </Link>
                 {section==="membership"&&<Link className="btn btn-outline" href="/application-status">Check application status</Link>}
-                {info.email && (
-                  <a className="btn btn-outline" href={"mailto:" + info.email}>
-                    {info.email}
-                  </a>
-                )}
+                {contact && <PublicContactIconLink email={contact} />}
               </div>
             </section>
           </>
@@ -980,7 +982,18 @@ export default async function PublicSite({
       </main>
       <footer className="public-footer">
         <div className="public-footer-grid">
-          <div className="public-footer-brand"><Link href="/" className="serif">Idanre Jubilant Club</Link><p>Heritage, fellowship and service.</p>{contact&&<a href={"mailto:"+contact}>{contact}</a>}<nav aria-label="Social media" className="public-socials">{socialLinks.map(({label,key})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)?<a key={key} href={href} aria-label={label} target="_blank" rel="noopener noreferrer"><SocialBrandIcon brand={key} className="h-[18px] w-[18px]"/></a>:null})}</nav></div>
+          <div className="public-footer-brand">
+            <Link href="/" className="serif">Idanre Jubilant Club</Link>
+            <p>Heritage, fellowship and service.</p>
+            {(contact || socialDestinations.length > 0) && (
+              <nav aria-label="Email and social media" className="public-socials">
+                {contact && <PublicContactIconLink email={contact} />}
+                {socialDestinations.map(({ label, key, href }) => (
+                  <PublicContactIconLink key={href} brand={key} href={href} label={`Idanre Jubilant Club on ${label}`} />
+                ))}
+              </nav>
+            )}
+          </div>
           <nav aria-label="Discover the club"><h2><SiteText>Discover</SiteText></h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}><SiteText>{item.label}</SiteText></Link>)}</nav>
           <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
         </div><div className="public-footer-bottom">© {new Date().getFullYear()} Idanre Jubilant Club</div>

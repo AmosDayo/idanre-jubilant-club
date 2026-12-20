@@ -5,6 +5,7 @@ import { displayClubPosition } from "@/lib/club-position";
 import { ChevronDown, Search, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { TestAccountControls } from "@/components/MemberTestAccounts";
 
 type Member = {
   id: string;
@@ -34,6 +35,7 @@ export default function AdminMembers({
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [position, setPosition] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const positions = Array.from(new Set([...configuredPositions.map(displayClubPosition), ...members.map(m => displayClubPosition(m.club_position))])).sort();
   useEffect(() => setMembers(initialMembers), [initialMembers]);
   const [selected, setSelected] = useState<Member | null>(null);
@@ -94,8 +96,8 @@ export default function AdminMembers({
   const selectedMemberId = selected?.id;
 
   const filtered = useMemo(
-    () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""} ${displayClubPosition(member.club_position)}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status) && (!position || displayClubPosition(member.club_position) === position)),
-    [members, search, status, position]
+    () => members.filter((member) => (`${member.full_name || ""} ${member.email || ""} ${member.phone || ""} ${displayClubPosition(member.club_position)}`).toLowerCase().includes(search.toLowerCase()) && (status === "All" || member.membership_status === status) && (!position || displayClubPosition(member.club_position) === position) && (!typeFilter || testAccountIds === null || testAccountIds.includes(member.id) === (typeFilter === "test"))),
+    [members, search, status, position, typeFilter, testAccountIds]
   );
 
   useEffect(() => {
@@ -226,7 +228,7 @@ export default function AdminMembers({
   }
 
   return <>
-    <div className="membership-toolbar"><div><h2>Membership overview</h2><p>Manage accounts, club positions and access.</p></div><a href="/admin/members?tab=test-accounts#test-account-tools" className="btn btn-outline">Test account tools</a></div>
+    <div className="membership-toolbar"><div><h2>Membership overview</h2><p>Manage accounts, club positions and access.</p></div></div>
     <section className="premium-kpis membership-kpis" aria-label="Membership summary">{[["Total accounts",members.length],["Active / dues paid",members.filter(m=>["Active","Dues Paid"].includes(m.membership_status||"")).length],["Pending",members.filter(m=>m.membership_status==="Pending").length],["Administrators",members.filter(m=>m.role==="admin").length]].map(([label,count])=><div className="premium-kpi" key={label}><small>{label}</small><strong>{count}</strong></div>)}</section>
     {pageNotice && <p role="status" className="mb-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{pageNotice}</p>}
     <section className="pd-invite membership-invite mb-6 p-5">
@@ -254,7 +256,8 @@ export default function AdminMembers({
       <div className="portal-search-field relative flex-1"><Search size={17} aria-hidden="true" className="text-slate-500"/><label className="sr-only" htmlFor="member-search">Search members by name, email, or phone</label><input ref={searchInputRef} id="member-search" type="search" className="field" placeholder="Name, contact or position…" value={search} onChange={(event) => setSearch(event.target.value)}/></div>
       <div className="relative"><label className="sr-only" htmlFor="member-status-filter">Filter members by status</label><select id="member-status-filter" className="field pr-9 sm:min-w-44" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Active</option><option>Dues Paid</option><option>Pending</option><option>Suspended</option><option>Rejected</option></select><ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-4 text-slate-500"/></div>
       <select aria-label="Filter club position" className="field" value={position} onChange={e => setPosition(e.target.value)}><option value="">All club positions</option>{positions.map(p => <option key={p}>{p}</option>)}</select>
-      <button type="button" className="portal-clear-filter" onClick={() => {setSearch("");setStatus("All");setPosition("");}}>Reset</button>
+      <select aria-label="Filter account type" className="field" value={typeFilter} disabled={testAccountIds === null} onChange={event => setTypeFilter(event.target.value)}><option value="">All account types</option><option value="official">Official</option><option value="test">Test</option></select>
+      <button type="button" className="portal-clear-filter" onClick={() => {setSearch("");setStatus("All");setPosition("");setTypeFilter("");}}>Reset</button>
       <span className="portal-result-count" aria-live="polite">{filtered.length} of {members.length} members</span>
     </div>
     <div className="portal-table-shell member-management-table overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Club members and their membership status</caption><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-700"><tr><th scope="col" className="px-4 py-4">Member</th><th scope="col" className="px-4 py-4">Contact</th><th scope="col" className="px-4 py-4">Joined</th><th scope="col" className="px-4 py-4">Status</th><th scope="col" className="px-4 py-4">Action</th></tr></thead><tbody>{filtered.map((member) => <tr key={member.id} className="border-t border-slate-100"><td data-label="Member" className="px-4 py-4"><Link href={`/members/${member.id}`} className="font-semibold text-[#102b3f] hover:text-[#075e4b] hover:underline">{member.full_name || "Name not set"}</Link><div className="mt-1"><span className="club-position-badge">{displayClubPosition(member.club_position)}</span></div><div className="mt-1 text-xs text-slate-500">{member.role === "admin" ? "Administrator access" : "Member access"}{testAccountIds !== null && <> · {testAccountIds.includes(member.id) ? "Test account" : "Official account"}</>}</div></td><td data-label="Contact" className="px-4 py-4"><div>{member.email || "—"}</div><div className="mt-1 text-xs text-slate-500">{member.phone || "No phone"}</div></td><td data-label="Joined" className="px-4 py-4 text-slate-700">{member.join_date || "—"}</td><td data-label="Status" className="px-4 py-4"><span className="membership-status" data-status={member.membership_status||"Pending"}>{member.membership_status || "Pending"}</span></td><td data-label="Action" className="px-4 py-4"><div className="flex items-center gap-3"><Link href={`/members/${member.id}`} className="font-semibold text-[#075e4b] hover:underline">Profile</Link><button type="button" className="font-semibold text-[#075e4b] hover:underline" onClick={(event) => { manageTriggerRef.current = event.currentTarget; setMemberTestPreview(null); setShowDeleteOptions(false); setSelected({ ...member }); setNotice(""); }}>Manage</button></div></td></tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-600">No members match your search.</td></tr>}</tbody></table></div>
@@ -278,6 +281,7 @@ export default function AdminMembers({
           </select>
         </label>
         <p className="text-sm">Test accounts are excluded from official reporting and follow the test expiry settings. Ordinary deletion retains ledger history.</p>
+        {selectedAccountType === "test" && <TestAccountControls key={selected.id} memberId={selected.id} disabled={testBusy || deleting || saving || showDeleteOptions} />}
         {!selectedAccountType && (
           <button type="button" className="btn btn-outline" disabled={testBusy || deleting || saving} onClick={() => void testAction("preview")}>Load account type</button>
         )}

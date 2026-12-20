@@ -26,6 +26,7 @@ import {
   FolderOpen,
   Settings,
   UserRound,
+  Accessibility,
   ChartColumn,
   BookOpen,
   Receipt,
@@ -149,6 +150,7 @@ const icons: Record<string, LucideIcon> = {
   "Website management": Globe2,
   "System management": Settings,
   "My Account": UserRound,
+  Accessibility,
   Payments: Receipt,
 };
 export default function PortalNav(props: { admin?: boolean; userId?: string }) {
@@ -351,7 +353,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ]}:{})
   };
   const groups:Record<string,string[][]>=Object.fromEntries(Object.entries(workspaces).map(([group,items])=>[group,items.map(item=>[item.label,item.tabs[0][1]])]));
-  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],["Help","/dashboard/help"],["Accessibility","/help/accessibility"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],["Accessibility","/help/accessibility"],["Help","/dashboard/help"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const allWorkspaces=Object.values(workspaces).flat();
   const links=[...Object.values(groups).flat(),...allWorkspaces.flatMap(w=>w.tabs),...direct];
   function exactCurrent(href:string){
@@ -569,7 +571,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             );
           })}
           <div className="rail-section-label">{local("Quick access")}</div>
-          {direct.filter(([label])=>!["Profile","Notifications","Help","Accessibility"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
+          {direct.filter(([label])=>!["Profile","Notifications","Help"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>

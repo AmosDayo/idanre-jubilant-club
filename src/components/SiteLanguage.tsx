@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { siteLabel } from "@/lib/site-language";
-import { defaultLanguage, preferenceEvent, preferenceKey, readPreferences, savePreferences } from "@/lib/accessibility";
+import { defaultLanguage, preferenceEvent, preferenceKey, readPreferences, savePreferences, type SiteLanguage } from "@/lib/accessibility";
 
 function subscribe(callback: () => void) {
   function handleStorage(event: StorageEvent) {
@@ -17,7 +17,7 @@ function subscribe(callback: () => void) {
 }
 
 export function useSiteLanguage() {
-  return useSyncExternalStore(
+  return useSyncExternalStore<SiteLanguage>(
     subscribe,
     () => readPreferences().language ?? defaultLanguage,
     () => defaultLanguage,

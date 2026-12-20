@@ -2,6 +2,7 @@ import type { SiteLanguage } from "./accessibility";
 
 const yoruba: Readonly<Record<string, string>> = {
   "Home": "Ilé",
+  "Yorùbá is available in navigation and accessibility settings. Some page content is still in English.": "O lè lo Yorùbá fún àkójọ ọ̀nà ojúlé àti ètò ìrọ̀rùn lílo. Àwọn àkóónú kan ṣì wà ní èdè Gẹ̀ẹ́sì.",
   "Help": "Ìrànlọ́wọ́",
   "Accessibility": "Ìrọ̀rùn lílo",
   "Accessibility preferences": "Àwọn ààyò ìrọ̀rùn lílo",

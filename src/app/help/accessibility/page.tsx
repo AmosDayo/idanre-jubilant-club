@@ -33,6 +33,7 @@ export default async function AccessibilityPage() {
           </p>
         </header>
         <AccessibilityControls memberId={user?.id} />
+        <p className="text-sm"><SiteText>Yorùbá is available in navigation and accessibility settings. Some page content is still in English.</SiteText></p>
       </main>
     </>
   );

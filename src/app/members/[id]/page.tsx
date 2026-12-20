@@ -23,6 +23,7 @@ import MemberProgressManager, {
 import ProfileEditor from "@/components/ProfileEditor";
 import RoleNavigation from "@/components/RoleNavigation";
 import MemberCard from "@/components/MemberCard";
+import HistoricalReceipts, { type HistoricalReceipt as Contribution } from "@/components/HistoricalReceipts";
 import "./profile.css";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 
@@ -47,14 +48,6 @@ type Profile = {
   local_government: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
-};
-type Contribution = {
-  id: string;
-  title: string;
-  amount: number;
-  status: string;
-  date: string | null;
-  receipt_ref: string | null;
 };
 type SharedActivity = {
   id: string;
@@ -561,68 +554,7 @@ export default async function MemberDetailPage({
               </section>
             )}
             {canViewPrivate && (
-              <section
-                id="financial-ledger"
-                tabIndex={-1}
-                className="panel mt-0 scroll-mt-6 overflow-hidden p-6 lg:col-span-2"
-              >
-                <div className="eyebrow">Historical records</div>
-                <h2 className="serif mt-2 text-2xl text-[#102b3f]">
-                  Historical contribution receipts
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  These are archived contribution records, not your current ledger balance. Receipt references are private.
-                </p>
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3">Contribution</th>
-                        <th className="px-4 py-3">Date</th>
-                        <th className="px-4 py-3">Receipt</th>
-                        <th className="px-4 py-3">Amount</th>
-                        <th className="px-4 py-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {contributions.map((entry) => (
-                        <tr
-                          key={entry.id}
-                          className="border-t border-slate-100"
-                        >
-                          <td className="px-4 py-3 font-medium">
-                            {entry.title}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            {entry.date || "—"}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            {entry.receipt_ref || "—"}
-                          </td>
-                          <td className="px-4 py-3">
-                            {currency.format(Number(entry.amount))}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium">
-                              {entry.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                      {contributions.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={5}
-                            className="px-4 py-8 text-center text-slate-600"
-                          >
-                            No contribution payments have been recorded.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              <HistoricalReceipts entries={contributions} />
             )}
             {activeMember&&<section className="panel p-5 lg:col-span-2"><h2 className="serif text-2xl">Recorded contributions</h2><MemberEntries member={id}/></section>}
           </div>

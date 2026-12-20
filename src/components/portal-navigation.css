@@ -46,3 +46,25 @@ body:has(.ijc-nav.night) main :is(.view-switch,[role=tablist]) :is(button,[role=
 @media(prefers-reduced-motion:reduce){.ijc-nav .workspace-tabs>a{transition:none}}
 }
 @media print{.workspace-tabs-bar{display:none!important}}
+
+/* Let page labels wrap independently of the search and toolbar actions. */
+@media screen {
+  .ijc-nav .portal-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(30vw,420px)) auto;align-items:center}
+  .ijc-nav .portal-bar .portal-breadcrumb{display:flex;flex-wrap:wrap;min-width:0;max-width:none;white-space:normal}
+  .ijc-nav .portal-bar .portal-crumb-group{min-width:0;max-width:none;overflow-wrap:anywhere}
+  .ijc-nav .portal-bar .portal-breadcrumb .portal-crumb{min-width:0;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;align-items:flex-start}
+  .ijc-nav .portal-bar .portal-crumb svg{margin-top:.1em}
+  .ijc-nav .portal-bar .portal-crumb-label{display:block;min-width:0;max-width:none;overflow-wrap:anywhere}
+  .ijc-nav .portal-bar .portal-search{width:100%;min-width:0;order:0}
+  .ijc-nav .portal-bar .portal-search input{width:100%;min-width:0}
+  .portal-bar-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+  .portal-bar-actions>button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:10px}
+  .portal-bar-actions>button:hover{background:#8fa6b525}
+}
+@media screen and (max-width:900px){
+  .ijc-nav .portal-bar{grid-template-columns:minmax(0,1fr) auto}
+  .ijc-nav .portal-bar .portal-breadcrumb{grid-column:1/-1}
+  .ijc-nav .portal-bar .portal-crumb-group{display:none}
+  .ijc-nav .portal-bar .portal-breadcrumb .portal-crumb{font-size:inherit}
+  .ijc-nav .portal-bar .portal-search-shortcut{display:none}
+}

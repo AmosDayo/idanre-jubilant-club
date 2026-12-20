@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { expiryState } from "@/lib/test-expiry";
 
@@ -13,6 +13,22 @@ type Account = {
 type Register = { default_hours: number; accounts: Account[] };
 const minutesPerUnit = { minutes: 1, hours: 60, days: 1440 };
 type ExpiryUnit = keyof typeof minutesPerUnit;
+const expiryPresets = [
+  { value: "15", label: "15 minutes" },
+  { value: "60", label: "1 hour" },
+  { value: "1440", label: "1 day" },
+  { value: "custom", label: "Custom" },
+];
+
+function durationLabel(totalMinutes: number) {
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = Math.ceil(totalMinutes % 60);
+  return [[days, "d"], [hours, "h"], [minutes, "m"]]
+    .filter(([amount]) => Number(amount) > 0)
+    .map(([amount, unit]) => String(amount) + unit)
+    .join(" ") || "0m";
+}
 type CleanupEntry = {
   id: number;
   member: string;
@@ -119,27 +135,22 @@ function ExpirySettings() {
 }
 
 export function TestAccountControls({ memberId, disabled }: { memberId: string; disabled: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="border-t border-amber-200 pt-2" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Test expiry and linked records</summary>
-      {open && <TestAccountDetails key={memberId} memberId={memberId} disabled={disabled} />}
-    </details>
-  );
-}
-
-function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled: boolean }) {
   const [settings, setSettings] = useState<Register | null>(null);
   const [operations, setOperations] = useState<OperationalCandidate[] | null>(null);
   const [candidates, setCandidates] = useState<LedgerCandidate[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [editing, setEditing] = useState(false);
+  const [choice, setChoice] = useState("");
   const [duration, setDuration] = useState("");
-  const [unit, setUnit] = useState<ExpiryUnit>("days");
+  const [unit, setUnit] = useState<ExpiryUnit>("minutes");
   const [saved, setSaved] = useState("");
-  const minutes = Number(duration) * minutesPerUnit[unit];
-  const validDuration = Number.isInteger(Number(duration)) && Number(duration) > 0 && minutes <= 525600;
+  const editorId = useId();
+  const editButton = useRef<HTMLButtonElement>(null);
+  const minutes = choice === "custom" ? Number(duration) * minutesPerUnit[unit] : Number(choice);
+  const validDuration = Number.isInteger(minutes) && minutes >= 1 && minutes <= 525600 &&
+    (choice !== "custom" || Number.isInteger(Number(duration)));
   const blocked = disabled || busy;
 
   useEffect(() => {
@@ -154,7 +165,7 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
       active = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [memberId]);
 
   async function run(action: () => Promise<void>) {
     if (blocked) return;
@@ -166,17 +177,20 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
     finally { setBusy(false); }
   }
 
-  async function changeExpiry(op: "schedule" | "extend" | "pause" | "resume", hours: number | null = null) {
-    await run(async () => setSettings(await testSettings(op, memberId, hours)));
+  async function changeExpiry(op: "pause" | "resume") {
+    await run(async () => setSettings(await testSettings(op, memberId)));
   }
 
-  async function reschedule(account: Account) {
+  function closeEditor() {
+    setEditing(false);
+    setChoice("");
+    setDuration("");
+    setUnit("minutes");
+    window.requestAnimationFrame(() => editButton.current?.focus());
+  }
+
+  async function reschedule() {
     if (!validDuration || blocked) return;
-    const paused = account.paused_seconds !== null;
-    const confirmation = paused
-      ? "Set a new remaining lifespan of " + duration + " " + unit + "? Expiry will stay paused."
-      : "Set expiry to " + duration + " " + unit + " from now? Eligible test data and the sign-in will be removed after expiry.";
-    if (!window.confirm(confirmation)) return;
     await run(async () => {
       const { data, error } = await createClient().rpc("club_reschedule_test_expiry", {
         target_id: memberId,
@@ -189,7 +203,7 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
         accounts: current.accounts.map(member => member.id === memberId ? { ...member, ...data } : member),
       });
       setNow(Date.now());
-      setDuration("");
+      closeEditor();
       setSaved(data.paused_seconds !== null ? "New lifespan saved. Expiry is paused." : "New expiry saved.");
     });
   }
@@ -224,53 +238,91 @@ function TestAccountDetails({ memberId, disabled }: { memberId: string; disabled
     return <p className="text-sm" role={error ? "alert" : "status"}>{error || (settings ? "This member's test designation is no longer active. Close and reopen the member record to refresh it." : "Loading test expiry…")}</p>;
   }
   const expiry = expiryState(account, now);
+  const paused = account.paused_seconds !== null;
+  const currentDeadline = account.expires_at ? formatDate(account.expires_at) : null;
+  const nextDeadline = validDuration && !paused ? formatDate(new Date(now + minutes * 60_000).toISOString()) : null;
+  const currentMinutes = expiry.remaining === null ? null : Math.ceil(expiry.remaining / 60);
+  const defaultMinutes = String(settings.default_hours * 60);
+  const choices = !currentDeadline && !paused && !expiryPresets.some(preset => preset.value === defaultMinutes)
+    ? [...expiryPresets, { value: defaultMinutes, label: "Default (" + durationLabel(Number(defaultMinutes)) + ")" }]
+    : expiryPresets;
+  const comparison = currentMinutes === null ? null : minutes === currentMinutes
+    ? "About the same remaining time." : minutes < currentMinutes
+      ? "Shorter than the current lifespan." : "Longer than the current lifespan.";
+
   return (
-    <div className="space-y-3 text-sm">
-      <p><strong>{expiry.label}</strong> · {account.expires_at ? "Expires " + formatDate(account.expires_at) : account.paused_seconds !== null ? "Expiry paused" : "No expiry scheduled"}</p>
-      {expiry.remaining !== null && <p role="timer" aria-label="Time remaining">{expiry.parts.map((part, index) => part + ["d", "h", "m", "s"][index]).join(" ")}</p>}
-      {account.last_error && <p className="premium-alert" role="alert">{account.last_error}</p>}
-      {error && <p className="premium-alert" role="alert">{error}</p>}
-      {saved && <p role="status">{saved}</p>}
-      <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Change expiry</summary>
-        <p className="mb-3 text-slate-600">{account.paused_seconds !== null
-          ? "Set the remaining lifespan. The countdown starts when you resume expiry."
-          : "Set a new lifespan starting now. This replaces the current deadline."}</p>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="block min-w-0 flex-1 font-medium">
-            New lifespan
-            <input className="field mt-1 w-full" type="number" min={1} max={525600 / minutesPerUnit[unit]} step={1}
-              value={duration} onChange={event => setDuration(event.target.value)} disabled={blocked} />
-          </label>
-          <label className="block font-medium">
-            Unit
-            <select className="field mt-1 w-full" value={unit} onChange={event => setUnit(event.target.value as ExpiryUnit)} disabled={blocked}>
-              <option value="minutes">Minutes</option>
-              <option value="hours">Hours</option>
-              <option value="days">Days</option>
-            </select>
-          </label>
-          <button type="button" className="btn btn-primary" disabled={blocked || !validDuration} onClick={() => void reschedule(account)}>Save expiry</button>
+    <div className="min-w-0 space-y-3 border-t border-amber-200 pt-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">Test account expiry</p>
+          <p className="mt-1 break-words text-slate-700">{currentDeadline || (paused ? "Paused · " + durationLabel(currentMinutes ?? 0) + " remaining" : "No expiry scheduled")}</p>
+          {currentDeadline && <p className="mt-1 text-xs text-slate-600">{expiry.label}{currentMinutes !== null && " · " + durationLabel(currentMinutes) + " remaining"}</p>}
         </div>
-      </details>
-      <div className="flex flex-wrap gap-2">
-        {!account.expires_at && account.paused_seconds === null ? (
-          <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => void changeExpiry("schedule", settings.default_hours)}>Set default lifespan</button>
-        ) : (
-          <>
-            <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => {
-              const hours = Number(window.prompt("Hours to extend", String(settings.default_hours)));
-              if (Number.isInteger(hours) && hours > 0 && hours <= 8760) void changeExpiry("extend", hours);
-            }}>Extend lifespan</button>
-            <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => void changeExpiry(account.paused_seconds === null ? "pause" : "resume")}>
-              {account.paused_seconds === null ? "Pause expiry" : "Resume expiry"}
-            </button>
-          </>
-        )}
-        <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => void classify()}>Review standalone transactions</button>
-        <button type="button" className="btn btn-outline" disabled={blocked} onClick={() => void classifyOperation()}>Review operational records</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" ref={editButton} className="btn btn-outline min-h-11" aria-expanded={editing} aria-controls={editing ? editorId : undefined}
+            disabled={blocked} onClick={() => editing ? closeEditor() : setEditing(true)}>Edit expiry</button>
+          {(account.expires_at || paused) && (
+            <button type="button" className="btn btn-outline min-h-11" disabled={blocked || editing}
+              onClick={() => void changeExpiry(paused ? "resume" : "pause")}>{paused ? "Resume expiry" : "Pause expiry"}</button>
+          )}
+        </div>
       </div>
+      {account.last_error && <p className="premium-alert break-words" role="alert">{account.last_error}</p>}
+      {error && <p className="premium-alert break-words" role="alert">{error}</p>}
+      {saved && <p role="status">{saved}</p>}
+
+      {editing && <section id={editorId} aria-label="Edit test expiry" className="space-y-4 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <fieldset disabled={blocked} className="min-w-0">
+          <legend className="font-semibold">{paused ? "New remaining time" : "Expire after"}</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {choices.map(preset => (
+              <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-2 py-2 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50 sm:px-3" key={preset.value}>
+                <input className="shrink-0 accent-emerald-700" type="radio" name={editorId} value={preset.value}
+                  checked={choice === preset.value} onChange={event => setChoice(event.target.value)} />
+                <span className="min-w-0">{preset.label}</span>
+              </label>
+            ))}
+          </div>
+          {choice === "custom" && <div className="mt-3 grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+            <label className="block min-w-0 font-medium">
+              Duration
+              <input className="field mt-1 w-full min-w-0" type="number" inputMode="numeric" min={1} max={525600 / minutesPerUnit[unit]}
+                step={1} value={duration} onChange={event => setDuration(event.target.value)} />
+            </label>
+            <label className="block min-w-0 font-medium">
+              Unit
+              <select aria-label="Duration unit" className="field mt-1 w-full min-w-0" value={unit} onChange={event => setUnit(event.target.value as ExpiryUnit)}>
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </label>
+          </div>}
+        </fieldset>
+        {validDuration && (
+          <dl className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+            <div className="min-w-0"><dt className="text-slate-600">Current</dt><dd className="mt-0.5 break-words font-medium">{currentDeadline || (paused ? durationLabel(currentMinutes ?? 0) + " remaining" : "No deadline")}</dd></div>
+            <div className="min-w-0"><dt className="text-slate-600">{paused ? "New remaining time" : "Estimated new deadline"}</dt><dd className="mt-0.5 break-words font-medium">{nextDeadline || durationLabel(minutes)}</dd></div>
+            {comparison && <div className="text-xs text-slate-600 sm:col-span-2"><dt className="sr-only">Change</dt><dd>{comparison}</dd></div>}
+          </dl>
+        )}
+        <p className="text-xs leading-relaxed text-slate-600">{paused
+          ? "Expiry stays paused until you resume it."
+          : "The new countdown starts when you save. Automatic cleanup checks every 15 minutes and can remove the sign-in and eligible test records after expiry."}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn btn-outline min-h-11" disabled={busy} onClick={closeEditor}>Cancel</button>
+          <button type="button" className="btn btn-primary min-h-11" disabled={blocked || !validDuration} onClick={() => void reschedule()}>{busy ? "Saving…" : "Save expiry"}</button>
+        </div>
+      </section>}
+
+      <details className="border-t border-amber-200 pt-2">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Review linked records</summary>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-outline min-h-11" disabled={blocked} onClick={() => void classify()}>Review standalone transactions</button>
+          <button type="button" className="btn btn-outline min-h-11" disabled={blocked} onClick={() => void classifyOperation()}>Review operational records</button>
+        </div>
       {operations&&<div className="tm-review"><h4>Operational records</h4><p className="text-sm">Only confirm entirely dummy records. Shared or reviewed cases are protected.</p>{operations.length===0&&<p>No eligible records.</p>}{operations.map(e=><div key={e.category+e.id} className="tm-review-row"><div><strong>{e.title}</strong><p>{e.category}</p></div><button type="button" className="btn btn-outline" disabled={blocked || e.labelled} onClick={()=>void classifyOperation(e)}>{e.labelled?'Confirmed test data':'Classify as dummy'}</button></div>)}</div>}{candidates&&<div className="mt-3 rounded-xl border p-3"><h4>Standalone transactions</h4><p className="text-sm">Classify only confirmed dummy data. Unclassified transactions remain protected.</p>{candidates.length===0&&<p>No eligible candidates.</p>}{candidates.map(e=><div key={e.seq} className="tm-review-row"><div><strong>IJC-{e.seq} · {e.kind} · ₦{Number(e.amount).toLocaleString('en-NG')}</strong><p>{e.day} · {e.note}</p></div><button type="button" className="btn btn-outline" disabled={blocked || e.labelled} onClick={()=>void classify(e.seq)}>{e.labelled?'Confirmed test data':'Classify as dummy'}</button></div>)}</div>}
+      </details>
     </div>
   );
 }

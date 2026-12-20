@@ -94,7 +94,6 @@ const icons: Record<string, LucideIcon> = {
   "Manage members": UserCog,
   "My finances": Wallet,
   "Finance operations": Wallet,
-  "Member statements": BookOpen,
   "Roles & permissions": ShieldCheck,
   "Executive Officers": UsersRound,
   "Manage events": CalendarDays,

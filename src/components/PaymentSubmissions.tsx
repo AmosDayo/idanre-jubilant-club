@@ -15,7 +15,9 @@ export default function PaymentSubmissions({id,member,beneficiaries=[],personal=
    const ownRows = result.rows.filter(row => row.member === id);
    setData({
      rows: ownRows,
-     pending_count: ownRows.filter(row => row.status === "Pending").length,
+     pending_count: result.can_review || result.verification_required || result.admin
+       ? ownRows.filter(row => row.status === "Pending").length
+       : result.pending_count,
      can_approve: false,
      can_review: false,
      admin: false,

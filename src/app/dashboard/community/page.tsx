@@ -24,9 +24,11 @@ export default async function Community() {
     <>
       <RoleNavigation role={p.role} userId={user.id} />
       <main className="community-page mx-auto max-w-5xl space-y-6 px-5 py-10">
-        <header className="rounded-3xl bg-[#102b3f] p-8 text-white">
-          <Users className="mb-4 text-amber-200" aria-hidden="true"/><div className="text-xs uppercase tracking-widest text-amber-200">Club community</div><h1 className="serif text-4xl">{p.full_name}</h1>
-          <p className="mt-3">
+        <header className="rounded-3xl bg-[#102b3f] p-5 text-white sm:p-8">
+          <Users className="mb-4 text-amber-200" aria-hidden="true" />
+          <h1 className="serif text-3xl sm:text-4xl">Birthdays &amp; celebrations</h1>
+          <p className="mt-3 break-words font-semibold">{p.full_name}</p>
+          <p className="mt-1 text-sm text-slate-200">
             Membership · {p.membership_status}
             {p.join_date && " · Joined " + p.join_date}
           </p>

@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (!authorization.ok) return authorization.response;
   const { user, actorName } = authorization;
 
-  let body: { email?: unknown; fullName?: unknown; phone?: unknown };
+  let body: { email?: unknown; fullName?: unknown; phone?: unknown; accountType?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -21,6 +21,10 @@ export async function POST(request: NextRequest) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const accountType = body.accountType === undefined ? "official" : body.accountType;
+  if (accountType !== "official" && accountType !== "test") {
+    return NextResponse.json({ error: "Choose Official or Test for the account type." }, { status: 400 });
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
@@ -44,8 +48,20 @@ export async function POST(request: NextRequest) {
   const invitationRedirect = new URL("/auth/callback", siteUrl);
   invitationRedirect.searchParams.set("next", "/reset-password");
   invitationRedirect.searchParams.set("invite", "1");
+  const metadata: { full_name: string; phone: string; jubilant_test_invitation?: string } = { full_name: fullName, phone };
+  if (accountType === "test") {
+    const { data: nonce, error: reservationError } = await adminClient.rpc("club_prepare_test_invitation", {
+      p_email: email,
+      p_actor: user.id,
+    });
+    if (reservationError || typeof nonce !== "string") {
+      console.error("Unable to prepare a test account invitation.", reservationError);
+      return NextResponse.json({ error: "Unable to prepare the test account. No invitation was sent." }, { status: 503 });
+    }
+    metadata.jubilant_test_invitation = nonce;
+  }
   const { data, error } = await adminClient.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName, phone },
+    data: metadata,
     redirectTo: invitationRedirect.toString()
   });
   if (error) {
@@ -63,12 +79,13 @@ export async function POST(request: NextRequest) {
     entity_type: "member",
     entity_id: data.user.id,
     entity_label: fullName,
-    changed_fields: ["full_name", "email", "phone", "membership_status"]
+    changed_fields: ["full_name", "email", "phone", "membership_status", "account_type"]
   });
   if (auditError) console.error("Member was invited, but the audit entry could not be recorded.", auditError);
 
   return NextResponse.json({
     member: { id: data.user.id, full_name: fullName, email, phone: phone || null, role: "member", membership_status: "Pending", join_date: new Date().toISOString().slice(0, 10) },
+    accountType,
     auditWarning: auditError ? "Invitation sent, but its audit entry could not be recorded." : undefined
   }, { status: 201 });
 }

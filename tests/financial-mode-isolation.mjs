@@ -30,14 +30,13 @@ assert.equal(ledger(reversed).live.some(e=>e.seq===2),false);
 console.log("Financial reporting isolation: empty modes, mixed modes, cash, linked refunds, investment returns and mismatch rejection passed.");
 
 const ui=fs.readFileSync("src/app/dashboard/finance/Finance.tsx","utf8"),exec=fs.readFileSync("src/components/ExecutiveSummary.tsx","utf8");
-assert.match(ui,/verifiedSnapshot\(data,mode\)/);
-assert.match(ui,/data\.mode===mode && ledger\(data\)/);
+assert.match(ui,/verifiedSnapshot\(data,"official"\)/);
+assert.match(ui,/data\.mode === "official" && ledger\(data\)/);
 assert.match(ui,/set\(snapshot\)/);
-assert.match(ui,/download\(report, mode\+"-"\+tab\)/);
-assert.doesNotMatch(ui,/className="fm-mode-status"/);
-assert.match(exec,/mode==="test"\?testFinance:officialFinance\.mode==="official"\?officialFinance:null/);
-assert.doesNotMatch(exec,/className="fm-mode-status"/);
-console.log("Mode switch, export and notification contracts passed.");
+assert.match(ui,/download\(report, "official-"\+tab\)/);
+assert.doesNotMatch(ui + exec,/FinancialMode|finance_read_mode|mode=test/);
+assert.match(exec,/OFFICIAL financial report/);
+console.log("Official-only finance and executive reporting contracts passed.");
 
 assert.equal(showReportingMode(snapshot("official")),false);
 assert.equal(showReportingMode({...snapshot("official"),has_test_records:true}),true);

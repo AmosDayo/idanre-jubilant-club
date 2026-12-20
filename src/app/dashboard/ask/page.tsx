@@ -23,7 +23,9 @@ export default async function Ask() {
   return (
     <>
       <RoleNavigation role={data.role} userId={user.id} />
-      <AnswerBox key={user.id} />
+      <main id="main-content" tabIndex={-1}>
+        <AnswerBox key={user.id} />
+      </main>
     </>
   );
 }

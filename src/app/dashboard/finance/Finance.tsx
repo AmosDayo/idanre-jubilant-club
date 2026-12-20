@@ -1,7 +1,6 @@
 "use client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
 
-import FinancialMode from "@/components/FinancialMode";
 import MemberEntries from "@/components/MemberEntries";
 import MemberStatements from "./Statements";
 import {
@@ -14,7 +13,6 @@ import {
   Wallet, ShieldCheck, HeartHandshake,
 } from "lucide-react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -30,8 +28,6 @@ import {
   parseCSV,
   type Snapshot,
   verifiedSnapshot,
-  hasTestFinancialRecords,
-  showReportingMode,
   cashMovement,
 } from "./ledger";
 import "./finance.css";
@@ -68,8 +64,6 @@ const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcil
 export default function Finance({ section,postingOnly=false }: { section: string;postingOnly?:boolean }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
-  const params=useSearchParams();
-  const mode: "official"|"test" = !postingOnly&&!["manage","refunds"].includes(section)&&params.get("mode")==="test"?"test":"official";
   const [postingPeople,setPostingPeople]=useState<Snapshot["people"]>([]);
   const [directory, setDirectory] = useState<DirectoryMember[] | null>(null);
   const [memberQuery, setMemberQuery] = useState("");
@@ -95,7 +89,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
   const refresh = useCallback(async () => {
     const id = ++version.current;
     const [{ data, error }, office, roster] = await Promise.all([
-      db.rpc(mode==="test"?"finance_read_test":"finance_read"),
+      db.rpc("finance_read"),
       db.rpc("club_overview"),
       db.rpc("club_roster"),
     ]);
@@ -106,16 +100,15 @@ export default function Finance({ section,postingOnly=false }: { section: string
       return;
     }
     let snapshot:Snapshot;
-    try { snapshot=verifiedSnapshot(data,mode); } catch(e) { set(null);setPostingPeople([]);setBudgets(null);fail((e as Error).message);return; }
-    if(mode==="test"&&!hasTestFinancialRecords(snapshot)){set(null);setPostingPeople([]);setBudgets(null);const u=new URL(location.href);u.searchParams.delete("mode");history.replaceState(null,"",u);return;}
-    const directoryResult = mode==="official" && snapshot.admin ? await loadActiveDirectory(db) : null;
+    try { snapshot=verifiedSnapshot(data,"official"); } catch(e) { set(null);setPostingPeople([]);setBudgets(null);fail((e as Error).message);return; }
+    const directoryResult = snapshot.admin ? await loadActiveDirectory(db) : null;
     if (id !== version.current) return;
     setDirectory(directoryResult && !directoryResult.error ? directoryResult.data : null);
     set(snapshot);
-    setPostingPeople(mode==="official"?Array.from(new Map<string,Snapshot["people"][number]>([...snapshot.people,...(roster.error?[]:roster.data||[])].map((p:Snapshot["people"][number])=>[p.id,p] as const)).values()):[]);
+    setPostingPeople(Array.from(new Map<string,Snapshot["people"][number]>([...snapshot.people,...(roster.error?[]:roster.data||[])].map((p:Snapshot["people"][number])=>[p.id,p] as const)).values()));
     if (!office.error) setOfficers(office.data?.officers || {});
     setBudgets(
-      mode==="test" || office.error
+      office.error
         ? null
         : office.data?.cases?.filter(
             (c: { kind: string }) => c.kind === "Budget",
@@ -126,7 +119,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
         ? "Finance unavailable. Check your connection and active membership. Administrators must verify through the admin panel."
         : "",
     );
-  }, [db,mode]);
+  }, [db]);
   useEffect(() => {
     const channel = db
       .channel("club-finance")
@@ -154,7 +147,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
       void db.removeChannel(channel);
     };
   }, [db, refresh]);
-  const model = useMemo(() => data && data.mode===mode && ledger(data), [data,mode]);
+  const model = useMemo(() => data && data.mode === "official" && ledger(data), [data]);
   const resetFilters = () => {
     search("");
     filter("");
@@ -163,18 +156,17 @@ export default function Finance({ section,postingOnly=false }: { section: string
     setTransactionType("");
     setPage(0);
   };
-  const switchMode=(next:"official"|"test")=>{if(next===mode)return;version.current++;set(null);setPostingPeople([]);setBudgets(null);fail("");resetFilters();const u=new URL(location.href);if(next==="test")u.searchParams.set("mode","test");else u.searchParams.delete("mode");history.replaceState(null,"",u);};
-  if (!data || !model || data.mode!==mode)
+  if (!data || !model || data.mode !== "official")
     return (
       <main className="p-8">
         <Link href="/dashboard">← Dashboard</Link>
-        <p role={error?"alert":"status"}>{error || `Loading ${mode} financial records…`}</p>{mode==="test"&&<button className="btn btn-outline" onClick={()=>switchMode("official")}>Return to official data</button>}
+        <p role={error?"alert":"status"}>{error || "Loading official financial records…"}</p>
 
       </main>
     );
   const { loans, bills, reversed } = model,
     entries = model.live;
-  const secretary = mode==="official" && (data.me === data.secretary || (data.admin && data.verified)),
+  const secretary = data.me === data.secretary || (data.admin && data.verified),
     editor = secretary && data.verified;
   if(postingOnly&&!secretary)return null;
   const tabs = [
@@ -299,7 +291,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
   const firstVisibleRow = currentPage * ledgerPageSize;
 
   async function submit(form: HTMLFormElement) {
-    if (mode==="test" || busy || error) { if (error) say("Waiting for automatic access verification."); return; }
+    if (busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
     wait(true);
     say("");
@@ -414,7 +406,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
     <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
-        {!postingOnly&&showReportingMode(data)&&!["Manage","Refunds"].includes(tab)&&<div className="fm-toolbar"><FinancialMode mode={mode} onChange={switchMode}/></div>}{!postingOnly&&<p className="fm-print-mode">{mode==="test"?"TEST ONLY":"OFFICIAL"} financial report</p>}
+        {!postingOnly && <p className="fm-print-mode">OFFICIAL financial report</p>}
         {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
@@ -436,7 +428,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
             live={live}
           />
         ) : tab === "Reports" ? (
-          <Statements entries={entries} mode={mode} />
+          <Statements entries={entries} />
         ) : tab === "Refunds" ? (
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
@@ -490,7 +482,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 </label>
               )}
               <button type="button" className="portal-clear-filter" onClick={resetFilters}>Reset filters</button>
-              <button onClick={() => download(report, mode+"-"+tab)}>
+              <button onClick={() => download(report, "official-"+tab)}>
                 <Download size={16} />
                 Excel CSV
               </button>
@@ -578,11 +570,11 @@ export default function Finance({ section,postingOnly=false }: { section: string
               )}
               </>
             )}
-            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No ${mode==="test"?"test":"official"} ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
-        {(tab === "Manage" || tab==="Investments") && secretary && mode==="official" && (
+        {(tab === "Manage" || tab==="Investments") && secretary && (
           <div className="manage-workspace">
             {!postingOnly&&tab==="Manage"&&<><section className="manage-metrics" aria-label="Ledger summary">{[
               ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
@@ -841,7 +833,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
   );
 }
 
-function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"official"|"test" }) {
+function Statements({ entries }: { entries: Snapshot["events"] }) {
   const [year, setYear] = useState(today().slice(0, 4)),
     [month, setMonth] = useState("");
   const period = year + (month ? "-" + month : "");
@@ -906,7 +898,7 @@ function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"offici
                 ["Period", "Cash movement", "NGN"],
                 ...amounts.map(([k, v]) => [period, k, v / 100]),
               ],
-              mode+"-"+period,
+              "official-"+period,
             )
           }
         >
@@ -914,7 +906,7 @@ function Statements({ entries,mode }: { entries: Snapshot["events"];mode:"offici
         </button>
         <button onClick={() => window.print()}>Print / PDF</button>
       </div>
-      <h3>{mode==="test"?"TEST ONLY":"OFFICIAL"} · Cash statement · {period}</h3>
+      <h3>OFFICIAL · Cash statement · {period}</h3>
       <p>Shared ledger only. Outflows appear as negative amounts.</p>
       {amounts.map(([k, v]) => (
         <div

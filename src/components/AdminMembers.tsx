@@ -42,7 +42,7 @@ export default function AdminMembers({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteOptions, setShowDeleteOptions] = useState(false);
-  const [memberTestPreview, setMemberTestPreview] = useState<{memberId:string;marked:boolean;blocked:boolean;blocking_reasons?:string[];ledger_entries:number;cash_removed:number;dues_removed:number;refunds:number;submissions:number;contributions:number;attendance:number;rsvps:number;progress:number;notifications:number}|null>(null);
+  const [memberTestPreview, setMemberTestPreview] = useState<{ memberId: string; marked: boolean }|null>(null);
   const [testBusy,setTestBusy]=useState(false);
   const testPreview = memberTestPreview && memberTestPreview.memberId === selected?.id ? memberTestPreview : null;
   const selectedAccountType = testPreview
@@ -67,13 +67,13 @@ export default function AdminMembers({
       const {data,error}=await db.rpc("club_test_account",{target_id:id,operation,confirmation});
       if(error)throw new Error(error.message);
       if (typeof data?.marked !== "boolean") throw new Error("Unable to verify the account type.");
-      setMemberTestPreview({ ...data, memberId: id });
+      setMemberTestPreview({ marked: data.marked, memberId: id });
       setTestAccountIds(current => {
         if (current === null) return null;
         const remaining = current.filter(memberId => memberId !== id);
         return data.marked ? [...remaining, id] : remaining;
       });
-      setNotice(operation === "mark" ? "Account type changed to Test." : operation === "unmark" ? "Account type changed to Official." : "Cleanup impact preview loaded.");
+      setNotice(operation === "mark" ? "Account type changed to Test." : operation === "unmark" ? "Account type changed to Official." : "Account type verified.");
       if (operation !== "preview") window.dispatchEvent(new Event("club-members-changed"));
     }catch(e){setNotice(e instanceof Error?e.message:"Test account operation failed.");}
     finally{setTestBusy(false);}
@@ -191,26 +191,14 @@ export default function AdminMembers({
     }
   }
 
-  async function deleteMember(operation: "remove" | "erase-test") {
-    if (!selected || deleting || testBusy || saving) return;
+  async function deleteMember() {
+    if (!selected || selectedAccountType !== "official" || deleting || testBusy || saving) return;
     const id = selected.id;
-    let confirmation: string | null = null;
-    if (operation === "erase-test") {
-      if (!testPreview?.marked || testPreview.blocked) return;
-      confirmation = window.prompt("This permanently erases the previewed test records and the sign-in account. Type DELETE TEST DATA.");
-      if (confirmation !== "DELETE TEST DATA") return;
-    } else if (selectedAccountType !== "official" ||
-      !window.confirm(`Permanently remove ${selected.full_name || selected.email || "this member"} and their sign-in account? Financial history is retained.`)) {
-      return;
-    }
+    if (!window.confirm(`Permanently remove ${selected.full_name || selected.email || "this member"} and their sign-in account? Financial history is retained.`)) return;
     setDeleting(true);
     setNotice("");
     try {
-      const url = `/api/admin/members/${encodeURIComponent(id)}?operation=${operation}`;
-      const response = await fetch(url, {
-        method: "DELETE",
-        ...(confirmation ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation }) } : {}),
-      });
+      const response = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, { method: "DELETE" });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error || "The member account could not be deleted.");
       setMembers(current => current.filter(member => member.id !== id));
@@ -218,7 +206,7 @@ export default function AdminMembers({
       setSelected(current => current?.id === id ? null : current);
       setMemberTestPreview(null);
       window.dispatchEvent(new Event("club-members-changed"));
-      setPageNotice(result?.auditWarning || (operation === "erase-test" ? "Test account and test records erased." : "Member account deleted."));
+      setPageNotice(result?.auditWarning || "Member account deleted.");
     } catch (failure) {
       setMemberTestPreview(null);
       setNotice(failure instanceof Error ? failure.message : "The member account could not be deleted.");
@@ -280,63 +268,23 @@ export default function AdminMembers({
             <option value="test" disabled={members.find(member => member.id === selected.id)?.role !== "member"}>Test</option>
           </select>
         </label>
-        <p className="text-sm">Test accounts are excluded from official reporting and follow the test expiry settings. Ordinary deletion retains ledger history.</p>
+        <p className="text-sm">Test accounts are excluded from official reporting. Scheduled cleanup removes the sign-in and eligible test records after expiry.</p>
         {selectedAccountType === "test" && <TestAccountControls key={selected.id} memberId={selected.id} disabled={testBusy || deleting || saving || showDeleteOptions} />}
         {!selectedAccountType && (
           <button type="button" className="btn btn-outline" disabled={testBusy || deleting || saving} onClick={() => void testAction("preview")}>Load account type</button>
         )}
       </section>}
 
-      {showDeleteOptions && (
+      {showDeleteOptions && selectedAccountType === "official" && (
         <section className="mt-5 space-y-3 rounded-xl border border-red-200 p-4" aria-labelledby="delete-member-heading">
           <h3 id="delete-member-heading" className="font-semibold">Delete account</h3>
-          {selectedAccountType === "official" && (
-            <>
-              <p className="text-sm">Remove the sign-in account and retain its financial history.</p>
-              <button type="button" className="btn border border-red-300 !text-red-700" disabled={deleting || testBusy || saving} onClick={() => void deleteMember("remove")}>Remove account</button>
-            </>
-          )}
-          {selectedAccountType !== "official" && (
-            <>
-              {!testPreview && (
-                <button type="button" className="btn btn-outline" disabled={testBusy || deleting || saving} onClick={() => void testAction("preview")}>Review linked records</button>
-              )}
-              {testPreview?.marked && (
-                <>
-                  <p className="text-sm">Erase the sign-in account and the linked test records listed below.</p>
-                  <dl className="grid grid-cols-2 gap-2 text-sm">
-                    {[
-                      ["Ledger entries", testPreview.ledger_entries],
-                      ["Cash removed", "₦" + Number(testPreview.cash_removed).toLocaleString("en-NG")],
-                      ["Outstanding removed", "₦" + Number(testPreview.dues_removed).toLocaleString("en-NG")],
-                      ["Refunds", testPreview.refunds],
-                      ["Payment submissions", testPreview.submissions],
-                      ["Contributions", testPreview.contributions],
-                      ["Attendance", testPreview.attendance],
-                      ["RSVPs", testPreview.rsvps],
-                      ["Progress records", testPreview.progress],
-                      ["Notifications", testPreview.notifications],
-                    ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}
-                  </dl>
-                  {testPreview.blocked ? (
-                    <div role="alert" className="text-sm">
-                      <strong>Cleanup requires review</strong>
-                      <ul className="mt-2 list-disc pl-5">
-                        {(testPreview.blocking_reasons?.length ? testPreview.blocking_reasons : ["Protected or shared records require review."]).map(reason => <li key={reason}>{reason}</li>)}
-                      </ul>
-                    </div>
-                  ) : (
-                    <button type="button" className="btn border border-red-300 !text-red-700" disabled={testBusy || deleting || saving} onClick={() => void deleteMember("erase-test")}>Erase test account and its records</button>
-                  )}
-                </>
-              )}
-            </>
-          )}
+          <p className="text-sm">Remove the sign-in account and retain its financial history.</p>
+          <button type="button" className="btn border border-red-300 !text-red-700" disabled={deleting || testBusy || saving} onClick={() => void deleteMember()}>Remove account</button>
           <button type="button" className="btn btn-outline" disabled={deleting} onClick={() => setShowDeleteOptions(false)}>Cancel deletion</button>
         </section>
       )}
       {notice && <p className="mt-3 text-sm text-slate-600" role="status">{notice}</p>}
-      <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={deleting || testBusy || saving || showDeleteOptions || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => { setShowDeleteOptions(true); if (selectedAccountType !== "official") void testAction("preview"); }}>{deleting ? "Deleting…" : "Delete member"}</button><div className="flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>
+      <div className="mt-6 flex flex-wrap justify-between gap-3">{selectedAccountType === "official" && <button type="button" disabled={deleting || testBusy || saving || showDeleteOptions || selected.role !== "member" || selected.id === currentUserId} title={selected.id === currentUserId ? "You cannot delete your own account here." : selected.role !== "member" ? "Demote this administrator before deleting the account." : undefined} className="btn border border-red-200 !text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={() => setShowDeleteOptions(true)}>{deleting ? "Deleting…" : "Delete member"}</button>}<div className="ml-auto flex gap-3"><button type="button" disabled={saving || deleting} className="btn btn-outline" onClick={() => setSelected(null)}>Close</button><button type="button" disabled={saving || deleting} className="btn btn-primary" onClick={() => void saveStatus()}>{saving ? "Saving…" : "Save changes"}</button></div></div>
     </div></div>}
   </>;
 }

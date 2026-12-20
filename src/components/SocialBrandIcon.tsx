@@ -1,9 +1,17 @@
-type SocialBrand = "facebook" | "x" | "instagram" | "whatsapp" | "linkedin" | "youtube";
+export type SocialBrand = "facebook" | "x" | "instagram" | "whatsapp" | "linkedin" | "youtube" | "gmail";
 
 export default function SocialBrandIcon({ brand, className = "h-5 w-5" }: { brand: SocialBrand; className?: string }) {
   const common = { className, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true as const };
 
   switch (brand) {
+    case "gmail":
+      return <svg {...common}>
+        <path fill="#4285F4" d="M2 6v13h4V9Z"/>
+        <path fill="#34A853" d="M18 9v10h4V6Z"/>
+        <path fill="#EA4335" d="m6 9 6 4.5L18 9V4l-6 4.5L6 4Z"/>
+        <path fill="#C5221F" d="M2 6 6 9V4L4.4 2.8A1.5 1.5 0 0 0 2 4Z"/>
+        <path fill="#FBBC04" d="m18 4 1.6-1.2A1.5 1.5 0 0 1 22 4v2l-4 3Z"/>
+      </svg>;
     case "facebook":
       return <svg {...common}><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8V21h3.4z"/></svg>;
     case "x":

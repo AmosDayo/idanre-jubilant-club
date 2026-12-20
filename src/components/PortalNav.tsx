@@ -385,7 +385,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       }}
     >
       <div className="portal-bar">
-        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb truncate capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/>{crumb}</span></>}</nav>
+        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/><span className="portal-crumb-label">{crumb}</span></span></>}</nav>
         <div className="portal-search">
           <Search size={16} />
           <input
@@ -421,21 +421,23 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             </div>
           )}
         </div>
-        {active > 0 && (
-          <Link className="live-vote" href={election + "?view=Voting"}>
-            {active} live
-          </Link>
-        )}
-        <button
-          aria-label={dark ? "Light mode" : "Dark mode"}
-          onClick={() => {
-            localStorage.setItem("ijc-theme", dark ? "light" : "dark");
-            theme(!dark);
-          }}
-        >
-          {dark ? <Sun size={19} /> : <Moon size={19} />}
-        </button>
-        <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
+        <div className="portal-bar-actions">
+          {active > 0 && (
+            <Link className="live-vote" href={election + "?view=Voting"}>
+              {active} live
+            </Link>
+          )}
+          <button
+            aria-label={dark ? "Light mode" : "Dark mode"}
+            onClick={() => {
+              localStorage.setItem("ijc-theme", dark ? "light" : "dark");
+              theme(!dark);
+            }}
+          >
+            {dark ? <Sun size={19} /> : <Moon size={19} />}
+          </button>
+          <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
+        </div>
       </div>
       {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{currentWorkspace?.label??"My Account"}</span></div><nav aria-label="Workspace sections" className="workspace-tabs">{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{label}</Link>)}</nav></div>}
       {open && (

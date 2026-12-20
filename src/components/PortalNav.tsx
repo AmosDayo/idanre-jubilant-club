@@ -330,7 +330,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ...(admin||role==="Auditor"?{Administration:[
       ...(admin?[
         {label:"Website management",tabs:[["Content","/admin/content"],["Media","/admin/media"],["Club details",office+"/website"],["Settings","/admin/settings"]]},
-        {label:"System management",tabs:[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"],["Test Mode","/admin/test-mode"]]},
+        {label:"System management",tabs:[["Knowledge Centre","/admin/knowledge"],["Automation Centre","/admin/automation"]]},
         {label:"Audit trail",tabs:[["Administrative audit","/admin/audit-log"],["Officer activity",office+"/audit"]]}
       ]:[{label:"Officer activity",tabs:[["Officer activity",office+"/audit"]]}])
     ]}:{})
@@ -349,7 +349,6 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];
   const accountCurrent=accountTabs.some(([,href])=>exactCurrent(href));
   const activeTabs=currentWorkspace?.tabs??(accountCurrent?accountTabs:[]);
-  const reportingHref=(href:string)=>{if(!admin||params.get("mode")!=="test"||!(href===finance||href.startsWith(finance+"/"))||[finance+"/manage",finance+"/refunds"].includes(href))return href;return href+(href.includes("?")?"&":"?")+"mode=test";};
   function isCurrent(href:string){
     if(exactCurrent(href))return true;
     return allWorkspaces.some(w=>w.tabs[0][1]===href&&w.tabs.some(([,url])=>exactCurrent(url)))||(href===("/dashboard/settings")&&accountCurrent);
@@ -386,7 +385,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       }}
     >
       <div className="portal-bar">
-        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={reportingHref(groupLanding[1])}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb truncate capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/>{crumb}</span></>}</nav>
+        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb truncate capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/>{crumb}</span></>}</nav>
         <div className="portal-search">
           <Search size={16} />
           <input
@@ -406,7 +405,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
               if (e.key === "Escape") {search("");setSearchFocused(false);}
               if(e.key === "ArrowDown"){e.preventDefault();setHighlight(i=>Math.min(i+1,Math.max(0,suggestions.length-1)));}
               if(e.key === "ArrowUp"){e.preventDefault();setHighlight(i=>Math.max(0,i-1));}
-              if(e.key === "Enter" && q.trim() && suggestions.length){e.preventDefault();router.push(reportingHref(suggestions[Math.min(highlight,suggestions.length-1)][1]));search("");setSearchFocused(false);searchInput.current?.blur();}
+              if(e.key === "Enter" && q.trim() && suggestions.length){e.preventDefault();router.push(suggestions[Math.min(highlight,suggestions.length-1)][1]);search("");setSearchFocused(false);searchInput.current?.blur();}
             }}
           />
           <kbd className="portal-search-shortcut">Ctrl K</kbd>
@@ -414,7 +413,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             <div id="portal-search-results" role="listbox">
               {suggestions.length
                 ? suggestions.map(([label, href], i) => (
-                    <Link id={"portal-hit-"+i} role="option" aria-selected={i===highlight} key={label+href} href={reportingHref(href)} onMouseDown={e=>e.preventDefault()} onClick={() => {search("");setSearchFocused(false);}}>
+                    <Link id={"portal-hit-"+i} role="option" aria-selected={i===highlight} key={label+href} href={href} onMouseDown={e=>e.preventDefault()} onClick={() => {search("");setSearchFocused(false);}}>
                       {label}
                     </Link>
                   ))
@@ -438,7 +437,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         </button>
         <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
       </div>
-      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{currentWorkspace?.label??"My Account"}</span></div><nav aria-label="Workspace sections" className="workspace-tabs">{activeTabs.map(([label,href])=><Link key={href} href={reportingHref(href)} aria-current={exactCurrent(href)?"page":undefined}>{label}</Link>)}</nav></div>}
+      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{currentWorkspace?.label??"My Account"}</span></div><nav aria-label="Workspace sections" className="workspace-tabs">{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{label}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"
@@ -528,7 +527,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
                     return (
                       <Link
                         key={href}
-                        href={reportingHref(href)}
+                        href={href}
                         title={label}
                         aria-current={isCurrent(href) ? "page" : undefined}
                       >
@@ -553,7 +552,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         {shortcuts.map(([label, href, Icon]) => (
           <Link
             key={label}
-            href={reportingHref(href)}
+            href={href}
             aria-current={path === href ? "page" : undefined}
           >
             <Icon size={20} />

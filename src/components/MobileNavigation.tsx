@@ -1,6 +1,6 @@
 "use client";
 
-import SiteLanguageSelect, { useSiteLanguage } from "@/components/SiteLanguage";
+import { useSiteLanguage } from "@/components/SiteLanguage";
 import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
@@ -59,7 +59,7 @@ export default function MobileNavigation({
       }
       if (event.key !== "Tab") return;
       const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
-        "a[href], button:not([disabled]), select:not([disabled])",
+        "a[href], button:not([disabled])",
       );
       if (!focusable?.length) return;
       const first = focusable[0];
@@ -161,14 +161,6 @@ export default function MobileNavigation({
               </a>
             ))}
           </nav>
-
-          <section className="grid gap-2 border-t border-white/15 px-4 py-3" aria-labelledby="mobile-help-label" lang={language}>
-            <h2 id="mobile-help-label" className="text-sm font-semibold text-white/85">{local("Help")}</h2>
-            <Link href="/help/accessibility" onClick={() => setOpen(false)} className="flex min-h-11 items-center underline">
-              {local("Accessibility")}
-            </Link>
-            <SiteLanguageSelect showLabel />
-          </section>
 
           <section
             aria-label={userId ? "Your account" : "Member access"}

@@ -70,7 +70,7 @@ begin
  select e.seq from public.finance_events e where (e.member=target_id and e.kind in ('Dues','Levy','Payment','Refund')) or exists(select 1 from club_ops.test_ledger_labels l join club_ops.test_accounts t on t.session_id=l.session_id where l.seq=e.seq and t.member=target_id)
  union select e.seq from public.finance_events e join linked l on e.target=l.seq where e.kind in ('Reverse','Refund','Interest','Redemption')
  ) select coalesce(array_agg(seq),array[]::bigint[]) into ids from linked;
- if p.role='member' and exists(select 1 from club_ops.test_accounts where member=target_id) then
+ if not scheduler and p.role='member' and exists(select 1 from club_ops.test_accounts where member=target_id) then
    select r.assignments, r.reversed_dues into retained_assignments, retained_dues
    from club_ops.test_cleanup_retained_finance(target_id) r;
  end if;

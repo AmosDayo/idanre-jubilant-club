@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
+import SiteLanguageSelect, { useSiteLanguage } from "@/components/SiteLanguage";
+import { siteLabel } from "@/lib/site-language";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { displayClubPosition } from "@/lib/club-position";
@@ -150,6 +152,8 @@ export default function PortalNav(props: { admin?: boolean; userId?: string }) {
   return <Suspense fallback={null}><PortalNavigation {...props}/></Suspense>;
 }
 function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?: string }) {
+  const language = useSiteLanguage();
+  const local = (text: string) => siteLabel(text, language);
   const path = usePathname(), params = useSearchParams(), router = useRouter();
   const [accountId, setAccountId] = useState(userId || "");
   const unread = useUnreadNotificationCount(accountId || undefined);
@@ -336,7 +340,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ]}:{})
   };
   const groups:Record<string,string[][]>=Object.fromEntries(Object.entries(workspaces).map(([group,items])=>[group,items.map(item=>[item.label,item.tabs[0][1]])]));
-  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],["Help","/dashboard/help"],...(accountId?[["Profile","/members/"+accountId]]:[])];
+  const direct:string[][]=[["Ask Jubilant","/dashboard/ask"],["Notifications","/dashboard/notifications"],["My Account","/dashboard/settings"],["Help","/dashboard/help"],["Accessibility","/help/accessibility"],...(accountId?[["Profile","/members/"+accountId]]:[])];
   const allWorkspaces=Object.values(workspaces).flat();
   const links=[...Object.values(groups).flat(),...allWorkspaces.flatMap(w=>w.tabs),...direct];
   function exactCurrent(href:string){
@@ -358,7 +362,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   }
   const activeGroup = Object.entries(groups).find(([,items])=>groupCurrent(items))?.[0];
   useEffect(()=>{if(activeGroup) expand(old=>old.includes(activeGroup)?old:[...old,activeGroup]);},[activeGroup]);
-  const suggestions = Array.from(new Map([[ "Dashboard",home],...links,...hits].filter(([label])=>label?.toLowerCase().includes(q.trim().toLowerCase())).map(item=>[item.join("|"),item])).values()).slice(0,12);
+  const searchTerm = q.trim().toLowerCase();
+  const searchLinks = [["Dashboard", home], ...links].map(([label, href]) => ({ label, display: local(label), href }));
+  const searchHits = hits.map(([label, href]) => ({ label, display: label, href }));
+  const suggestions = Array.from(new Map(
+    [...searchLinks, ...searchHits]
+      .filter(({ label, display }) => label?.toLowerCase().includes(searchTerm) || display?.toLowerCase().includes(searchTerm))
+      .map(item => [item.label + "|" + item.href, item]),
+  ).values()).slice(0, 12);
   const crumb = activeTabs.find(([,href])=>exactCurrent(href))?.[0] || links.find(([,href])=>exactCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
   const groupLanding = activeGroup ? groups[activeGroup]?.[0] : undefined;
   useEffect(()=>setHighlight(0),[q,hits]);
@@ -384,13 +395,13 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         }
       }}
     >
-      <div className="portal-bar">
-        <nav className="portal-breadcrumb" aria-label="Breadcrumb"><Link href={home}>Home</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{activeGroup}</Link> : <span>{activeGroup}</span>}</span>}<span className="portal-crumb capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/><span className="portal-crumb-label">{crumb}</span></span></>}</nav>
+      <div className="portal-bar" lang={language}>
+        <nav className="portal-breadcrumb" aria-label={local("Breadcrumb")}><Link href={home}>{local("Home")}</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{local(activeGroup)}</Link> : <span>{local(activeGroup)}</span>}</span>}<span className="portal-crumb capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/><span className="portal-crumb-label">{local(crumb ?? "")}</span></span></>}</nav>
         <div className="portal-search">
           <Search size={16} />
           <input
             ref={searchInput}
-            aria-label="Search pages and club records"
+            aria-label={local("Search pages and club records")}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={!!q.trim() && searchFocused}
@@ -398,37 +409,38 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             aria-activedescendant={q.trim() && searchFocused && suggestions.length ? "portal-hit-"+Math.min(highlight,suggestions.length-1) : undefined}
             onFocus={()=>setSearchFocused(true)}
             onBlur={()=>setSearchFocused(false)}
-            placeholder="What would you like to do?"
+            placeholder={local("What would you like to do?")}
             value={q}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {search("");setSearchFocused(false);}
               if(e.key === "ArrowDown"){e.preventDefault();setHighlight(i=>Math.min(i+1,Math.max(0,suggestions.length-1)));}
               if(e.key === "ArrowUp"){e.preventDefault();setHighlight(i=>Math.max(0,i-1));}
-              if(e.key === "Enter" && q.trim() && suggestions.length){e.preventDefault();router.push(suggestions[Math.min(highlight,suggestions.length-1)][1]);search("");setSearchFocused(false);searchInput.current?.blur();}
+              if(e.key === "Enter" && q.trim() && suggestions.length){e.preventDefault();router.push(suggestions[Math.min(highlight,suggestions.length-1)].href);search("");setSearchFocused(false);searchInput.current?.blur();}
             }}
           />
           <kbd className="portal-search-shortcut">Ctrl K</kbd>
           {q.trim() && searchFocused && (
             <div id="portal-search-results" role="listbox">
               {suggestions.length
-                ? suggestions.map(([label, href], i) => (
-                    <Link id={"portal-hit-"+i} role="option" aria-selected={i===highlight} key={label+href} href={href} onMouseDown={e=>e.preventDefault()} onClick={() => {search("");setSearchFocused(false);}}>
-                      {label}
+                ? suggestions.map(({ display, href }, i) => (
+                    <Link id={"portal-hit-"+i} role="option" aria-selected={i===highlight} key={display+href} href={href} onMouseDown={e=>e.preventDefault()} onClick={() => {search("");setSearchFocused(false);}}>
+                      {display}
                     </Link>
                   ))
-                : <p className="p-3 text-sm">No matching pages or records.</p>}
+                : <p className="p-3 text-sm">{local("No matching pages or records.")}</p>}
             </div>
           )}
         </div>
         <div className="portal-bar-actions">
+          <div className="hidden sm:block"><SiteLanguageSelect /></div>
           {active > 0 && (
             <Link className="live-vote" href={election + "?view=Voting"}>
               {active} live
             </Link>
           )}
           <button
-            aria-label={dark ? "Light mode" : "Dark mode"}
+            aria-label={local(dark ? "Light mode" : "Dark mode")}
             onClick={() => {
               localStorage.setItem("ijc-theme", dark ? "light" : "dark");
               theme(!dark);
@@ -436,27 +448,27 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title="Notifications"><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
+          <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
         </div>
       </div>
-      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{currentWorkspace?.label??"My Account"}</span></div><nav aria-label="Workspace sections" className="workspace-tabs">{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{label}</Link>)}</nav></div>}
+      {activeTabs.length>1&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"
-          aria-label="Close navigation"
+          aria-label={local("Close navigation")}
           onClick={() => {
             toggle(false);
           }}
         />
       )}
-      <aside ref={drawer} aria-label="Portal navigation" id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
+      <aside ref={drawer} lang={language} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),select:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
         <div className="ijc-brand">
           <Link href="/">
-            <strong className="ijc-monogram">IJ</strong><span>Idanre Jubilant Club<small>{admin ? "Management portal" : "Member portal"}</small></span>
+            <strong className="ijc-monogram">IJ</strong><span>Idanre Jubilant Club<small>{local(admin ? "Management portal" : "Member portal")}</small></span>
           </Link>
           <button
             className="desk"
-            aria-label={small ? "Expand navigation" : "Collapse navigation"}
+            aria-label={local(small ? "Expand navigation" : "Collapse navigation")}
             onClick={() => {
               localStorage.setItem("ijc-nav", small ? "full" : "small");
               collapse(!small);
@@ -466,14 +478,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           </button>
           <button
             className="mobile"
-            aria-label="Close menu"
+            aria-label={local("Close menu")}
             onClick={closeDrawer}
           >
             <X />
           </button>
         </div>
         <nav
-          aria-label="Portal"
+          aria-label={local("Portal")}
           className="rail"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) {
@@ -481,26 +493,26 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             }
           }}
         >
-          <div className="rail-section-label">Workspace</div>
+          <div className="rail-section-label">{local("Workspace")}</div>
           <Link
-            title="Dashboard"
-            aria-label="Dashboard"
+            title={local("Dashboard")}
+            aria-label={local("Dashboard")}
             href={home}
             aria-current={path === home ? "page" : undefined}
           >
             <House size={18} />
-            <span>Dashboard</span>
+            <span>{local("Dashboard")}</span>
           </Link>
           {Object.entries(groups).map(([title, items], index) => {
             const Icon = icons[title] || FolderOpen,
               shown = expanded.includes(title), current = groupCurrent(items);
             return (
               <div key={title} className="rail-group">
-                {title==="Administration" && <div className="rail-section-label">Administration</div>}
+                {title==="Administration" && <div className="rail-section-label">{local("Administration")}</div>}
                 <button
                   type="button"
-                  title={title}
-                  aria-label={title}
+                  title={local(title)}
+                  aria-label={local(title)}
                   aria-expanded={shown && (!small || open)}
                   data-current={current}
                   aria-controls={"rail-" + index}
@@ -515,7 +527,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
                   }}
                 >
                   <Icon size={18} />
-                  <span>{title}</span>
+                  <span>{local(title)}</span>
                   {title === "Elections & governance" && active > 0 && <b>{active}</b>}
                   <ChevronDown size={15} />
                 </button>
@@ -530,11 +542,11 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
                       <Link
                         key={href}
                         href={href}
-                        title={label}
+                        title={local(label)}
                         aria-current={isCurrent(href) ? "page" : undefined}
                       >
                         <Sub size={15} />
-                        <span>{label}</span>
+                        <span>{local(label)}</span>
                         {label === "Notifications" && unread > 0 && (
                           <b>{unread}</b>
                         )}
@@ -545,12 +557,13 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
               </div>
             );
           })}
-          <div className="rail-section-label">Quick access</div>
-          {direct.filter(([label])=>!["Profile","Notifications"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={label} aria-label={label} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{label}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
+          <div className="rail-section-label">{local("Quick access")}</div>
+          {direct.filter(([label])=>!["Profile","Notifications"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
+          <div className="px-3 py-2 sm:hidden"><SiteLanguageSelect showLabel /></div>
         </nav>
-        <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {admin?"Administrator":"Member access"}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
+        <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
-      <nav aria-label="Mobile shortcuts" className="ijc-dock">
+      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" lang={language}>
         {shortcuts.map(([label, href, Icon]) => (
           <Link
             key={label}
@@ -558,7 +571,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             aria-current={path === href ? "page" : undefined}
           >
             <Icon size={20} />
-            {label}{label==="Alerts"&&unread>0&&<span aria-label={unread+" unread notifications"}> ({unread>99?"99+":unread})</span>}
+            {local(label)}{label==="Alerts"&&unread>0&&<span aria-label={unread+" unread notifications"}> ({unread>99?"99+":unread})</span>}
           </Link>
         ))}
         <button
@@ -570,7 +583,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           }}
         >
           <Menu size={20} />
-          More
+          {local("More")}
         </button>
       </nav>
     </div>

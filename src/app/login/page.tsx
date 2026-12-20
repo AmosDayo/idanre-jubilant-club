@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import AccessibilityControls from "@/components/AccessibilityControls";
+import { SiteText } from "@/components/SiteLanguage";
 import AccessField from "@/components/AccessField";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 
@@ -251,7 +251,7 @@ export default function LoginPage() {
           )}
         </button>
       </form>
-      <p className="mt-4"><a className="underline" href="/ijc-public-guide.html">Public help guide (available offline after setup)</a></p><details className="mt-4"><summary>Accessibility and text size</summary><AccessibilityControls compact/></details>
+      <p className="mt-4"><a className="underline" href="/ijc-public-guide.html">Public help guide (available offline after setup)</a></p><p className="mt-2"><Link className="underline" href="/help/accessibility"><SiteText>Accessibility settings</SiteText></Link></p>
       <div className="access-switch">
         New to the club? <Link href="/signup">Apply for membership</Link>
       </div>

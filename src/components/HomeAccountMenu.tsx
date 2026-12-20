@@ -1,5 +1,7 @@
 "use client";
 
+import { useSiteLanguage } from "@/components/SiteLanguage";
+import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +34,8 @@ export default function HomeAccountMenu({
   email,
   avatarUrl,
 }: Props) {
+  const language = useSiteLanguage();
+  const local = (text: string) => siteLabel(text, language);
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +96,7 @@ export default function HomeAccountMenu({
         className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white hover:!bg-white/10 sm:!px-4 sm:!py-3"
         href="/login"
       >
-        Member sign in
+        {local("Member sign in")}
       </Link>
     );
   }
@@ -127,7 +131,7 @@ export default function HomeAccountMenu({
             {displayName}
           </span>
           <span className="hidden text-[10px] text-white/85 sm:block">
-            {isAdmin ? "Admin workspace" : "Member portal"}
+            {local(isAdmin ? "Admin workspace" : "Member portal")}
           </span>
         </span>
         <ChevronDown
@@ -149,7 +153,7 @@ export default function HomeAccountMenu({
         </div>
         <nav aria-label="Account options" className="py-1">
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            {isAdmin ? "Workspace" : "Club"}
+            {local(isAdmin ? "Workspace" : "Club")}
           </p>
           <div>
             <Link
@@ -162,7 +166,7 @@ export default function HomeAccountMenu({
                 aria-hidden="true"
                 className="text-slate-500"
               />
-              {isAdmin ? "Admin overview" : "Dashboard"}
+              {local(isAdmin ? "Admin overview" : "Dashboard")}
             </Link>
             <Link
               href={`/members/${userId}#member-overview`}
@@ -174,7 +178,7 @@ export default function HomeAccountMenu({
                 aria-hidden="true"
                 className="text-slate-500"
               />
-              My Profile
+              {local("My profile")}
             </Link>
             <Link
               href={isAdmin ? "/dashboard/finance" : "/dashboard/ledger"}
@@ -186,12 +190,12 @@ export default function HomeAccountMenu({
                 aria-hidden="true"
                 className="text-slate-500"
               />
-              {isAdmin ? "Club finances" : "My finances"}
+              {local(isAdmin ? "Club finances" : "My finances")}
             </Link>
           </div>
           <div className="my-1 border-t border-slate-100" />
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            My Account
+            {local("My Account")}
           </p>
           <div>
             <Link
@@ -205,7 +209,7 @@ export default function HomeAccountMenu({
               className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
             >
               <Bell size={17} aria-hidden="true" className="text-slate-500" />
-              Notifications
+              {local("Notifications")}
               {unreadCount > 0 && (
                 <span
                   aria-hidden="true"
@@ -225,7 +229,7 @@ export default function HomeAccountMenu({
                 aria-hidden="true"
                 className="text-slate-500"
               />
-              Settings
+              {local("Settings")}
             </Link>
           </div>
         </nav>
@@ -234,7 +238,7 @@ export default function HomeAccountMenu({
             role="alert"
             className="mx-3 my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700"
           >
-            {error}
+            {local(error)}
           </p>
         )}
         <div className="mt-1 border-t border-slate-100 pt-1">
@@ -245,7 +249,7 @@ export default function HomeAccountMenu({
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-60"
           >
             <LogOut size={17} aria-hidden="true" />
-            {signingOut ? "Signing out…" : "Sign Out"}
+            {local(signingOut ? "Signing out…" : "Sign out")}
           </button>
         </div>
       </div>

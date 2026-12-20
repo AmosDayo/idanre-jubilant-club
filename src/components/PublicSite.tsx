@@ -1,3 +1,4 @@
+import { SiteText } from "@/components/SiteLanguage";
 import { homeHeroImage } from "@/lib/homeHero";
 import Link from "next/link";
 import Image from "next/image";
@@ -288,7 +289,7 @@ export default async function PublicSite({
   return (
     <div className="public-site">
       <a className="skip-link" href={section ? "#main-content" : "#homepage-title"}>
-        Skip to main content
+        <SiteText>Skip to main content</SiteText>
       </a>
       <div
         className={
@@ -324,7 +325,7 @@ export default async function PublicSite({
             </Link>
             <div className="ml-auto flex min-w-0 items-center justify-end gap-4">
               <nav aria-label="Main navigation" className="public-desktop-nav">
-                <Link href="/" aria-current={!section?"page":undefined}>Home</Link>
+                <Link href="/" aria-current={!section?"page":undefined}><SiteText>Home</SiteText></Link>
                 {[
                   ["Discover",["about","leadership","projects"]],
                   ["Explore",["events","gallery","finances"]],
@@ -335,14 +336,17 @@ export default async function PublicSite({
                         .filter((item) => (keys as string[]).some((key) => item.href === "/club/" + key))
                         .map((item) => (
                           <Link key={item.href} href={item.href} aria-current={item.current ? "page" : undefined}>
-                            {item.label}
+                            <SiteText>{item.label}</SiteText>
                           </Link>
                         ))}
                     </div>
                   </PublicNavigationDisclosure>
                 ))}
-                <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}>Membership</Link>
-                <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}>Contact</Link>
+                <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}><SiteText>Membership</SiteText></Link>
+                <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}><SiteText>Contact</SiteText></Link>
+                <PublicNavigationDisclosure label="Help">
+                  <div><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link></div>
+                </PublicNavigationDisclosure>
               </nav>
               <ResponsiveAccountNavigation
                 links={publicNavigationLinks}
@@ -980,8 +984,8 @@ export default async function PublicSite({
       <footer className="public-footer">
         <div className="public-footer-grid">
           <div className="public-footer-brand"><Link href="/" className="serif">Idanre Jubilant Club</Link><p>Heritage, fellowship and service.</p>{contact&&<a href={"mailto:"+contact}>{contact}</a>}<nav aria-label="Social media" className="public-socials">{socialLinks.map(({label,key})=>{const href=content.socialLinks?.[key];return href&&/^https:\/\//i.test(href)?<a key={key} href={href} aria-label={label} target="_blank" rel="noopener noreferrer"><SocialBrandIcon brand={key} className="h-[18px] w-[18px]"/></a>:null})}</nav></div>
-          <nav aria-label="Discover the club"><h2>Discover</h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}>{item.label}</Link>)}</nav>
-          <nav aria-label="Membership and support"><h2>Membership</h2><Link href="/club/membership">Membership information</Link><Link href="/signup">Apply for membership</Link><Link href="/login">Member sign in</Link><Link href="/club/contact">Contact us</Link><Link href="/privacy">Privacy policy</Link>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
+          <nav aria-label="Discover the club"><h2><SiteText>Discover</SiteText></h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}><SiteText>{item.label}</SiteText></Link>)}</nav>
+          <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
         </div><div className="public-footer-bottom">© {new Date().getFullYear()} Idanre Jubilant Club</div>
       </footer>
     </div>

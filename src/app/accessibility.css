@@ -67,3 +67,16 @@ body:has(.ijc-nav.night) .ijc-access-panel{--pref-line:#46616e;--pref-soft:#2038
 .ijc-access-notice{color:var(--pref-muted,inherit);font-size:.875rem}
 .ijc-access-notice:empty{display:none}
 @media(max-width:390px){.ijc-access-header{gap:10px}.ijc-access-icon{width:35px;height:35px}.ijc-access-actions .btn{width:100%}}
+
+
+.ijc-access-page{display:grid;gap:clamp(1rem,3vw,1.5rem)}
+.ijc-access-back{display:inline-flex;align-items:center;gap:.25rem;min-height:44px;margin-bottom:.35rem;color:#f4d996}
+.ijc-access-back:hover{text-decoration:underline}
+.ijc-access-page .ijc-access-reading>.ijc-access-language{min-width:0;padding:12px;border:1px solid var(--pref-line);border-radius:12px;background:var(--pref-soft)}
+.ijc-language-select{display:inline-grid;min-width:0;gap:.35rem;align-items:center;max-width:100%;font-size:.875rem}
+.ijc-language-select select,.portal-bar-actions .ijc-language-select select{width:100%;min-height:44px;padding:.3rem .45rem;border:1px solid currentColor;border-radius:.65rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ijc-language-select option{color:#102b3f;background:#fff}
+.ijc-language-select-labelled>span{font-weight:600}
+.public-header .ijc-language-select{color:white}
+.portal-bar-actions .ijc-language-select select{min-width:70px}
+@media(max-width:400px){.portal-bar-actions .ijc-language-select select{min-width:0;padding-inline:.2rem;font-size:.75rem}}

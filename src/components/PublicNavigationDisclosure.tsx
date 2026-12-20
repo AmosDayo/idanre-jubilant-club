@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteText } from "@/components/SiteLanguage";
 import type { ReactNode } from "react";
 
 export default function PublicNavigationDisclosure({
@@ -21,7 +22,7 @@ export default function PublicNavigationDisclosure({
         disclosure.querySelector("summary")?.focus();
       }}
     >
-      <summary>{label}</summary>
+      <summary><SiteText>{label}</SiteText></summary>
       {children}
     </details>
   );

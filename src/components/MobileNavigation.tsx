@@ -1,5 +1,7 @@
 "use client";
 
+import SiteLanguageSelect, { useSiteLanguage } from "@/components/SiteLanguage";
+import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -35,6 +37,8 @@ export default function MobileNavigation({
   email,
   avatarUrl,
 }: Props) {
+  const language = useSiteLanguage();
+  const local = (text: string) => siteLabel(text, language);
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
@@ -55,7 +59,7 @@ export default function MobileNavigation({
       }
       if (event.key !== "Tab") return;
       const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
-        "a[href], button:not([disabled])",
+        "a[href], button:not([disabled]), select:not([disabled])",
       );
       if (!focusable?.length) return;
       const first = focusable[0];
@@ -105,7 +109,7 @@ export default function MobileNavigation({
         type="button"
         aria-expanded={open}
         aria-controls="mobile-primary-navigation"
-        aria-label={open ? "Close site navigation" : "Open site navigation"}
+        aria-label={local(open ? "Close site navigation" : "Open site navigation")}
         onClick={() => setOpen((current) => !current)}
         className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/35 bg-slate-950/50 text-white hover:bg-slate-950/80"
       >
@@ -137,14 +141,14 @@ export default function MobileNavigation({
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close site navigation"
+              aria-label={local("Close site navigation")}
               className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
             >
               <X size={20} aria-hidden="true" />
             </button>
           </div>
 
-          <nav aria-label="Public site navigation" className="public-mobile-links grid gap-1 py-3">
+          <nav aria-label={local("Public site navigation")} lang={language} className="public-mobile-links grid gap-1 py-3">
             {links.map(({ label, href, current }) => (
               <a
                 key={`${label}-${href}`}
@@ -153,10 +157,18 @@ export default function MobileNavigation({
                 onClick={() => setOpen(false)}
                 className="rounded-xl border-l-[3px] border-transparent px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300 aria-[current=page]:border-amber-300 aria-[current=page]:bg-amber-300/10 aria-[current=page]:text-amber-200"
               >
-                {label}
+                {local(label)}
               </a>
             ))}
           </nav>
+
+          <section className="grid gap-2 border-t border-white/15 px-4 py-3" aria-labelledby="mobile-help-label" lang={language}>
+            <h2 id="mobile-help-label" className="text-sm font-semibold text-white/85">{local("Help")}</h2>
+            <Link href="/help/accessibility" onClick={() => setOpen(false)} className="flex min-h-11 items-center underline">
+              {local("Accessibility")}
+            </Link>
+            <SiteLanguageSelect showLabel />
+          </section>
 
           <section
             aria-label={userId ? "Your account" : "Member access"}
@@ -199,7 +211,7 @@ export default function MobileNavigation({
                   className="grid gap-1"
                 >
                   <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                    {isAdmin ? "Workspace" : "Club"}
+                    {local(isAdmin ? "Workspace" : "Club")}
                   </p>
                   <Link
                     href={isAdmin ? "/admin" : "/dashboard"}
@@ -207,7 +219,7 @@ export default function MobileNavigation({
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
                   >
                     <LayoutDashboard size={18} aria-hidden="true" />
-                    {isAdmin ? "Admin overview" : "Dashboard"}
+                    {local(isAdmin ? "Admin overview" : "Dashboard")}
                   </Link>
                   <Link
                     href={`/members/${userId}#member-overview`}
@@ -215,7 +227,7 @@ export default function MobileNavigation({
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
                   >
                     <UserRound size={18} aria-hidden="true" />
-                    My profile
+                    {local("My profile")}
                   </Link>
                   <Link
                     href={isAdmin ? "/dashboard/finance" : "/dashboard/ledger"}
@@ -223,11 +235,11 @@ export default function MobileNavigation({
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
                   >
                     <CircleDollarSign size={18} aria-hidden="true" />
-                    {isAdmin ? "Club finances" : "My finances"}
+                    {local(isAdmin ? "Club finances" : "My finances")}
                   </Link>
                   <div className="my-2 border-t border-white/10" />
                   <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                    My Account
+                    {local("My Account")}
                   </p>
                   <Link
                     href="/dashboard/notifications"
@@ -240,7 +252,7 @@ export default function MobileNavigation({
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
                   >
                     <Bell size={18} aria-hidden="true" />
-                    Notifications
+                    {local("Notifications")}
                     {unreadCount > 0 && (
                       <span
                         aria-hidden="true"
@@ -256,7 +268,7 @@ export default function MobileNavigation({
                     className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
                   >
                     <Settings size={18} aria-hidden="true" />
-                    Settings
+                    {local("Settings")}
                   </Link>
                 </nav>
                 {error && (
@@ -264,7 +276,7 @@ export default function MobileNavigation({
                     role="alert"
                     className="mt-2 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-100"
                   >
-                    {error}
+                    {local(error)}
                   </p>
                 )}
                 <button
@@ -274,7 +286,7 @@ export default function MobileNavigation({
                   className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"
                 >
                   <LogOut size={18} aria-hidden="true" />
-                  {signingOut ? "Signing out…" : "Sign out"}
+                  {local(signingOut ? "Signing out…" : "Sign out")}
                 </button>
               </>
             ) : (
@@ -284,14 +296,14 @@ export default function MobileNavigation({
                   onClick={() => setOpen(false)}
                   className="btn min-h-11 border border-white/30 !text-white hover:!bg-white/10"
                 >
-                  Member sign in
+                  {local("Member sign in")}
                 </Link>
                 <Link
                   href="/signup"
                   onClick={() => setOpen(false)}
                   className="btn min-h-11 !bg-amber-400 !text-slate-950 hover:!bg-amber-300"
                 >
-                  Apply for membership
+                  {local("Apply for membership")}
                 </Link>
               </div>
             )}

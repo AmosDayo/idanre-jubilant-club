@@ -6,7 +6,7 @@ const steps=[
  {en:["Check your dues","Your statement shows charges and payments already verified by the club."],yo:["Ṣàyẹ̀wò owó ẹgbẹ́ rẹ","Àkọsílẹ̀ rẹ fi owó tí o jẹ àti owó tí ẹgbẹ́ ti jẹ́rìí sí hàn."],href:"/dashboard/ledger"},
  {en:["Submit a payment","After paying by bank transfer, submit the date, reference and amount for verification."],yo:["Fi ẹ̀rí ìsanwó ránṣẹ́","Lẹ́yìn tí o bá san owó nípasẹ̀ báńkì, fi ọjọ́, nọ́mbà ìtọ́kasí àti iye owó ránṣẹ́."],href:"/dashboard/payments"},
  {en:["Stay informed","Read club notifications and announcements."],yo:["Mọ ohun tó ń ṣẹlẹ̀","Ka àwọn ìfitónilétí àti ìkéde ẹgbẹ́."],href:"/dashboard/notifications"},
- {en:["Make the site easier to use","Change text size and other accessibility preferences in your account."],yo:["Mú kí lílo ojúlé rọrùn","Yí ìwọ̀n ọ̀rọ̀ àti àwọn àṣàyàn ìrànlọ́wọ́ padà."],href:"/dashboard/settings"}
+ {en:["Make the site easier to use","Open Accessibility to change text size and other display preferences."],yo:["Mú kí lílo ojúlé rọrùn","Yí ìwọ̀n ọ̀rọ̀ àti àwọn àṣàyàn ìrànlọ́wọ́ padà."],href:"/help/accessibility"}
 ];
 export default function MemberWelcomeGuide({memberId}:{memberId:string}){
  const [open,setOpen]=useState(false),[index,setIndex]=useState(0),[lang,setLang]=useState<"en"|"yo">("en");const title=useRef<HTMLHeadingElement>(null);const key="ijc-welcome-v1:"+memberId;

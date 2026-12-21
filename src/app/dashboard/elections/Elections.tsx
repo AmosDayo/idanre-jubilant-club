@@ -31,11 +31,21 @@ type Contest = {
   phase: string;
   eligibleCount: number;
   turnout: number | null;
+  office?: string | null;
+  termStart?: string | null;
+  appointmentStatus?: "scheduled" | "assigned" | "approval_required" | "review_required" | null;
   pending: boolean;
   results: Record<string, number> | null;
   candidates: Candidate[];
 };
 type State = { admin: boolean; reviewer: boolean; elections: Contest[] };
+type ElectionOffice = { name: string; automatic: boolean };
+const appointmentLabels = {
+  scheduled: "Automatic appointment scheduled",
+  assigned: "Office appointment recorded",
+  approval_required: "Office appointment requires separate approval",
+  review_required: "Office appointment needs review",
+};
 const format = (s: string) =>
   new Date(s).toLocaleString("en-GB", {
     timeZone: "Africa/Lagos",
@@ -116,6 +126,11 @@ export default function Elections({ view }: { view: ElectionView }) {
   const page = views[view];
   const pageRef = useRef<HTMLElement>(null);
   const formSession = useRef(0);
+  const [offices, setOffices] = useState<ElectionOffice[] | null>(null);
+  const [officeError, setOfficeError] = useState(false);
+  const [selectedOffice, chooseOffice] = useState("");
+  const currentOffice = offices?.find(office => office.name === selectedOffice);
+  const linkedContest = useRef("");
   const db = useMemo(() => createClient(), []);
   const [state, set] = useState<State | null>(null),
     [notice, say] = useState(""),
@@ -162,6 +177,30 @@ export default function Elections({ view }: { view: ElectionView }) {
     const stop=startAutoRefresh(load);
     return () => {revision.current++;stop();};
   }, [load]);
+  const canLoadOffices = view === "nominations" && state?.admin === true;
+  useEffect(() => {
+    if (!canLoadOffices) return;
+    let active = true;
+    void db.rpc("election_offices").then(({ data, error }) => {
+      if (!active) return;
+      setOfficeError(Boolean(error) || !Array.isArray(data));
+      setOffices(Array.isArray(data) ? data : null);
+    });
+    return () => { active = false; };
+  }, [canLoadOffices, db]);
+
+  useEffect(() => {
+    if (view !== "results" || !state) return;
+    const target = window.location.hash.slice(1);
+    if (!target.startsWith("contest-") || linkedContest.current === target) return;
+    const record = document.getElementById(target);
+    if (record) {
+      linkedContest.current = target;
+      record.focus({ preventScroll: true });
+      record.scrollIntoView({ block: "start" });
+    }
+  }, [state, view]);
+
   async function post(payload: Record<string, unknown>) {
     const { error } = await db.rpc("election_action", { payload });
     if (error) throw error;
@@ -216,12 +255,13 @@ export default function Elections({ view }: { view: ElectionView }) {
               action,
               key: publicKey,
               text: get("text"),
+              office: get("office"),
+              termStart: get("termStart"),
               starts,
               ends,
             });
-            say(
-              "Nominations opened. Keep the key until verification is complete.",
-            );
+            chooseOffice("");
+            say("Nominations opened. Keep the key until verification is complete.");
           } else if (c) {
             const r = await db.rpc("election_envelopes", { contest_id: c.id });
             if (r.error) throw r.error;
@@ -347,8 +387,25 @@ export default function Elections({ view }: { view: ElectionView }) {
             <h2>2. Verify key & open nominations</h2>
             <KeyFields />
             <label>
-              Office and term
+              Election title
               <input name="text" minLength={3} maxLength={100} required />
+            </label>
+            <label>
+              Club office
+              <select name="office" required value={selectedOffice} onChange={event => chooseOffice(event.target.value)} disabled={!offices?.length}>
+                <option value="">Select an office</option>
+                {offices?.map(office => <option key={office.name} value={office.name}>{office.name}</option>)}
+              </select>
+            </label>
+            {officeError && <p role="status">The office list could not be loaded. Reload the page to try again.</p>}
+            {currentOffice && <p className="club-workspace-message">
+              {currentOffice.automatic
+                ? "An eligible winner is appointed automatically on the term start date after verification."
+                : "This office requires separate approval in Roles & Permissions after results are published."}
+            </p>}
+            <label>
+              Term start date (WAT)
+              <input name="termStart" type="date" required />
             </label>
             <label>
               Nominations close and voting starts (WAT)
@@ -358,7 +415,7 @@ export default function Elections({ view }: { view: ElectionView }) {
               Voting ends (WAT)
               <input name="ends" type="datetime-local" required />
             </label>
-            <button disabled={busy || !!refreshError}>Create election</button>
+            <button disabled={busy || !!refreshError || !currentOffice}>Create election</button>
           </form>
         </details>
       )}
@@ -375,9 +432,11 @@ export default function Elections({ view }: { view: ElectionView }) {
         </section>
       )}
       {contests.map((c) => (
-        <article key={c.id} className="office-record-card election-card club-workspace-card">
+        <article key={c.id} id={"contest-" + c.id} tabIndex={view === "results" ? -1 : undefined} className="office-record-card election-card club-workspace-card scroll-mt-24">
           <div className="record-meta"><span>{c.eligibleCount} eligible{c.turnout !== null ? " · " + c.turnout + " ballots" : ""}</span><span className="record-status" data-stage={c.phase}>{c.phase}</span></div>
           <h3 className="club-workspace-record-title">{c.title}</h3>
+          {c.office && <p>{c.office}{c.termStart ? " · Term starts " + c.termStart + " (WAT)" : ""}</p>}
+          {view === "results" && c.appointmentStatus && <p className="club-workspace-message">{appointmentLabels[c.appointmentStatus]}</p>}
           <dl className="election-schedule">
             <div><dt><CalendarDays size={16} aria-hidden="true" /> {view === "nominations" ? "Nominations close" : "Voting opens"}</dt><dd>{format(c.starts)}</dd></div>
             <div><dt>Voting closes</dt><dd>{format(c.ends)}</dd></div>

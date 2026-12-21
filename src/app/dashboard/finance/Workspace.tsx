@@ -2,11 +2,13 @@ import RoleNavigation from "@/components/RoleNavigation";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Finance from "./Finance";
+import Reconciliation from "./Reconciliation";
+import { financeOperationsAccess } from "@/lib/finance-operations";
 
 export default async function FinancePage({
-  section = "",
+  section = "", reconciliationPeriod,
 }: {
-  section?: string;
+  section?: string; reconciliationPeriod?: string;
 }) {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -38,6 +40,18 @@ export default async function FinancePage({
   ) {
     redirect("/dashboard");
   }
+  let reconciliation;
+  if (section === "reports") {
+    const { data: role, error } = await db.rpc("portal_role");
+    if (!error && financeOperationsAccess(data.role === "admin", typeof role === "string" ? role : "").reviewsPayments) {
+      const [official, payments] = await Promise.all([db.rpc("finance_read"), db.rpc("club_payment_list")]);
+      reconciliation = <Reconciliation
+        snapshot={official.data}
+        pending={payments.data?.can_review && typeof payments.data.pending_count === "number" ? payments.data.pending_count : null}
+        period={reconciliationPeriod}
+      />;
+    }
+  }
   return (
     <>
       {process.env.VERCEL_ENV === "preview" && (
@@ -47,7 +61,7 @@ export default async function FinancePage({
         </p>
       )}
       <RoleNavigation role={data.role} userId={user.id} />
-      <Finance key={section} section={section} />
+      <Finance key={section} section={section} reconciliation={reconciliation} />
     </>
   );
 }

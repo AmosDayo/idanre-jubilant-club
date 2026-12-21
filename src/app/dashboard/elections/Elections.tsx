@@ -14,6 +14,8 @@ import { CalendarDays, ClipboardList, LockKeyhole, RefreshCw, Trophy, Vote } fro
 import { electionIsInView, type ElectionView } from "@/lib/election-views";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
+import { SiteText, useSiteLanguage } from "@/components/SiteLanguage";
+import { siteLabel } from "@/lib/site-language";
 import { count, seal, unlock } from "./ballot";
 
 type Candidate = { code: string; name: string; statement: string };
@@ -127,6 +129,8 @@ const views = {
 
 export default function Elections({ view, managedSetupEnabled }: { view: ElectionView; managedSetupEnabled: boolean }) {
   const page = views[view];
+  const language = useSiteLanguage();
+  const translate = (message: string) => siteLabel(message, language);
   const pageRef = useRef<HTMLElement>(null);
   const formSession = useRef(0);
   const [offices, setOffices] = useState<ElectionOffice[] | null>(null);
@@ -193,7 +197,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
   }, [canLoadOffices, db]);
 
   useEffect(() => {
-    if (view !== "results" || !state) return;
+    if (!state) return;
     const target = window.location.hash.slice(1);
     if (!target.startsWith("contest-") || linkedContest.current === target) return;
     const record = document.getElementById(target);
@@ -232,7 +236,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
       say("");
       try {
         if (action === "create") {
-          if (!confirm("Open nominations now and lock the eligible member list for " + get("text") + "?")) return;
+          if (!confirm(translate("Open nominations and lock the eligible member list for {title}?").replace("{title}", get("text")))) return;
           await managedRequest({
             operation: "create",
             text: get("text"),
@@ -272,7 +276,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
           } else if (action === "vote") {
             if (
               !confirm(
-                "Submit one final encrypted ballot? You cannot change it.",
+                translate("Submit one final encrypted ballot? You cannot change it."),
               )
             )
               return;
@@ -282,9 +286,9 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
           } else if (action === "count" && preview?.id === c.id) {
             if (
               !confirm(
-                c.owner
+                translate(c.owner
                   ? "Submit your tally for independent verification?"
-                  : "Publish if the independent counts match?",
+                  : "Publish if the independent counts match?"),
               )
             )
               return;
@@ -296,7 +300,12 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
                 : "Counts match. The result is published.",
             );
           } else {
-            if (!confirm("Confirm " + action + " for " + c.title + "?")) return;
+            const confirmation = ({
+              stand: "Submit your nomination for {title}?",
+              withdraw: "Withdraw your nomination for {title}?",
+              cancel: "Cancel {title}?",
+            } as Record<string, string>)[action];
+            if (!confirmation || !confirm(translate(confirmation).replace("{title}", c.title))) return;
             await post({ action, id: c.id, text: get("text") });
             say("Election updated.");
           }
@@ -320,8 +329,8 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
     <main ref={pageRef} id="main-content" tabIndex={-1} className="office elections-page club-workspace mx-auto max-w-6xl px-4 py-7 pb-28 sm:px-6 sm:py-10">
       <header className="club-workspace-hero">
         <div>
-          <h1>{page.title}</h1>
-          <p>{page.description}</p>
+          <h1><SiteText>{page.title}</SiteText></h1>
+          <p><SiteText>{page.description}</SiteText></p>
           {view === "voting" && <p className="club-workspace-note"><LockKeyhole size={16} aria-hidden="true" /> One secret ballot per eligible member.</p>}
         </div>
         <span className="club-workspace-emblem"><page.Icon size={34} aria-hidden="true" /></span>
@@ -329,7 +338,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
       <nav aria-label="Election sections" className="club-workspace-tabs">
         {Object.entries(views).map(([id, item]) => (
           <Link key={id} href={item.href} prefetch={false} aria-current={id === view ? "page" : undefined}>
-            <item.Icon size={18} aria-hidden="true" /> {item.label}
+            <item.Icon size={18} aria-hidden="true" /> <SiteText>{item.label}</SiteText>
           </Link>
         ))}
         <Link href="/dashboard/office/polls" prefetch={false}>Advisory polls</Link>
@@ -340,7 +349,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
           className="sticky top-2 z-20 rounded-xl bg-amber-100 p-4 text-slate-900"
           role="status"
         >
-          {notice}
+          <SiteText>{notice}</SiteText>
         </div>
       )}
       {view === "nominations" && state?.admin && (
@@ -350,13 +359,13 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
             <form autoComplete="off" onSubmit={submit("create")}>
               <p>Set the office and schedule. The election key is created automatically. Arrange for another verified administrator or the Auditor to review the tally.</p>
               <label>
-                Election title
+                <SiteText>Election title</SiteText>
                 <input name="text" minLength={3} maxLength={100} required />
               </label>
               <label>
-                Club office
+                <SiteText>Club office</SiteText>
                 <select name="office" required value={selectedOffice} onChange={event => chooseOffice(event.target.value)} disabled={!offices?.length}>
-                  <option value="">Select an office</option>
+                  <option value="">{translate("Select an office")}</option>
                   {offices?.map(office => <option key={office.name} value={office.name}>{office.name}</option>)}
                 </select>
               </label>
@@ -367,18 +376,18 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
                   : "This office requires separate approval in Roles & Permissions after results are published."}
               </p>}
               <label>
-                Term start date (WAT)
+                <SiteText>Term start date (WAT)</SiteText>
                 <input name="termStart" type="date" required />
               </label>
               <label>
-                Nominations close and voting starts (WAT)
+                <SiteText>Nominations close and voting starts (WAT)</SiteText>
                 <input name="starts" type="datetime-local" required />
               </label>
               <label>
-                Voting ends (WAT)
+                <SiteText>Voting ends (WAT)</SiteText>
                 <input name="ends" type="datetime-local" required />
               </label>
-              <button disabled={busy || !!refreshError || !currentOffice}>Create election</button>
+              <button disabled={busy || !!refreshError || !currentOffice}><SiteText>Create election</SiteText></button>
             </form>
           ) : (
             <p className="club-workspace-message">New elections can be created once the club connects secure key storage.</p>
@@ -394,11 +403,11 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
       {!state && !refreshError && <p role="status">Checking election access…</p>}
       {state && !contests.length && (
         <section className="club-workspace-empty">
-          <page.Icon size={26} aria-hidden="true" /><h3>{page.empty}</h3><p>{page.hint}</p>
+          <page.Icon size={26} aria-hidden="true" /><h3><SiteText>{page.empty}</SiteText></h3><p><SiteText>{page.hint}</SiteText></p>
         </section>
       )}
       {contests.map((c) => (
-        <article key={c.id} id={"contest-" + c.id} tabIndex={view === "results" ? -1 : undefined} className="office-record-card election-card club-workspace-card scroll-mt-24">
+        <article key={c.id} id={"contest-" + c.id} tabIndex={-1} className="office-record-card election-card club-workspace-card scroll-mt-24">
           <div className="record-meta"><span>{c.eligibleCount} eligible{c.turnout !== null ? " · " + c.turnout + " ballots" : ""}</span><span className="record-status" data-stage={c.phase}>{c.phase}</span></div>
           <h3 className="club-workspace-record-title">{c.title}</h3>
           {c.office && <p>{c.office}{c.termStart ? " · Term starts " + c.termStart + " (WAT)" : ""}</p>}
@@ -418,7 +427,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
             <div className="election-candidates">
               {c.candidates.map(candidate => (
                 <article className="election-candidate" key={candidate.code}>
-                  <strong>{candidate.name}</strong>
+                  <strong>{candidate.code === "abstain" ? <SiteText>Abstain</SiteText> : candidate.name}</strong>
                   {candidate.statement && <p>{candidate.statement}</p>}
                 </article>
               ))}
@@ -429,7 +438,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
             c.phase === "Nominations" &&
             (c.nominated ? (
               <form autoComplete="off" onSubmit={submit("withdraw", c)}>
-                <button disabled={busy || !!refreshError}>Withdraw nomination</button>
+                <button disabled={busy || !!refreshError}><SiteText>Withdraw nomination</SiteText></button>
               </form>
             ) : (
               <form autoComplete="off" onSubmit={submit("stand", c)}>
@@ -442,21 +451,21 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
                     required
                   />
                 </label>
-                <button disabled={busy || !!refreshError}>Submit nomination</button>
+                <button disabled={busy || !!refreshError}><SiteText>Submit nomination</SiteText></button>
               </form>
             ))}
           {c.phase === "Voting" && c.eligible && !c.voted && (
             <form autoComplete="off" onSubmit={submit("vote", c)}>
               <fieldset>
-                <legend>Choose one option</legend>
+                <legend><SiteText>Choose one option</SiteText></legend>
                 {[...c.candidates, { code: "abstain", name: "Abstain", statement: "" }].map(candidate => (
                   <label className="election-choice" key={candidate.code}>
                     <input type="radio" name="choice" value={candidate.code} required />
-                    <span><strong>{candidate.name}</strong>{candidate.statement && <small>{candidate.statement}</small>}</span>
+                    <span><strong>{candidate.code === "abstain" ? <SiteText>Abstain</SiteText> : candidate.name}</strong>{candidate.statement && <small>{candidate.statement}</small>}</span>
                   </label>
                 ))}
               </fieldset>
-              <button disabled={busy || !!refreshError}>Cast secret ballot</button>
+              <button disabled={busy || !!refreshError}><SiteText>Cast secret ballot</SiteText></button>
             </form>
           )}
           {view === "nominations" && state?.admin &&
@@ -486,7 +495,7 @@ export default function Elections({ view, managedSetupEnabled }: { view: Electio
                 </p>
                 {state?.reviewer && c.managedKey && !c.tallyApproved && (
                   <form onSubmit={submit("approveTally", c)}>
-                    <button disabled={busy || !!refreshError}>Approve counting</button>
+                    <button disabled={busy || !!refreshError}><SiteText>Approve counting</SiteText></button>
                   </form>
                 )}
                 {state?.reviewer && c.managedKey && c.tallyApproved && !c.tallyReady && (

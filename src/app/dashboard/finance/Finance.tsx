@@ -10,10 +10,10 @@ import {
   Landmark as Bank,
   FileText,
   Settings,
-  Wallet, ShieldCheck, HeartHandshake,
+  Wallet, ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { type ReactNode, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Landmark, RefreshCw, Download, Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
@@ -35,6 +35,7 @@ import "./finance-premium.css";
 import "./ledger-posting.css";
 import Overview from "./Overview";
 import Refunds from "./Refunds";
+import WelfareFund from "./WelfareFund";
 
 import { loadActiveDirectory, type DirectoryMember } from "../office/active-directory";
 
@@ -61,7 +62,7 @@ const dateTime = (s: string) =>
   }) + " WAT";
 const ledgerPageSize = 20;
 const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcile","Reverse","Close","Import"],payments:["Payment"],billing:["Dues","Levy"],investments:["Investment","Interest","Redemption"]};
-export default function Finance({ section,postingOnly=false }: { section: string;postingOnly?:boolean }) {
+export default function Finance({ section, postingOnly=false, reconciliation }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
   const [postingPeople,setPostingPeople]=useState<Snapshot["people"]>([]);
@@ -401,21 +402,44 @@ export default function Finance({ section,postingOnly=false }: { section: string
       {p.name}
     </option>
   ));
+  if (tab === "Welfare") {
+    return <WelfareFund
+      rows={list.slice(firstVisibleRow, firstVisibleRow + ledgerPageSize)}
+      count={recordCount}
+      summary={movement}
+      search={q}
+      period={period}
+      type={transactionType}
+      types={transactionTypes}
+      mine={mine}
+      page={currentPage}
+      pages={pageCount}
+      error={error}
+      onSearch={value => { search(value); setPage(0); }}
+      onPeriod={value => { filter(value); setPage(0); }}
+      onType={value => { setTransactionType(value); setPage(0); }}
+      onMine={value => { personal(value); setPage(0); }}
+      onReset={resetFilters}
+      onPage={setPage}
+      onExport={() => download(report, "official-welfare")}
+    />;
+  }
+
   const Container=postingOnly?"section":"main";
   return (
-    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(tab==="Welfare"?" welfare-fund-workspace":"")} id={postingOnly?undefined:"main-content"}>
+    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(["Manage","Refunds","Reports"].includes(tab)?" finance-task-workspace":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly && <p className="fm-print-mode">OFFICIAL financial report</p>}
         {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
-              <span className="finance-hero-kicker">IDANRE JUBILANT CLUB / FINANCES</span>
-              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab==="Welfare"?"Welfare fund":tab}</h1>
-              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Review posted welfare contributions, expenses, and net cash movement.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+
+              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1>
+              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record income, reconcile the bank balance, and correct ledger entries.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <div className="finance-hero-meta"><span role="status"><RefreshCw size={14} aria-hidden="true"/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span><span>{data.events.length?"Last ledger entry · "+dateTime(data.events[0].created_at):"No records posted yet"}</span></div>
             </div>
-            <div className="finance-hero-emblem" aria-hidden="true">{tab==="Welfare"?<HeartHandshake size={36}/>:<Landmark size={36}/>}</div>
+            <div className="finance-hero-emblem" aria-hidden="true"><Landmark size={36}/></div>
           </section>
         )}
         
@@ -428,18 +452,12 @@ export default function Finance({ section,postingOnly=false }: { section: string
             live={live}
           />
         ) : tab === "Reports" ? (
-          <Statements entries={entries} />
+          <>{reconciliation}<Statements entries={entries} /></>
         ) : tab === "Refunds" ? (
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
-            {tab === "Welfare" && (
-              <div className="club-workspace-heading welfare-fund-heading">
-                <div><h2>Fund activity</h2><p>Totals follow the selected ledger filters.</p></div>
-                <Link className="btn btn-outline" href="/dashboard/office/welfare">Requests &amp; history</Link>
-              </div>
-            )}
-            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],[tab==="Welfare"?"Net welfare movement":"Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
+            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
             <div id="contributions" className="controls portal-filterbar">
               <input
                 type="search"
@@ -497,7 +515,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 Print / PDF
               </button>
             </div>
-            {(tab === "Transactions" || tab === "Welfare") && (
+            {tab === "Transactions" && (
               <article className="finance-cash-summary">
                 {tab === "Transactions" &&
                   !mine &&
@@ -545,7 +563,6 @@ export default function Finance({ section,postingOnly=false }: { section: string
               <>
               <div className="scroll finance-table">
                 <table>
-                  {tab === "Welfare" && <caption className="sr-only">Welfare fund transactions</caption>}
                   <thead>
                     <tr>
                       {report[0].map((h) => (
@@ -577,7 +594,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
               )}
               </>
             )}
-            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":tab==="Welfare"?"welfare transactions":"transactions"} recorded.`}</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
@@ -588,7 +605,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
             ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
             </>}
             <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"New ledger entry"}</h2><p>Select a transaction type and complete the details below.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
-            {editor && <section className="lp-selection"><div className="lp-section-title"><small>01 · TRANSACTION TYPE</small><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
+            {editor && <section className="lp-selection"><div className="lp-section-title"><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
             {data.admin && !data.secretary && (
               <p role="status">
                 No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
@@ -653,7 +670,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
                 void submit(e.currentTarget);
               }}
             >
-              <div className="lp-section-title lp-form-title"><small>02 · {editor?"ENTRY DETAILS":"IDENTITY VERIFICATION"}</small><h3>{editor?kind==="Import"?"Import ledger entries":kind+" details":"Verify posting access"}</h3><p>{editor?"Complete the required fields for this transaction.":"Confirm your identity before making ledger changes."}</p></div>
+              <div className="lp-section-title lp-form-title"><h3>{editor?kind==="Import"?"Import ledger entries":kind+" details":"Verify posting access"}</h3><p>{editor?"Complete the required fields for this transaction.":"Confirm your identity before making ledger changes."}</p></div>
               {!editor ? (
                 <>
                   {factor.secret && (

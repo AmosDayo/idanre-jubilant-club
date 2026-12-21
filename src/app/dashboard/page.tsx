@@ -1,3 +1,4 @@
+import MemberNextActions from "@/components/MemberNextActions";
 import MemberWelcomeGuide from "@/components/MemberWelcomeGuide";
 import MemberWorkspace from "@/components/MemberWorkspace";
 import MyResponsibilities from "@/components/MyResponsibilities";
@@ -78,10 +79,17 @@ export default async function DashboardPage() {
   }
   if (profile.role === "admin") redirect("/admin");
   const active = ["Active", "Dues Paid"].includes(profile.membership_status);
-  const [finance, personalFinance] = active ? await Promise.all([supabase.rpc("finance_read"),supabase.rpc("finance_read_personal")]) : [null,null];
+  const [finance, personalFinance, elections, responses] = active ? await Promise.all([
+    supabase.rpc("finance_read"),
+    supabase.rpc("finance_read_personal"),
+    supabase.rpc("election_list"),
+    events?.length
+      ? supabase.from("event_rsvps").select("event_id").eq("user_id", user.id).in("event_id", events.map(event => event.id))
+      : null,
+  ]) : [null, null, null, null];
   const model = finance?.data ? ledger(finance.data) : null;
   const mine = personalFinance?.data?.mode==="personal" ? ledger(personalFinance.data).bills.filter(b=>b.id===user.id) : [];
-  const [{ data: news }, { count: unread }, { data: office }] = active
+  const [{ data: news }, { count: unread }, { data: office, error: officeError }] = active
     ? await Promise.all([
         supabase
           .from("announcements")
@@ -95,7 +103,7 @@ export default async function DashboardPage() {
           .is("read_at", null),
         supabase.rpc("club_overview"),
       ])
-    : [{ data: null }, { count: 0 }, { data: null }];
+    : [{ data: null }, { count: 0 }, { data: null, error: null }];
   const role = office?.role as string | undefined;
   const { data: positionRecord } = await supabase.from("member_directory").select("club_position").eq("id", user.id).maybeSingle();
   const clubPosition = displayClubPosition(positionRecord?.club_position || role);
@@ -115,6 +123,15 @@ export default async function DashboardPage() {
     profile.home_address &&
     profile.occupation,
   );
+
+  const balance = mine.reduce((total, bill) => total + Math.max(0, bill.due - bill.paid), 0);
+  const ballot = (elections?.data?.elections as { id: string; title: string; phase: string; eligible: boolean; voted: boolean; ends: string }[] | undefined)
+    ?.filter(contest => contest.phase === "Voting" && contest.eligible && !contest.voted)
+    .sort((a, b) => a.ends.localeCompare(b.ends))[0];
+  const responded = new Set(responses?.data?.map(response => response.event_id));
+  const nextEvent = responses?.error ? undefined : events?.find(event => !responded.has(event.id));
+  const hasWelfareRequest = (office?.cases as { author: string; kind: string; stage: string }[] | undefined)
+    ?.some(item => item.author === user.id && item.kind === "Welfare" && item.stage === "Open");
 
   return (
     <>
@@ -155,6 +172,14 @@ export default async function DashboardPage() {
                 <Link className="mt-3 inline-block font-semibold underline" href="/club/contact">Contact the club</Link>
               </aside>
             )}
+            {active && <MemberNextActions
+              profileHref={!profileComplete ? `/members/${user.id}` : undefined}
+              balance={balance > 0 ? money(balance) : undefined}
+              event={nextEvent}
+              election={ballot}
+              welfare={hasWelfareRequest}
+              partial={Boolean(personalFinance?.error || elections?.error || responses?.error || officeError)}
+            />}
             <section
               aria-label="Membership summary"
               className="ijc-member-detail mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"

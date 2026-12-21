@@ -3,6 +3,7 @@ import {startAutoRefresh} from "@/lib/auto-refresh";
 import "./expense-approvals.css";
 import Finance from "../finance/Finance";
 
+import WelfareRequests from "./WelfareRequests";
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
@@ -16,7 +17,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { HeartHandshake, Vote, Search, ArrowRight, Download, Plus, ShieldCheck, Users, Pencil, UserPlus, X } from "lucide-react";
+import { Vote, Search, Download, Plus, ShieldCheck, Users, Pencil, UserPlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import {
@@ -479,15 +480,27 @@ export default function OfficePage({ section }: { section: string }) {
       {action}
     </button>
   );
+  if (section === "welfare" && permitted) {
+    return <WelfareRequests
+      records={o.cases.filter(record => record.kind === "Welfare")}
+      member={o.me}
+      review={o.verified && welfareOfficer}
+      busy={busy}
+      error={refreshError}
+      notice={msg}
+      submit={submit("Create", { kind: "Welfare" })}
+      resolve={id => submit("Resolve", { id })}
+    />;
+  }
   return (
     <main
       className={`office pd-office mx-auto px-5 py-8 ${
         section === "roles"
           ? "max-w-7xl space-y-6 role-page"
-          : section === "approvals" ? "max-w-7xl space-y-5 expense-workspace" : section === "welfare" ? "max-w-6xl space-y-5 welfare-request-workspace" : section === "polls" ? "max-w-6xl space-y-5 polls-workspace" : "max-w-5xl space-y-5"
+          : section === "approvals" ? "max-w-7xl space-y-5 expense-workspace finance-task-workspace" : section === "polls" ? "max-w-6xl space-y-5 polls-workspace" : section === "billing" ? "max-w-6xl space-y-5 finance-task-workspace" : "max-w-5xl space-y-5"
       }`}
     >
-      {section && (
+      {section && !["approvals", "billing"].includes(section) && (
         <Link
           className="inline-block text-sm underline"
           href={section === "roles" ? "/admin" : "/dashboard/office"}
@@ -504,7 +517,7 @@ export default function OfficePage({ section }: { section: string }) {
         className={
           section === "roles"
             ? "relative isolate overflow-hidden rounded-3xl border border-[#d6bd7a]/20 bg-[#102b3f] p-7 text-white shadow-[0_18px_48px_rgba(16,43,63,0.14)] sm:p-9"
-            : ["billing","approvals","welfare","disputes"].includes(section) ? "office-finance-hero" : "rounded-3xl bg-[#102b3f] p-7 text-white"
+            : ["billing","approvals","disputes"].includes(section) ? "office-finance-hero" : "rounded-3xl bg-[#102b3f] p-7 text-white"
         }
       >
         {section === "roles" ? (
@@ -547,13 +560,13 @@ export default function OfficePage({ section }: { section: string }) {
           </>
         ) : (
           <>
-            <div className={["billing","approvals","welfare","disputes"].includes(section)?"finance-hero-copy":undefined}>
-              <span className={["billing","approvals","welfare","disputes"].includes(section)?"finance-hero-kicker":"text-sm text-amber-200"}>{["billing","approvals","welfare","disputes"].includes(section)?"IDANRE JUBILANT CLUB / FINANCES":o.role}</span>
+            <div className={["billing","approvals","disputes"].includes(section)?"finance-hero-copy":undefined}>
+              {!["billing","approvals","disputes"].includes(section) && <span className="text-sm text-amber-200">{o.role}</span>}
               <h1 className="serif text-4xl">{permitted ? title : "Section unavailable"}</h1>
               <p>{permitted ? description : "This section is unavailable for your role."}</p>
-              {["billing","approvals","welfare","disputes"].includes(section)&&<div className="finance-hero-meta"><span><ShieldCheck size={14} aria-hidden="true"/>{o.role}</span></div>}
+              {["billing","approvals","disputes"].includes(section)&&<div className="finance-hero-meta"><span><ShieldCheck size={14} aria-hidden="true"/>{o.role}</span></div>}
             </div>
-            {["billing","approvals","welfare","disputes"].includes(section)&&<div className="finance-hero-emblem" aria-hidden="true">{section === "welfare" ? <HeartHandshake size={36}/> : <ShieldCheck size={36}/>}</div>}
+            {["billing","approvals","disputes"].includes(section)&&<div className="finance-hero-emblem" aria-hidden="true"><ShieldCheck size={36}/></div>}
           </>
         )}
       </header>}
@@ -781,29 +794,20 @@ export default function OfficePage({ section }: { section: string }) {
           </details>
         </>
       )}
-      {permitted && kind==="Expense" && <section className="ea-summary" aria-label="Expense approval pipeline"><div className="ea-intro"><div><small>EXPENSE WORKFLOW</small><h2>Approval pipeline</h2><p>Select a stage to review its records. Expenses enter the ledger only after final posting.</p></div><Link href="/dashboard/payments" className="ea-payment-link">Review member payments <ArrowRight size={16}/></Link></div><div className="ea-stages">{[["Open","Awaiting verification","Treasurer"],["Verified","Awaiting approval","President"],["Approved","Ready to post","Financial Secretary"],["Posted","Posted to ledger","Completed"]].map(([value,label,owner],i)=>{const entries=o.cases.filter(c=>c.kind==="Expense"&&c.stage===value);return <button type="button" key={value} className="ea-stage" aria-pressed={stage===value} onClick={()=>setStage(stage===value?"all":value)}><span className="ea-step">{i+1}</span><small>{owner}</small><strong>{entries.length}</strong><span>{label}</span><b>{money(entries.reduce((sum,c)=>sum+Math.round(Number(c.amount||0)*100),0))}</b></button>})}</div></section>}
-      {permitted && kind === "Welfare" && (
-        <nav aria-label="Welfare shortcuts" className="club-workspace-tabs">
-          <a href="#welfare-request">New request</a>
-          <a href="#welfare-history">Request history</a>
-          <Link href="/dashboard/finance/welfare">Welfare fund</Link>
-        </nav>
-      )}
-      {permitted && kind && kind!=="Expense" && <section className="pd-kpis" aria-label={kind==="Welfare"?"Welfare request summary":"Workspace summary"}>{[[kind==="Welfare"?"Visible requests":"Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
+      {permitted && kind==="Expense" && <section className="ea-summary" aria-label="Expense approval pipeline"><div className="ea-intro"><div><h2>Approval pipeline</h2><p>Select a stage to review its records. Expenses enter the ledger after final posting.</p></div></div><div className="ea-stages">{[["Open","Awaiting verification","Treasurer"],["Verified","Awaiting approval","President"],["Approved","Ready to post","Financial Secretary"],["Posted","Posted to ledger","Completed"]].map(([value,label,owner],i)=>{const entries=o.cases.filter(c=>c.kind==="Expense"&&c.stage===value);return <button type="button" key={value} className="ea-stage" aria-pressed={stage===value} onClick={()=>setStage(stage===value?"all":value)}><span className="ea-step">{i+1}</span><small>{owner}</small><strong>{entries.length}</strong><span>{label}</span><b>{money(entries.reduce((sum,c)=>sum+Math.round(Number(c.amount||0)*100),0))}</b></button>})}</div></section>}
+      {permitted && kind && kind!=="Expense" && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
       {permitted && options.includes(kind) && (
-        <details id={kind==="Welfare"?"welfare-request":undefined} className={kind==="Expense"?"office-create-panel ea-create":kind==="Welfare"?"office-create-panel welfare-request-form":"office-create-panel"} open={["Dispute", "Welfare"].includes(kind)}>
+        <details className={kind==="Expense"?"office-create-panel ea-create":"office-create-panel"} open={kind==="Dispute"}>
           <summary>
             {kind === "Expense"
               ? <><span className="ea-form-icon"><Plus size={21} aria-hidden="true"/></span><span className="ea-form-title"><strong>Submit an expense</strong><small>Create a request for independent verification and approval</small></span></>
-              : kind === "Welfare" ? "Request welfare support" : "New " + kind.toLowerCase()}
+              : "New " + kind.toLowerCase()}
           </summary>
           <form className="office-record-form" onSubmit={submit("Create", { kind })}>
             {kind==="Expense"?<div className="ea-form-intro"><ShieldCheck size={22} aria-hidden="true"/><div><strong>Expense approval request</strong><p>Submit the amount, date and purpose. Treasurer verification and President approval are required before the Financial Secretary posts the expense. Supporting evidence can be attached to the submitted record. The description becomes visible to members.</p></div></div>:<p>
               {{
                 Dispute:
                   "Only you and the Financial Secretary. Include the transaction reference.",
-                Welfare:
-                  "Use this form for a private welfare request. Include only what the reviewing officer needs and leave out medical or banking details.",
                 Expense:
                   "Treasurer review → President approval → Financial Secretary posts. Description becomes visible to members.",
                 Poll: "Members see totals after the poll closes. Votes cannot be changed.",
@@ -860,7 +864,7 @@ export default function OfficePage({ section }: { section: string }) {
                 ? "Meeting and agenda"
                 : kind === "Poll"
                   ? "Yes/no question"
-                  : kind==="Expense"?"Expense purpose / description":kind==="Welfare"?"What support do you need?":"Details"}
+                  : kind==="Expense"?"Expense purpose / description":"Details"}
               <textarea
                 required
                 minLength={3}
@@ -871,13 +875,13 @@ export default function OfficePage({ section }: { section: string }) {
               {kind==="Expense"&&<small className="ea-help">Maximum 180 characters. Do not include private bank details.</small>}
             </label>
             {kind==="Expense"&&<label className="ea-fund-choice"><input type="checkbox" name="welfare"/><span><strong>Charge welfare fund</strong><small>Leave unchecked for a general club expense.</small></span></label>}
-            {kind==="Expense"?<div className="ea-form-footer"><small>Submission creates a pending request; it does not post an expense.</small><button disabled={busy || !!refreshError}>{busy?"Submitting…":"Submit for verification"}</button></div>:<button disabled={busy || !!refreshError}>{kind==="Welfare"?(busy?"Submitting…":"Submit welfare request"):"Submit"}</button>}
+            {kind==="Expense"?<div className="ea-form-footer"><small>Submission creates a pending request; it does not post an expense.</small><button disabled={busy || !!refreshError}>{busy?"Submitting…":"Submit for verification"}</button></div>:<button disabled={busy || !!refreshError}>Submit</button>}
           </form>
         </details>
       )}
       {permitted && kind && (
         <>
-          <div id={kind==="Welfare"?"welfare-history":undefined} className="pd-section-head scroll-mt-24"><h2>{kind==="Expense"?"Expense approval register":kind==="Meeting"?"Meeting register":kind==="Project"?"Project portfolio":kind==="Welfare"?"Welfare request history":"Activity register"}</h2></div>
+          <div className="pd-section-head scroll-mt-24"><h2>{kind==="Expense"?"Expense approval register":kind==="Meeting"?"Meeting register":kind==="Project"?"Project portfolio":"Activity register"}</h2></div>
           <div className="portal-filterbar office-record-toolbar">
             <div className="portal-search-field"><Search size={18} aria-hidden="true"/><input
               type="search"
@@ -911,7 +915,7 @@ export default function OfficePage({ section }: { section: string }) {
             </Link>
           )}
 
-          {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>{kind==="Expense"&&stage==="all"&&!filter?"No expense requests yet":kind==="Welfare"&&stage==="all"&&!filter?"No welfare requests yet":"No matching records"}</h3><p>{kind==="Expense"&&stage==="all"&&!filter?"Submitted expenses will appear here for review.":kind==="Welfare"&&stage==="all"&&!filter?"Your submitted requests will appear here.":"Try another search or reset your filters."}</p></div>}
+          {!rows.length && <div className="portal-empty"><Search size={28} aria-hidden="true"/><h3>{kind==="Expense"&&stage==="all"&&!filter?"No expense requests yet":"No matching records"}</h3><p>{kind==="Expense"&&stage==="all"&&!filter?"Submitted expenses will appear here for review.":"Try another search or reset your filters."}</p></div>}
           <div className={kind==="Project"?"pd-project-grid":"pd-office-register"}>{rows.map((c) => (
             <article key={c.id} className={c.kind==="Expense"?"office-record-card pd-record ea-record":c.kind==="Poll"?"office-record-card pd-record club-workspace-card poll-card":"office-record-card pd-record"}>
               <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.kind==="Expense"?({Open:"Awaiting verification",Verified:"Awaiting approval",Approved:"Ready to post",Posted:"Posted",Rejected:"Rejected"} as Record<string,string>)[c.stage]||c.stage:c.stage}</span></div>
@@ -919,8 +923,7 @@ export default function OfficePage({ section }: { section: string }) {
               {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
               {c.amount != null && <div className="record-amount"><span>{c.kind === "Project" ? "Approved budget" : "Amount"}</span><strong>{money(Math.round(c.amount * 100))}</strong></div>}
               {c.response && (
-                <div className={kind==="Welfare"?"welfare-outcome":undefined}>
-                  {kind==="Welfare"&&<h4>Request outcome</h4>}
+                <div>
                   <p className="whitespace-pre-line">{c.response}</p>
                 </div>
               )}
@@ -965,7 +968,6 @@ export default function OfficePage({ section }: { section: string }) {
               {o.verified &&
                 c.stage === "Open" &&
                 ((c.kind === "Dispute" && secretary) ||
-                  (c.kind === "Welfare" && welfareOfficer) ||
                   (["Meeting", "Project"].includes(c.kind) && publish)) && (
                   <form onSubmit={submit("Resolve", { id: c.id })}>
                     <label>

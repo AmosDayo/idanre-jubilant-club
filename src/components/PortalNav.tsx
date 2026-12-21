@@ -322,8 +322,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       ...(!admin?[{label:"My finances",tabs:[["My finances","/dashboard/ledger"]]}]:[]),
       {label:"Member statements",tabs:[["Statements",finance+"/members"],["Dues",finance+"/dues"],["Outstanding balances",finance+"/outstanding"],["Financial register",finance+"/register"]]},
       ...(financeAccess.seesExpenseApprovals?[{label:"Finance operations",tabs:[
-        ["Operations",finance+"/operations"],
         ...(financeAccess.reviewsPayments?[["Payment review","/dashboard/payments"]]:[]),
+        ...(admin?[["Contribution intake","/dashboard/payments?view=contributions"]]:[]),
         ...(financeAccess.postsLedger?[["Ledger operations",finance+"/manage"],["Refunds",finance+"/refunds"],["Billing",office+"/billing"]]:[]),
         ["Expense approvals",office+"/approvals"],
       ]}]:[]),
@@ -362,6 +362,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     const [route,query]=href.split("?");
     if(route!==path)return false;
     if(!query && route==="/admin/members" && ["invitations","test-accounts"].includes(params.get("tab") ?? ""))return false;
+    if(route==="/dashboard/payments" && !query && (params.get("view")==="contributions" || params.has("member")))return false;
+    if(route==="/dashboard/payments" && query==="view=contributions")return params.get("view")==="contributions" || params.has("member");
     if(route===election)return electionView(new URLSearchParams(query).get("view"))===electionView(params.get("view"));
     if(query)return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
     return true;
@@ -393,7 +395,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
   const shortcuts = [
     ["Home", home, House],
-    ["Finances", financeAccess.seesExpenseApprovals ? finance+"/operations" : "/dashboard/ledger", Wallet],
+    ["Finances", financeAccess.reviewsPayments ? "/dashboard/payments" : financeAccess.seesExpenseApprovals ? office+"/approvals" : "/dashboard/ledger", Wallet],
 
     ["Events", "/events", CalendarDays],
     ["Alerts", "/dashboard/notifications", Bell],

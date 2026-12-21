@@ -40,18 +40,18 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp }: 
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {events.map((event) => {
       const response = rsvps[event.id];
-      return <article key={event.id} className="grid gap-5 border-b border-slate-200 py-5 first:pt-0 last:border-0 sm:grid-cols-[5.5rem_1fr_auto] sm:items-start">
+      return <article key={event.id} id={"event-" + event.id} className="scroll-mt-24 grid min-w-0 gap-5 border-b border-slate-200 py-5 first:pt-0 last:border-0 sm:grid-cols-[5.5rem_1fr_auto] sm:items-start">
         <div className="rounded-xl bg-[#e8f1ec] p-3 text-center text-[#075e4b]">
           <div className="text-xs font-semibold uppercase">{new Date(event.event_date).toLocaleString("en", { month: "short", timeZone: "Africa/Lagos" })}</div>
           <div className="serif text-3xl">{new Date(event.event_date).toLocaleString("en", { day: "numeric", timeZone: "Africa/Lagos" })}</div>
         </div>
         <div className="min-w-0">
-          <h2 className="serif text-2xl text-[#102b3f]">{event.title}</h2>
+          <h2 className="serif break-words text-2xl text-[#102b3f]">{event.title}</h2>
           <p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} aria-hidden="true"/><time dateTime={event.event_date}>{formatClubEventDateTime(event.event_date)}</time></p>
           {event.venue && <p className="mt-1 flex items-center gap-2 text-sm text-slate-600"><MapPin size={16} aria-hidden="true"/>{event.venue}</p>}
           {event.description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{event.description}</p>}
         </div>
-        <div className="min-w-48">
+        <div className="min-w-0 sm:min-w-32">
           {signedIn && canRsvp ? <label className="block text-sm font-medium text-[#102b3f]">Your RSVP<select disabled={savingId === event.id} className="field mt-2 min-h-11 disabled:opacity-60" value={response || ""} onChange={(change) => void respond(event.id, change.target.value as Response)}><option value="" disabled>Choose a response</option><option value="Attending">I’ll attend</option><option value="Maybe">Maybe</option><option value="Declined">Can’t attend</option></select></label>
             : signedIn
               ? <p className="max-w-52 text-sm leading-6 text-slate-600">RSVPs are available after your membership is approved.</p>

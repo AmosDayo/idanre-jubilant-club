@@ -59,3 +59,32 @@
 .poll-actions button,.poll-summary span{min-height:44px;padding:.55rem .85rem;border-radius:.65rem}
 .poll-summary span{background:var(--ui-soft,#eff6f4);color:var(--ui-ink,#102b3f)}
 .poll-summary strong{margin-inline-start:.35rem}
+
+/* Keep longer titles and native date controls inside narrow workspaces. */
+.club-workspace-hero > div,
+.club-workspace-heading > div,
+.election-card .record-meta,
+.election-setup form label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.election-setup form :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.election-card .election-choice span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .election-card form > button,
+  .election-setup form > button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .club-workspace-hero {
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+}

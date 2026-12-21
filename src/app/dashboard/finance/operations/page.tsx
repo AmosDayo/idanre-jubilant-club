@@ -6,8 +6,9 @@ import { SiteText } from "@/components/SiteLanguage";
 import { financeOperationsAccess } from "@/lib/finance-operations";
 import { createClient } from "@/lib/supabase/server";
 import "../finance-premium.css";
+import Reconciliation from "./Reconciliation";
 
-export default async function FinanceOperationsPage() {
+export default async function FinanceOperationsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/login");
@@ -28,6 +29,10 @@ export default async function FinanceOperationsPage() {
 
   const access = financeOperationsAccess(admin, typeof role === "string" ? role : "");
   if (!access.seesExpenseApprovals) redirect("/dashboard/ledger");
+
+  const [official, payments, filters] = access.reviewsPayments
+    ? await Promise.all([db.rpc("finance_read"), db.rpc("club_payment_list"), searchParams])
+    : [null, null, null];
 
   const tasks = [
     ...(access.reviewsPayments ? [{
@@ -50,6 +55,12 @@ export default async function FinanceOperationsPage() {
           <h1 className="serif text-3xl sm:text-4xl"><SiteText>Finance operations</SiteText></h1>
           <p className="mt-2">Open the finance work available to your club role.</p>
         </header>
+        {access.reviewsPayments && <Reconciliation
+          snapshot={official?.data}
+          pending={payments?.data?.can_review && typeof payments.data.pending_count === "number" ? payments.data.pending_count : null}
+          period={filters?.period}
+          canPost={access.postsLedger}
+        />}
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {tasks.map(({ href, title, detail, Icon }) => (
             <li key={href} className="min-w-0">

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { CircleDollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import PaymentSubmissions from "@/components/PaymentSubmissions";
+import StatementDownload from "./StatementDownload";
+import { SiteText } from "@/components/SiteLanguage";
 import MemberNavigation from "@/components/MemberNavigation";
 import "../finance/finance-premium.css";
 
@@ -100,6 +102,7 @@ export default async function MemberLedgerPage() {
               <a href="#submit-payment" className="btn btn-primary">Submit payment</a>
               <a href="#payment-status" className="btn btn-outline">Track a payment</a>
             </>}
+            {model && bills.length > 0 && <StatementDownload bills={bills} payments={payments} />}
             <a href="#historical-contributions" className="btn btn-outline">Historical contributions</a>
           </nav>
           {model && (
@@ -131,15 +134,21 @@ export default async function MemberLedgerPage() {
                 ))}
               </div>
               {!bills.length && <p>No charges in the shared ledger yet.</p>}
-              {payments.map((e) => (
-                <Link
-                  key={e.seq}
-                  className="my-2 block rounded-xl bg-[#102b3f] p-4 text-white"
-                  href={"/dashboard/ledger/" + e.seq}
-                >
-                  Receipt IJC-{e.seq} · {e.day} · {ngn(value(e))} →
-                </Link>
-              ))}
+              {payments.length > 0 && <section className="mt-6" aria-labelledby="member-receipts">
+                <h3 id="member-receipts" className="serif text-xl"><SiteText>Payment receipts</SiteText></h3>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {[...payments].sort((a, b) => b.day.localeCompare(a.day) || b.seq - a.seq).map(e => (
+                    <li key={e.seq} className="min-w-0">
+                      <Link className="panel flex h-full flex-col gap-1 p-4 hover:underline" href={"/dashboard/ledger/" + e.seq}>
+                        <strong>IJC-{e.seq} · {ngn(value(e))}</strong>
+                        <span className="text-sm"><SiteText>Paid on</SiteText> <time dateTime={e.day}>{e.day}</time></span>
+                        <span className="text-sm">{e.period ? <><SiteText>Billing month</SiteText> {e.period.slice(0, 7)}</> : <SiteText>Billing month unavailable</SiteText>}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="#payment-register" className="mt-3 inline-block underline"><SiteText>View charges covered by a submitted payment</SiteText></Link>
+              </section>}
             </>
           ) : (
             <p>Shared statement unavailable. Active membership required.</p>

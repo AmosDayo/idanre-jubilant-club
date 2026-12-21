@@ -29,7 +29,7 @@ export function managedElectionSetupEnabled() {
   return process.env.ELECTION_MANAGED_KEYS_ENABLED === "true" && electionCustodyConfigured();
 }
 
-async function useKms(
+async function requestKms(
   operation: "encrypt" | "decrypt",
   field: "plaintext" | "ciphertext",
   value: string,
@@ -74,8 +74,8 @@ export async function generateManagedElectionKey() {
   const publicKey = Buffer.from(await crypto.subtle.exportKey("spki", pair.publicKey)).toString("base64");
   const privateKey = Buffer.from(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
   try {
-    const wrappedKey = await useKms("encrypt", "plaintext", privateKey.toString("base64"), publicKey);
-    const verifiedKey = Buffer.from(await useKms("decrypt", "ciphertext", wrappedKey, publicKey), "base64");
+    const wrappedKey = await requestKms("encrypt", "plaintext", privateKey.toString("base64"), publicKey);
+    const verifiedKey = Buffer.from(await requestKms("decrypt", "ciphertext", wrappedKey, publicKey), "base64");
     try {
       if (verifiedKey.length !== privateKey.length || !timingSafeEqual(verifiedKey, privateKey))
         throw Error("Election key custody verification failed.");
@@ -97,7 +97,7 @@ export type ManagedElectionMaterial = {
 
 export async function countManagedElection(id: string, material: ManagedElectionMaterial) {
   const { publicKey, wrappedKey, candidates, envelopes } = material;
-  const privateKey = Buffer.from(await useKms("decrypt", "ciphertext", wrappedKey, publicKey), "base64");
+  const privateKey = Buffer.from(await requestKms("decrypt", "ciphertext", wrappedKey, publicKey), "base64");
   try {
     const key = await crypto.subtle.importKey("pkcs8", privateKey, rsa, false, ["decrypt"]);
     const probeChoice = "abstain";

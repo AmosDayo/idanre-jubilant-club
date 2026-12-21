@@ -50,6 +50,9 @@ export async function middleware(request: NextRequest) {
       }
     }
   }
+  if (request.nextUrl.pathname === "/dashboard/elections") {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 }
 

@@ -1,0 +1,61 @@
+/* Shared layout for member workspaces. */
+.club-workspace{display:grid;gap:1.2rem;min-width:0}
+.club-workspace-hero{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;min-width:0;padding:clamp(1.1rem,4vw,2.6rem);border-radius:1.35rem;background:linear-gradient(130deg,#102b3f 15%,#164654 100%);color:#fff;box-shadow:0 16px 36px #0b283827}
+.club-workspace-hero h1{margin:0;color:inherit;font-family:var(--font-club-display),Georgia,serif;font-size:clamp(1.85rem,4vw,3.1rem);line-height:1.13}
+.club-workspace-hero p{max-width:60ch;margin:.7rem 0 0;color:#e5eef0;line-height:1.5}
+.club-workspace-hero .club-workspace-note{display:flex;align-items:flex-start;gap:.5rem;color:#f2d79b;font-size:.875rem}
+.club-workspace-note svg{flex:none;margin-top:.15rem}
+.club-workspace-emblem{display:grid;place-items:center;flex:none;width:68px;height:68px;border:1px solid #d6bd7a66;border-radius:1.15rem;background:#ffffff12;color:#f2d79b}
+.club-workspace-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.55rem;padding:.45rem;border:1px solid var(--ui-line,#d5e2e4);border-radius:1rem;background:var(--ui-field,#fff)}
+.club-workspace-tabs a{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem .75rem;border:1px solid transparent;border-radius:.72rem;text-align:center;color:var(--ui-ink,#102b3f);font-weight:650}
+.club-workspace-tabs a:hover{border-color:#729897;text-decoration:underline}
+.club-workspace-tabs a[aria-current=page]{background:#075e4b;color:#fff}
+.club-workspace-tabs svg{flex:none}
+.club-workspace-card,.club-workspace-empty{min-width:0;padding:clamp(1rem,2.5vw,1.5rem);border:1px solid var(--ui-line,#d5e2e4);border-radius:1rem;background:var(--ui-field,#fff);box-shadow:0 5px 18px #122d3b0b;color:var(--ui-ink,#102b3f)}
+.club-workspace-empty{display:grid;justify-items:center;gap:.55rem;text-align:center;padding-block:clamp(1.5rem,5vw,3rem)}
+.club-workspace-empty h3,.club-workspace-heading h2,.club-workspace-record-title{margin:0;font-family:var(--font-club-display),Georgia,serif;font-size:clamp(1.25rem,2.2vw,1.75rem);line-height:1.25}
+.club-workspace-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem}
+.club-workspace-heading p{margin:.4rem 0 0}
+.club-workspace-message,.welfare-outcome{border-inline-start:3px solid #6c9b8d;border-radius:.45rem;padding:.75rem;background:var(--ui-soft,#eff6f4);color:var(--ui-ink,#102b3f)}
+.club-workspace-message{margin-block:.7rem}
+.welfare-outcome h4{font-weight:650;margin-bottom:.2rem}
+.welfare-fund-heading{margin-block:1.15rem}
+.welfare-fund-workspace .finance-page-hero,.welfare-request-workspace .office-finance-hero{background:linear-gradient(125deg,#102b3f,#195653)}
+.welfare-request-form,.welfare-request-workspace #welfare-history{scroll-margin-top:7rem}
+.welfare-request-workspace .welfare-request-form summary{font-size:1.05rem;font-weight:700}
+.document-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:.8rem}
+.document-filters label{display:grid;gap:.3rem;min-width:0;font-weight:650}
+.document-filters .field{min-width:0;width:100%}
+.document-filter-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.document-group{min-width:0}
+.document-group h3{font-size:1.05rem;font-weight:700;margin:0 0 .65rem}
+.document-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.75rem}
+.document-card{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;overflow-wrap:anywhere}
+.document-card-heading{display:flex;align-items:flex-start;gap:.7rem}
+.document-card-heading h4{font-size:1rem;font-weight:700;line-height:1.35;margin:0}
+.document-card-heading p,.document-description{font-size:.875rem;margin:.25rem 0 0}
+.document-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:.75rem;background:#e5f2ed;color:#075e4b}
+.document-open{margin-top:auto}
+.document-archive{width:100%;border-top:1px solid var(--ui-line,#d5e2e4);padding-top:.6rem;font-size:.85rem}
+.document-archive summary{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;font-weight:650}
+.document-archive summary::after{content:"+";margin-inline-start:auto}
+.document-archive[open] summary::after{content:"−"}
+.document-archive a{display:block;padding:.5rem 0;text-decoration:underline}
+.election-schedule{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:.6rem;margin:.8rem 0}
+.election-schedule>div{padding:.6rem .75rem;border-radius:.65rem;background:var(--ui-soft,#eff6f4);min-width:0}
+.election-schedule dt{display:flex;align-items:center;gap:.4rem;font-size:.8rem}
+.election-schedule dd{font-weight:650;margin:.2rem 0 0}
+.election-candidates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.55rem}
+.club-workspace .election-choice{display:flex;align-items:flex-start;gap:.7rem;min-height:48px;padding:.65rem .8rem;border:1px solid var(--ui-line,#d5e2e4);border-radius:.65rem;margin:.4rem 0;cursor:pointer}
+.club-workspace .election-choice:has(input:checked){border-color:#14735e;box-shadow:inset 0 0 0 1px #14735e}
+.club-workspace .election-choice input{width:18px;height:18px;flex:0 0 18px;margin:.14rem 0 0;accent-color:#075e4b}
+.election-choice span,.election-choice small{display:block;min-width:0}
+.election-result{margin-block:1rem;padding:1rem;border-radius:.75rem;background:var(--ui-soft,#eff6f4)}
+.election-setup summary{min-height:44px;cursor:pointer;font-weight:700}
+.election-setup form{border-top:1px solid var(--ui-line,#d5e2e4);padding-top:.8rem;margin-top:.8rem}
+@media(max-width:640px){.document-filters{grid-template-columns:1fr}.club-workspace-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.club-workspace-emblem{width:44px;height:44px;border-radius:.75rem}.club-workspace-emblem svg{width:23px;height:23px}}
+@media print{.club-workspace-tabs,.document-filters,.election-setup,.welfare-fund-heading a{display:none!important}}
+.poll-actions,.poll-summary{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.8rem}
+.poll-actions button,.poll-summary span{min-height:44px;padding:.55rem .85rem;border-radius:.65rem}
+.poll-summary span{background:var(--ui-soft,#eff6f4);color:var(--ui-ink,#102b3f)}
+.poll-summary strong{margin-inline-start:.35rem}

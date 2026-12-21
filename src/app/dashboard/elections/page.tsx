@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import RoleNavigation from "@/components/RoleNavigation";
 import { createClient } from "@/lib/supabase/server";
 import { electionView } from "@/lib/election-views";
+import { managedElectionSetupEnabled } from "@/lib/server/election-key-custody";
 import Elections from "./Elections";
 export const metadata = { title: "Secret ballots | Idanre Jubilant Club" };
 export default async function Page({
@@ -31,7 +32,7 @@ export default async function Page({
   return (
     <>
       <RoleNavigation userId={user.id} role={data.role} />
-      <Elections key={view} view={view} />
+      <Elections key={view} view={view} managedSetupEnabled={managedElectionSetupEnabled()} />
     </>
   );
 }

@@ -5,6 +5,7 @@ import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
 import { useSiteLanguage } from "@/components/SiteLanguage";
 import { financeOperationsAccess } from "@/lib/finance-operations";
+import { electionView } from "@/lib/election-views";
 import { siteLabel } from "@/lib/site-language";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -84,7 +85,8 @@ const icons: Record<string, LucideIcon> = {
   Events: CalendarDays,
   Announcements: Newspaper,
   Projects: Briefcase,
-  "Vote & nominate": Vote,
+  Voting: Vote,
+  Nominations: ClipboardList,
   Polls: ClipboardCheck,
   Results: History,
   "Welfare fund": HandCoins,
@@ -337,7 +339,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ],
     "Elections & governance":[
       {label:"Leadership & governance",tabs:[["Executive Officers",office+"/officers"],...(admin?[["Roles & permissions","/admin/roles"]]:[])]},
-      {label:"Elections & voting",tabs:[["Vote & nominate",election],["Advisory polls",office+"/polls"],["Results",election+"?view=history"]]}
+      {label:"Elections & voting",tabs:[["Voting",election],["Nominations",election+"?view=nominations"],["Results",election+"?view=history"],["Advisory polls",office+"/polls"]]}
     ],
     Welfare:[{label:"Welfare",tabs:[["Welfare fund",finance+"/welfare"],["Requests & history",office+"/welfare"]]}],
     "Communications & resources":[
@@ -360,8 +362,9 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     const [route,query]=href.split("?");
     if(route!==path)return false;
     if(!query && route==="/admin/members" && ["invitations","test-accounts"].includes(params.get("tab") ?? ""))return false;
+    if(route===election)return electionView(new URLSearchParams(query).get("view"))===electionView(params.get("view"));
     if(query)return Array.from(new URLSearchParams(query)).every(([key,value])=>params.get(key)===value);
-    return !(route===election&&params.get("view")==="history");
+    return true;
   }
   const currentWorkspace=allWorkspaces.find(w=>w.tabs.some(([,href])=>exactCurrent(href)));
   const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];
@@ -464,7 +467,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
         </div>
       </div>
-      {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
+      {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&path!==election&&!["/resources","/resources/constitution"].includes(path)&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"

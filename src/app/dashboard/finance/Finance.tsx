@@ -403,7 +403,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
   ));
   const Container=postingOnly?"section":"main";
   return (
-    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")} id={postingOnly?undefined:"main-content"}>
+    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(tab==="Welfare"?" welfare-fund-workspace":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly && <p className="fm-print-mode">OFFICIAL financial report</p>}
@@ -411,11 +411,11 @@ export default function Finance({ section,postingOnly=false }: { section: string
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
               <span className="finance-hero-kicker">IDANRE JUBILANT CLUB / FINANCES</span>
-              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1>
-              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Track welfare fund movements.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab==="Welfare"?"Welfare fund":tab}</h1>
+              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Welfare:"Review posted welfare contributions, expenses, and net cash movement.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record accounting operations not handled in dedicated workspaces.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <div className="finance-hero-meta"><span role="status"><RefreshCw size={14} aria-hidden="true"/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span><span>{data.events.length?"Last ledger entry · "+dateTime(data.events[0].created_at):"No records posted yet"}</span></div>
             </div>
-            <div className="finance-hero-emblem" aria-hidden="true"><Landmark size={36}/></div>
+            <div className="finance-hero-emblem" aria-hidden="true">{tab==="Welfare"?<HeartHandshake size={36}/>:<Landmark size={36}/>}</div>
           </section>
         )}
         
@@ -433,7 +433,13 @@ export default function Finance({ section,postingOnly=false }: { section: string
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
-            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
+            {tab === "Welfare" && (
+              <div className="club-workspace-heading welfare-fund-heading">
+                <div><h2>Fund activity</h2><p>Totals follow the selected ledger filters.</p></div>
+                <Link className="btn btn-outline" href="/dashboard/office/welfare">Requests &amp; history</Link>
+              </div>
+            )}
+            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],[tab==="Welfare"?"Net welfare movement":"Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
             <div id="contributions" className="controls portal-filterbar">
               <input
                 type="search"
@@ -539,6 +545,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
               <>
               <div className="scroll finance-table">
                 <table>
+                  {tab === "Welfare" && <caption className="sr-only">Welfare fund transactions</caption>}
                   <thead>
                     <tr>
                       {report[0].map((h) => (
@@ -570,7 +577,7 @@ export default function Finance({ section,postingOnly=false }: { section: string
               )}
               </>
             )}
-            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":tab==="Welfare"?"welfare transactions":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}

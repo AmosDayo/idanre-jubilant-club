@@ -148,6 +148,8 @@ const yoruba: Readonly<Record<string, string>> = {
   "Executive Officers": "Àwọn aláṣẹ ẹgbẹ́",
   "Roles & permissions": "Ipa àti àṣẹ",
   "Elections & voting": "Ìdìbò àti dídìbò",
+  "Voting": "Dídìbò",
+  "Nominations": "Yíyan olùdíje",
   "Vote & nominate": "Dìbò kí o sì dábàá olùdíje",
   "Advisory polls": "Ìdìbò ìmọ̀ràn",
   "Results": "Àbájáde",

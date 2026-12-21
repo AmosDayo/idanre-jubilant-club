@@ -10,7 +10,8 @@ import {
   useRef,
   type FormEvent,
 } from "react";
-import { LockKeyhole } from "lucide-react";
+import { CalendarDays, ClipboardList, LockKeyhole, RefreshCw, Trophy, Vote } from "lucide-react";
+import { electionIsInView, type ElectionView } from "@/lib/election-views";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import { count, prepare, seal, unlock } from "./ballot";
@@ -68,10 +69,10 @@ function Result({
   contest: Contest;
   results: Record<string, number>;
 }) {
-  const high = Math.max(0, ...c.candidates.map((x) => results[x.code]));
+  const high = Math.max(0, ...c.candidates.map((x) => results[x.code] ?? 0));
   const leaders = c.candidates.filter((x) => results[x.code] === high);
   return (
-    <section className="my-4 rounded-xl bg-slate-50 p-4">
+    <section className="election-result">
       <h3 className="font-semibold">
         {!high
           ? "No valid candidate votes"
@@ -83,12 +84,13 @@ function Result({
         <div key={x.code} className="my-3">
           <div className="flex justify-between gap-2">
             <span>{x.name}</span>
-            <strong>{results[x.code]}</strong>
+            <strong>{results[x.code] ?? 0}</strong>
           </div>
           <progress
+            aria-label={`Votes for ${x.name}`}
             className="w-full accent-teal-700"
             max={c.turnout || 1}
-            value={results[x.code]}
+            value={results[x.code] ?? 0}
           />
         </div>
       ))}
@@ -98,20 +100,47 @@ function Result({
     </section>
   );
 }
-export default function Elections() {
+const views = {
+  voting: { title: "Vote in elections", label: "Voting", href: "/dashboard/elections", Icon: Vote,
+    description: "Review the candidates and submit your secret ballot while voting is open.",
+    empty: "No ballots are open", hint: "Check Nominations for upcoming contests or Results for completed elections." },
+  nominations: { title: "Election nominations", label: "Nominations", href: "/dashboard/elections?view=nominations", Icon: ClipboardList,
+    description: "See the offices open for nomination. Eligible members can stand for office or withdraw before nominations close.",
+    empty: "Nominations are closed", hint: "New contests will appear here when nominations open." },
+  results: { title: "Election results", label: "Results", href: "/dashboard/elections?view=history", Icon: Trophy,
+    description: "View published outcomes and see which closed contests are awaiting verification.",
+    empty: "No closed elections yet", hint: "Closed and published contests will appear here." },
+} as const;
+
+export default function Elections({ view }: { view: ElectionView }) {
+  const page = views[view];
+  const pageRef = useRef<HTMLElement>(null);
+  const formSession = useRef(0);
   const db = useMemo(() => createClient(), []);
   const [state, set] = useState<State | null>(null),
     [notice, say] = useState(""),
-    [busy, wait] = useState(false),
-    [filter, archive] = useState("");
-  const past = filter === "history" || filter === "Published";
-  useEffect(() => {
-    archive(new URLSearchParams(window.location.search).get("view") || "");
-  }, []);
+    [busy, wait] = useState(false);
   const [preview, review] = useState<{
     id: string;
     counts: Record<string, number>;
   } | null>(null);
+  useEffect(() => {
+    function clearForms() {
+      formSession.current++;
+      pageRef.current?.querySelectorAll("form").forEach(form => form.reset());
+      review(null);
+      say("");
+    }
+    function restorePage(event: PageTransitionEvent) {
+      if (event.persisted) clearForms();
+    }
+    window.addEventListener("pagehide", clearForms);
+    window.addEventListener("pageshow", restorePage);
+    return () => {
+      window.removeEventListener("pagehide", clearForms);
+      window.removeEventListener("pageshow", restorePage);
+    };
+  }, []);
   const revision=useRef(0);
   const [refreshError,setRefreshError]=useState("");
   const load = useCallback(async () => {
@@ -144,6 +173,7 @@ export default function Elections() {
       if (busy || refreshError) return;
       const form = e.currentTarget,
         fields = new FormData(form),
+        currentSession = formSession.current,
         get = (s: string) => String(fields.get(s) || "");
       wait(true);
       say("");
@@ -201,6 +231,7 @@ export default function Elections() {
               c.candidates.map((x) => x.code),
               r.data,
             );
+            if (currentSession !== formSession.current) return;
             review({ id: c.id, counts });
             say("Counted locally. Review the totals before submitting.");
           }
@@ -214,9 +245,7 @@ export default function Elections() {
               return;
             const sealed = await seal(c.key, c.id, get("choice"));
             await post({ action, id: c.id, sealed });
-            say(
-              "Your ballot was recorded. Your choice is not shown in your voting history.",
-            );
+            say("Your ballot was recorded.");
           } else if (action === "count" && preview?.id === c.id) {
             if (
               !confirm(
@@ -231,7 +260,7 @@ export default function Elections() {
             say(
               c.owner
                 ? "Awaiting independent verification."
-                : "Counts match. The result is in Past elections.",
+                : "Counts match. The result is published.",
             );
           } else {
             if (!confirm("Confirm " + action + " for " + c.title + "?")) return;
@@ -246,35 +275,32 @@ export default function Elections() {
             "Unable to complete the action. Refresh before retrying.",
         );
       } finally {
+        if (["prepare", "create", "tally", "vote"].includes(action)) form.reset();
         wait(false);
       }
     };
-  const contests =
-    state?.elections.filter((c) =>
-      ["Voting", "Published", "Nominations"].includes(filter)
-        ? c.phase === filter
-        : past ===
-          (["Cancelled", "Published", "Insufficient candidates"].includes(
-            c.phase,
-          ) ||
-            (c.phase === "Closed" && (c.turnout ?? 0) < 3)),
-    ) || [];
+  const contests = state?.elections.filter(contest =>
+    electionIsInView(contest.phase, view, state.admin),
+  ) ?? [];
+
   return (
-    <main className="office elections-page mx-auto max-w-5xl space-y-5 px-5 py-8 pb-28">
-      <header className="rounded-3xl bg-[#102b3f] p-7 text-white">
-        <LockKeyhole className="mb-4 text-amber-200" />
-        <h1 className="serif text-4xl">Secret ballots</h1>
-        <p>
-          One vote per eligible account. Ballots are encrypted on this device.
-          Participation is recorded separately.
-        </p>
+    <main ref={pageRef} id="main-content" tabIndex={-1} className="office elections-page club-workspace mx-auto max-w-6xl px-4 py-7 pb-28 sm:px-6 sm:py-10">
+      <header className="club-workspace-hero">
+        <div>
+          <h1>{page.title}</h1>
+          <p>{page.description}</p>
+          {view === "voting" && <p className="club-workspace-note"><LockKeyhole size={16} aria-hidden="true" /> One secret ballot per eligible member.</p>}
+        </div>
+        <span className="club-workspace-emblem"><page.Icon size={34} aria-hidden="true" /></span>
       </header>
-      
-      <p>
-        Active non-admin members at creation form the electoral roll. Members
-        must still be active to participate. A minimum of two candidates and
-        three submitted ballots is required for results.
-      </p>
+      <nav aria-label="Election sections" className="club-workspace-tabs">
+        {Object.entries(views).map(([id, item]) => (
+          <Link key={id} href={item.href} prefetch={false} aria-current={id === view ? "page" : undefined}>
+            <item.Icon size={18} aria-hidden="true" /> {item.label}
+          </Link>
+        ))}
+        <Link href="/dashboard/office/polls" prefetch={false}>Advisory polls</Link>
+      </nav>
       {refreshError && <div role="alert" className="rounded-xl bg-amber-100 p-3 text-slate-950">{refreshError}</div>}
       {notice && (
         <div
@@ -284,8 +310,8 @@ export default function Elections() {
           {notice}
         </div>
       )}
-      {state?.admin && (
-        <details>
+      {view === "nominations" && state?.admin && (
+        <details className="club-workspace-card election-setup">
           <summary>Set up an election</summary>
           <p>
             Create one contest per office. The creator counts first. A different
@@ -294,7 +320,7 @@ export default function Elections() {
             can decrypt individual encrypted ballots after closing. Losing the
             key or passphrase prevents counting.
           </p>
-          <form onSubmit={submit("prepare")}>
+          <form autoComplete="off" onSubmit={submit("prepare")}>
             <h2>1. Protect a new key</h2>
             <label>
               Unique passphrase · at least 16 characters
@@ -302,7 +328,7 @@ export default function Elections() {
                 name="password"
                 type="password"
                 minLength={16}
-                autoComplete="new-password"
+                autoComplete="off"
                 required
               />
             </label>
@@ -312,12 +338,12 @@ export default function Elections() {
                 name="repeat"
                 type="password"
                 required
-                autoComplete="new-password"
+                autoComplete="off"
               />
             </label>
             <button disabled={busy || !!refreshError}>Download encrypted key</button>
           </form>
-          <form onSubmit={submit("create")}>
+          <form autoComplete="off" onSubmit={submit("create")}>
             <h2>2. Verify key & open nominations</h2>
             <KeyFields />
             <label>
@@ -336,59 +362,52 @@ export default function Elections() {
           </form>
         </details>
       )}
-      <div className="portal-filterbar election-switch">
-        <button aria-pressed={!past} onClick={() => archive("")}>
-          Current elections
-        </button>
-        <button aria-pressed={past} onClick={() => archive("history")}>
-          Past elections
-        </button>
-        <button
-          onClick={() => {
-            say("");
-            void load();
-          }}
-        >
-          Refresh
+      <div className="club-workspace-heading">
+        <h2>{view === "voting" ? "Open ballots" : view === "nominations" ? "Nomination register" : "Results register"}</h2>
+        <button type="button" className="btn btn-outline" onClick={() => { say(""); void load(); }}>
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
       </div>
-      {filter && filter !== "history" && (
-        <h2>
-          {filter} · <button onClick={() => archive("")}>Clear filter</button>
-        </h2>
+      {!state && !refreshError && <p role="status">Checking election access…</p>}
+      {state && !contests.length && (
+        <section className="club-workspace-empty">
+          <page.Icon size={26} aria-hidden="true" /><h3>{page.empty}</h3><p>{page.hint}</p>
+        </section>
       )}
-      {!state && !notice && <p>Checking election eligibility…</p>}
-      {state && !contests.length && <div className="portal-empty"><LockKeyhole size={28}/><h3>No elections in this section</h3><p>Switch between current and past elections to see other contests.</p></div>}
       {contests.map((c) => (
-        <article key={c.id} className="office-record-card election-card">
+        <article key={c.id} className="office-record-card election-card club-workspace-card">
           <div className="record-meta"><span>{c.eligibleCount} eligible{c.turnout !== null ? " · " + c.turnout + " ballots" : ""}</span><span className="record-status" data-stage={c.phase}>{c.phase}</span></div>
-          <h2>{c.title}</h2>
-          <p>
-            {format(c.starts)} — {format(c.ends)}
-          </p>
+          <h3 className="club-workspace-record-title">{c.title}</h3>
+          <dl className="election-schedule">
+            <div><dt><CalendarDays size={16} aria-hidden="true" /> {view === "nominations" ? "Nominations close" : "Voting opens"}</dt><dd>{format(c.starts)}</dd></div>
+            <div><dt>Voting closes</dt><dd>{format(c.ends)}</dd></div>
+          </dl>
           {c.cancelled && <p>Cancelled · {c.cancelled}</p>}
-          <p>
-            {c.voted
-              ? "You voted"
-              : c.eligible
-                ? "On the electoral roll"
-                : "Observer"}
-          </p>
-          {c.candidates.map((x) => (
-            <div className="election-candidate" key={x.code}>
-              <strong>{x.name}</strong>
-              <p>{x.statement}</p>
+          {view === "nominations" && <p className="club-workspace-message">
+            {c.nominated ? "Your nomination is registered." : c.eligible ? "You’re eligible to stand." : "You are viewing this contest as an observer."}
+          </p>}
+          {view === "voting" && (c.voted || !c.eligible) && (
+            <p className="club-workspace-message">{c.voted ? "Your ballot is recorded." : "You are viewing this contest as an observer."}</p>
+          )}
+          {view !== "results" && (view !== "voting" || c.voted || !c.eligible) && (
+            <div className="election-candidates">
+              {c.candidates.map(candidate => (
+                <article className="election-candidate" key={candidate.code}>
+                  <strong>{candidate.name}</strong>
+                  {candidate.statement && <p>{candidate.statement}</p>}
+                </article>
+              ))}
+              {!c.candidates.length && <p>No candidates yet.</p>}
             </div>
-          ))}
-          {!c.candidates.length && <p>No candidates yet.</p>}
-          {c.eligible &&
+          )}
+          {view === "nominations" && c.eligible &&
             c.phase === "Nominations" &&
             (c.nominated ? (
-              <form onSubmit={submit("withdraw", c)}>
+              <form autoComplete="off" onSubmit={submit("withdraw", c)}>
                 <button disabled={busy || !!refreshError}>Withdraw nomination</button>
               </form>
             ) : (
-              <form onSubmit={submit("stand", c)}>
+              <form autoComplete="off" onSubmit={submit("stand", c)}>
                 <label>
                   Stand for this office · public candidate statement
                   <textarea
@@ -402,38 +421,26 @@ export default function Elections() {
               </form>
             ))}
           {c.phase === "Voting" && c.eligible && !c.voted && (
-            <form onSubmit={submit("vote", c)}>
+            <form autoComplete="off" onSubmit={submit("vote", c)}>
               <fieldset>
                 <legend>Choose one option</legend>
-                {[...c.candidates, { code: "abstain", name: "Abstain" }].map(
-                  (x) => (
-                    <label className="election-choice rounded-xl border p-3" key={x.code}>
-                      <input
-                        style={{
-                          width: "auto",
-                          display: "inline",
-                          marginRight: 12,
-                        }}
-                        type="radio"
-                        name="choice"
-                        value={x.code}
-                        required
-                      />
-                      {x.name}
-                    </label>
-                  ),
-                )}
+                {[...c.candidates, { code: "abstain", name: "Abstain", statement: "" }].map(candidate => (
+                  <label className="election-choice" key={candidate.code}>
+                    <input type="radio" name="choice" value={candidate.code} required />
+                    <span><strong>{candidate.name}</strong>{candidate.statement && <small>{candidate.statement}</small>}</span>
+                  </label>
+                ))}
               </fieldset>
               <button disabled={busy || !!refreshError}>Cast secret ballot</button>
             </form>
           )}
-          {state?.admin &&
+          {view === "nominations" && state?.admin &&
             !c.cancelled &&
             !c.results &&
             ["Nominations", "Insufficient candidates"].includes(c.phase) && (
               <details>
                 <summary>Cancel contest</summary>
-                <form onSubmit={submit("cancel", c)}>
+                <form autoComplete="off" onSubmit={submit("cancel", c)}>
                   <label>
                     Public reason
                     <input name="text" required minLength={5} maxLength={250} />
@@ -454,12 +461,12 @@ export default function Elections() {
                 </p>
                 {state?.reviewer && c.owner !== c.pending && (
                   <>
-                    <form onSubmit={submit("tally", c)}>
+                    <form autoComplete="off" onSubmit={submit("tally", c)}>
                       <KeyFields />
                       <button disabled={busy || !!refreshError}>Count locally</button>
                     </form>
                     {preview?.id === c.id && (
-                      <form onSubmit={submit("count", c)}>
+                      <form autoComplete="off" onSubmit={submit("count", c)}>
                         <Result contest={c} results={preview.counts} />
                         <button disabled={busy || !!refreshError}>
                           {c.owner ? "Submit first count" : "Verify & publish"}
@@ -470,7 +477,8 @@ export default function Elections() {
                 )}
               </>
             ))}
-          {c.results && <Result contest={c} results={c.results} />}
+          {view === "results" && c.phase === "Insufficient candidates" && <p className="club-workspace-message">Voting did not open because fewer than two candidates stood.</p>}
+          {view === "results" && c.results && <Result contest={c} results={c.results} />}
         </article>
       ))}
     </main>

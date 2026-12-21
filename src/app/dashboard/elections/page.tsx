@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import RoleNavigation from "@/components/RoleNavigation";
 import { createClient } from "@/lib/supabase/server";
+import { electionView } from "@/lib/election-views";
 import Elections from "./Elections";
 export const metadata = { title: "Secret ballots | Idanre Jubilant Club" };
 export default async function Page({
@@ -26,10 +27,11 @@ export default async function Page({
     !["Active", "Dues Paid"].includes(data?.membership_status)
   )
     redirect("/dashboard");
+  const view = electionView((await searchParams).view);
   return (
     <>
       <RoleNavigation userId={user.id} role={data.role} />
-      <Elections key={(await searchParams).view || "all"} />
+      <Elections key={view} view={view} />
     </>
   );
 }

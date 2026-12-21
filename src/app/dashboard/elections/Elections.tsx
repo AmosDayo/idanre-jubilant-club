@@ -14,7 +14,7 @@ import { CalendarDays, ClipboardList, LockKeyhole, RefreshCw, Trophy, Vote } fro
 import { electionIsInView, type ElectionView } from "@/lib/election-views";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
-import { count, prepare, seal, unlock } from "./ballot";
+import { count, seal, unlock } from "./ballot";
 
 type Candidate = { code: string; name: string; statement: string };
 type Contest = {
@@ -23,6 +23,9 @@ type Contest = {
   starts: string;
   ends: string;
   key: string;
+  managedKey?: boolean;
+  tallyApproved?: boolean;
+  tallyReady?: boolean;
   owner: boolean;
   voted: boolean;
   eligible: boolean;
@@ -122,7 +125,7 @@ const views = {
     empty: "No closed elections yet", hint: "Closed and published contests will appear here." },
 } as const;
 
-export default function Elections({ view }: { view: ElectionView }) {
+export default function Elections({ view, managedSetupEnabled }: { view: ElectionView; managedSetupEnabled: boolean }) {
   const page = views[view];
   const pageRef = useRef<HTMLElement>(null);
   const formSession = useRef(0);
@@ -206,6 +209,17 @@ export default function Elections({ view }: { view: ElectionView }) {
     if (error) throw error;
     await load();
   }
+  async function managedRequest(payload: Record<string, unknown>) {
+    const response = await fetch("/api/elections/managed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "Automatic election processing is unavailable.");
+    return result;
+  }
+
   const submit =
     (action: string, c?: Contest) => async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -217,66 +231,45 @@ export default function Elections({ view }: { view: ElectionView }) {
       wait(true);
       say("");
       try {
-        if (action === "prepare") {
-          if (get("password") !== get("repeat"))
-            throw Error("Passphrases differ.");
-          const file = await prepare(get("password"));
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(
-            new Blob([file], { type: "application/json" }),
-          );
-          a.download = "ijc-election-" + crypto.randomUUID() + ".json";
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          say(
-            "Save the key securely. Select it again below to confirm you can unlock it.",
-          );
-        } else if (action === "create" || action === "tally") {
-          const file = fields.get("file") as File;
-          if (!file || file.size > 15000)
-            throw Error("Choose the original election key.");
-          const { key, publicKey } = await unlock(
-            await file.text(),
-            get("password"),
-            c?.key,
-          );
-          if (action === "create") {
-            const starts = get("starts") + ":00+01:00",
-              ends = get("ends") + ":00+01:00";
-            if (
-              !confirm(
-                "Freeze the eligible member list now and open nominations for " +
-                  get("text") +
-                  "?",
-              )
-            )
-              return;
-            await post({
-              action,
-              key: publicKey,
-              text: get("text"),
-              office: get("office"),
-              termStart: get("termStart"),
-              starts,
-              ends,
+        if (action === "create") {
+          if (!confirm("Open nominations now and lock the eligible member list for " + get("text") + "?")) return;
+          await managedRequest({
+            operation: "create",
+            text: get("text"),
+            office: get("office"),
+            termStart: get("termStart"),
+            starts: get("starts") + ":00+01:00",
+            ends: get("ends") + ":00+01:00",
+          });
+          await load();
+          chooseOffice("");
+          say("Nominations are open. The election key was set up automatically.");
+        } else if (c) {
+          if (action === "approveTally") {
+            const { error } = await db.rpc("election_approve_managed_tally", {
+              p_contest: c.id,
+              p_approve: true,
             });
-            chooseOffice("");
-            say("Nominations opened. Keep the key until verification is complete.");
-          } else if (c) {
-            const r = await db.rpc("election_envelopes", { contest_id: c.id });
-            if (r.error) throw r.error;
-            const counts = await count(
-              key,
-              c.id,
-              c.candidates.map((x) => x.code),
-              r.data,
-            );
+            if (error) throw error;
+            await load();
+            say("Your approval was recorded.");
+          } else if (action === "tally") {
+            let counts: Record<string, number>;
+            if (c.managedKey) {
+              counts = (await managedRequest({ operation: "count", id: c.id })).counts;
+            } else {
+              const file = fields.get("file");
+              if (!(file instanceof File) || file.size > 15000)
+                throw Error("Choose the original election key.");
+              const { key } = await unlock(await file.text(), get("password"), c.key);
+              const ballots = await db.rpc("election_envelopes", { contest_id: c.id });
+              if (ballots.error) throw ballots.error;
+              counts = await count(key, c.id, c.candidates.map((candidate) => candidate.code), ballots.data);
+            }
             if (currentSession !== formSession.current) return;
             review({ id: c.id, counts });
-            say("Counted locally. Review the totals before submitting.");
-          }
-        } else if (c) {
-          if (action === "vote") {
+            say("Ballots counted. Review the totals before submitting.");
+          } else if (action === "vote") {
             if (
               !confirm(
                 "Submit one final encrypted ballot? You cannot change it.",
@@ -315,7 +308,7 @@ export default function Elections({ view }: { view: ElectionView }) {
             "Unable to complete the action. Refresh before retrying.",
         );
       } finally {
-        if (["prepare", "create", "tally", "vote"].includes(action)) form.reset();
+        if (["tally", "vote"].includes(action)) form.reset();
         wait(false);
       }
     };
@@ -353,70 +346,43 @@ export default function Elections({ view }: { view: ElectionView }) {
       {view === "nominations" && state?.admin && (
         <details className="club-workspace-card election-setup">
           <summary>Set up an election</summary>
-          <p>
-            Create one contest per office. The creator counts first. A different
-            verified administrator or the verified Auditor must repeat the
-            count. Arrange independent oversight before starting. Key holders
-            can decrypt individual encrypted ballots after closing. Losing the
-            key or passphrase prevents counting.
-          </p>
-          <form autoComplete="off" onSubmit={submit("prepare")}>
-            <h2>1. Protect a new key</h2>
-            <label>
-              Unique passphrase · at least 16 characters
-              <input
-                name="password"
-                type="password"
-                minLength={16}
-                autoComplete="off"
-                required
-              />
-            </label>
-            <label>
-              Repeat passphrase
-              <input
-                name="repeat"
-                type="password"
-                required
-                autoComplete="off"
-              />
-            </label>
-            <button disabled={busy || !!refreshError}>Download encrypted key</button>
-          </form>
-          <form autoComplete="off" onSubmit={submit("create")}>
-            <h2>2. Verify key & open nominations</h2>
-            <KeyFields />
-            <label>
-              Election title
-              <input name="text" minLength={3} maxLength={100} required />
-            </label>
-            <label>
-              Club office
-              <select name="office" required value={selectedOffice} onChange={event => chooseOffice(event.target.value)} disabled={!offices?.length}>
-                <option value="">Select an office</option>
-                {offices?.map(office => <option key={office.name} value={office.name}>{office.name}</option>)}
-              </select>
-            </label>
-            {officeError && <p role="status">The office list could not be loaded. Reload the page to try again.</p>}
-            {currentOffice && <p className="club-workspace-message">
-              {currentOffice.automatic
-                ? "An eligible winner is appointed automatically on the term start date after verification."
-                : "This office requires separate approval in Roles & Permissions after results are published."}
-            </p>}
-            <label>
-              Term start date (WAT)
-              <input name="termStart" type="date" required />
-            </label>
-            <label>
-              Nominations close and voting starts (WAT)
-              <input name="starts" type="datetime-local" required />
-            </label>
-            <label>
-              Voting ends (WAT)
-              <input name="ends" type="datetime-local" required />
-            </label>
-            <button disabled={busy || !!refreshError || !currentOffice}>Create election</button>
-          </form>
+          {managedSetupEnabled ? (
+            <form autoComplete="off" onSubmit={submit("create")}>
+              <p>Set the office and schedule. The election key is created automatically. Arrange for another verified administrator or the Auditor to review the tally.</p>
+              <label>
+                Election title
+                <input name="text" minLength={3} maxLength={100} required />
+              </label>
+              <label>
+                Club office
+                <select name="office" required value={selectedOffice} onChange={event => chooseOffice(event.target.value)} disabled={!offices?.length}>
+                  <option value="">Select an office</option>
+                  {offices?.map(office => <option key={office.name} value={office.name}>{office.name}</option>)}
+                </select>
+              </label>
+              {officeError && <p role="status">The office list could not be loaded. Reload the page to try again.</p>}
+              {currentOffice && <p className="club-workspace-message">
+                {currentOffice.automatic
+                  ? "An eligible winner is appointed automatically on the term start date after verification."
+                  : "This office requires separate approval in Roles & Permissions after results are published."}
+              </p>}
+              <label>
+                Term start date (WAT)
+                <input name="termStart" type="date" required />
+              </label>
+              <label>
+                Nominations close and voting starts (WAT)
+                <input name="starts" type="datetime-local" required />
+              </label>
+              <label>
+                Voting ends (WAT)
+                <input name="ends" type="datetime-local" required />
+              </label>
+              <button disabled={busy || !!refreshError || !currentOffice}>Create election</button>
+            </form>
+          ) : (
+            <p className="club-workspace-message">New elections can be created once the club connects secure key storage.</p>
+          )}
         </details>
       )}
       <div className="club-workspace-heading">
@@ -518,11 +484,27 @@ export default function Elections({ view }: { view: ElectionView }) {
                     ? "Awaiting independent verification."
                     : "Awaiting the first count."}
                 </p>
-                {state?.reviewer && c.owner !== c.pending && (
+                {state?.reviewer && c.managedKey && !c.tallyApproved && (
+                  <form onSubmit={submit("approveTally", c)}>
+                    <button disabled={busy || !!refreshError}>Approve counting</button>
+                  </form>
+                )}
+                {state?.reviewer && c.managedKey && c.tallyApproved && !c.tallyReady && (
+                  <p className="club-workspace-message">
+                    {c.owner && !c.pending
+                      ? "Waiting for approval from a second verified reviewer."
+                      : c.pending && !c.owner
+                        ? "Waiting for the count to become available."
+                        : c.pending
+                          ? "Your first count is ready for independent verification."
+                          : "Your approval is recorded. The election creator submits the first count."}
+                  </p>
+                )}
+                {state?.reviewer && c.owner !== c.pending && (!c.managedKey || c.tallyReady) && (
                   <>
                     <form autoComplete="off" onSubmit={submit("tally", c)}>
-                      <KeyFields />
-                      <button disabled={busy || !!refreshError}>Count locally</button>
+                      {!c.managedKey && <KeyFields />}
+                      <button disabled={busy || !!refreshError}>{c.managedKey ? "Count ballots" : "Count locally"}</button>
                     </form>
                     {preview?.id === c.id && (
                       <form autoComplete="off" onSubmit={submit("count", c)}>

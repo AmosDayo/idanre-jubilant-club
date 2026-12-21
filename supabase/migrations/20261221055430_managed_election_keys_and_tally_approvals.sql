@@ -1,10 +1,9 @@
 create table ijc_vote.managed_keys (
   public_key text primary key,
   owner uuid not null,
-  wrapped_key text not null,
+  vault_secret uuid not null unique references vault.secrets(id) on delete restrict,
   created_at timestamptz not null default now(),
-  contest uuid unique references ijc_vote.contests(id) on delete cascade,
-  check (length(wrapped_key) between 1 and 10000)
+  contest uuid unique references ijc_vote.contests(id) on delete cascade
 );
 
 create table ijc_vote.managed_tally_approvals (
@@ -36,15 +35,40 @@ as $$
   );
 $$;
 
-create function public.election_stage_managed_key(p_owner uuid, p_public_key text, p_wrapped_key text)
-returns void
+create function ijc_vote.remove_managed_key_secret()
+returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 begin
+  delete from vault.secrets where id=old.vault_secret;
+  return old;
+end;
+$$;
+
+create trigger remove_managed_key_secret
+after delete on ijc_vote.managed_keys
+for each row execute function ijc_vote.remove_managed_key_secret();
+
+create function public.election_stage_managed_key(p_owner uuid, p_public_key text, p_private_key text)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  secret_id uuid;
+begin
+  if p_private_key is null or length(p_private_key) not between 1 and 10000 then
+    raise exception 'Invalid election key';
+  end if;
   delete from ijc_vote.managed_keys where contest is null and created_at <= now() - interval '15 minutes';
-  insert into ijc_vote.managed_keys(owner,public_key,wrapped_key)
-    values(p_owner,p_public_key,p_wrapped_key);
+
+  secret_id := vault.create_secret(p_private_key, null, 'Idanre Club election private key');
+  if not exists(select from vault.decrypted_secrets where id=secret_id and decrypted_secret=p_private_key) then
+    raise exception 'Election key storage verification failed';
+  end if;
+  insert into ijc_vote.managed_keys(owner,public_key,vault_secret)
+    values(p_owner,p_public_key,secret_id);
 end;
 $$;
 
@@ -80,11 +104,13 @@ begin
   if not ijc_vote.managed_tally_ready(p_contest,p_reviewer) then raise exception 'Tally unavailable';end if;
   return (
     select jsonb_build_object(
-      'publicKey',k.public_key,'wrappedKey',k.wrapped_key,
+      'publicKey',k.public_key,'privateKey',v.decrypted_secret,
       'candidates',(select jsonb_agg(code order by code) from ijc_vote.nominees where contest=p_contest),
       'envelopes',(select jsonb_agg(sealed order by sealed) from ijc_vote.envelopes where contest=p_contest)
     )
-    from ijc_vote.managed_keys k where k.contest=p_contest
+    from ijc_vote.managed_keys k
+    join vault.decrypted_secrets v on v.id=k.vault_secret
+    where k.contest=p_contest
   );
 end;
 $$;
@@ -102,7 +128,8 @@ begin
 end;
 $$;
 
-revoke all on function ijc_vote.managed_tally_ready(uuid,uuid) from public,anon,authenticated,service_role;
+revoke all on function ijc_vote.managed_tally_ready(uuid,uuid), ijc_vote.remove_managed_key_secret()
+  from public,anon,authenticated,service_role;
 revoke all on function public.election_stage_managed_key(uuid,text,text),
   public.election_managed_material(uuid,uuid), public.election_record_managed_tally(uuid,uuid,jsonb)
   from public,anon,authenticated;

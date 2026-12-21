@@ -50,9 +50,9 @@ export async function POST(request: NextRequest) {
     ) return respond({ error: "Check the title, office, voting schedule and term start date." }, 400);
 
     try {
-      const { publicKey, wrappedKey } = await generateManagedElectionKey();
+      const { publicKey, privateKey } = await generateManagedElectionKey();
       const { error: stageError } = await serviceClient().rpc("election_stage_managed_key", {
-        p_owner: authorization.user.id, p_public_key: publicKey, p_wrapped_key: wrappedKey,
+        p_owner: authorization.user.id, p_public_key: publicKey, p_private_key: privateKey,
       });
       if (stageError) throw Error("Unable to stage election key.");
       const { error } = await authorization.supabase.rpc("election_action", {

@@ -37,6 +37,11 @@ try {
     create schema auth;
     create schema ijc_vote;
     create schema club_ops;
+    create schema vault;
+    create table vault.secrets (id uuid primary key default gen_random_uuid(), secret text not null);
+    create view vault.decrypted_secrets as select id,secret as decrypted_secret from vault.secrets;
+    create function vault.create_secret(p_secret text,p_name text,p_description text) returns uuid
+      language sql as 'insert into vault.secrets(secret) values(p_secret) returning id';
     create function auth.uid() returns uuid language sql stable
       as 'select nullif(current_setting(''fixture.actor'',true),'''')::uuid';
     create function auth.jwt() returns jsonb language sql stable
@@ -78,22 +83,29 @@ try {
   await db.query("insert into public.profiles(id,role,membership_status) select member,'member','Active' from unnest($1::uuid[]) member", [[creator, auditor, member]]);
   await session("authenticated", creator);
   await assert.rejects(db.query("select public.election_action($1)", [setup]), /Automatic election key setup is required/);
-  await assert.rejects(db.query("select public.election_stage_managed_key($1,$2,$3)", [creator, publicKey, "fixture-wrapped-key"]), /permission denied/);
+  await assert.rejects(db.query("select public.election_stage_managed_key($1,$2,$3)", [creator, publicKey, "fixture-private-key"]), /permission denied/);
+  await db.exec("reset role");
+  const expired = await db.query("select vault.create_secret('expired fixture',null,null) as id");
+  const expiredId = expired.rows[0].id;
+  await db.query("insert into ijc_vote.managed_keys(public_key,owner,vault_secret,created_at) values('expired-test-key',$1,$2,now()-interval '16 minutes')", [creator, expiredId]);
   await session("service_role");
-  await db.query("select public.election_stage_managed_key($1,$2,$3)", [creator, publicKey, "fixture-wrapped-key"]);
+  await db.query("select public.election_stage_managed_key($1,$2,$3)", [creator, publicKey, "fixture-private-key"]);
+  await db.exec("reset role");
+  const expiredKey = await db.query("select id from vault.secrets where id=$1", [expiredId]);
+  assert.equal(expiredKey.rows.length, 0);
   await session("authenticated", creator, "aal1");
   await assert.rejects(db.query("select public.election_action($1)", [setup]), /Verified admin required/);
   await session("authenticated", creator);
   await db.query("select public.election_action($1)", [setup]);
   const listing = await db.query("select public.election_list() as state");
   assert.equal(listing.rows[0].state.elections[0].managedKey, true);
-  assert.equal(JSON.stringify(listing.rows[0]).includes("fixture-wrapped-key"), false);
+  assert.equal(JSON.stringify(listing.rows[0]).includes("fixture-private-key"), false);
 
   await session("service_role");
   await assert.rejects(material(creator), /Tally unavailable/);
   await db.exec("reset role");
   await db.query("insert into ijc_vote.contests(id,creator,ends,public_key) values($1,$2,now()-interval '1 second','second-key')", [contest, creator]);
-  await db.query("insert into ijc_vote.managed_keys(public_key,owner,contest,wrapped_key) values('second-key',$1,$2,'wrapped')", [creator, contest]);
+  await db.query("insert into ijc_vote.managed_keys(public_key,owner,contest,vault_secret) values('second-key',$1,$2,vault.create_secret('fixture-count-key',null,null))", [creator, contest]);
   await db.query("insert into ijc_vote.envelopes select $1,generate_series::text from generate_series(1,3)", [contest]);
   await db.query("insert into ijc_vote.nominees(contest,code) values ($1,$2),($1,$3)", [contest, nominee, candidate]);
 
@@ -109,7 +121,9 @@ try {
   await assert.rejects(material(creator), /Tally unavailable/);
   assert.equal(await approve(auditor), false);
   await session("service_role");
-  assert.equal((await material(creator)).rows[0].material.envelopes.length, 3);
+  const tallyMaterial = (await material(creator)).rows[0].material;
+  assert.equal(tallyMaterial.envelopes.length, 3);
+  assert.equal(tallyMaterial.privateKey, "fixture-count-key");
   await assert.rejects(material(auditor), /Tally unavailable/);
   await attest(creator, tally);
   await session("authenticated", creator);

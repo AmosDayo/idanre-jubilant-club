@@ -59,7 +59,14 @@ html[data-ijc-auto-refresh="active"] .automation-dashboard .ac-live .ac-live-ina
 .automation-dashboard #execution-history .ac-section-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px 12px}
 .automation-dashboard #execution-history .ac-section-head .ac-live{grid-column:2;justify-self:start}
 .automation-dashboard #execution-history .ac-history-columns{display:none}
-.automation-dashboard #execution-history .ac-history-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;grid-template-areas:"date date arrow" "workflow workflow arrow" "status duration arrow";align-items:center;gap:9px 12px;min-width:0;list-style:none;overflow-wrap:normal;word-break:normal}
+.automation-dashboard #execution-history .ac-history-summary{box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr) auto 24px;grid-template-areas:"date date arrow" "workflow workflow arrow" "status duration arrow";align-items:center;gap:9px 12px;width:100%;min-width:0;padding:14px;list-style:none;overflow-wrap:normal;word-break:normal;font-weight:400;line-height:1.45;border-radius:13px;cursor:pointer}
+.automation-dashboard #execution-history .ac-history-summary>span{min-width:0;max-width:100%;overflow-wrap:normal;word-break:normal}
+.automation-dashboard #execution-history .ac-history-date strong{font-size:13px;line-height:1.4}
+.automation-dashboard #execution-history .ac-history-status .premium-outcome[data-outcome="Success"]{white-space:nowrap}
+.automation-dashboard #execution-history .ac-history-workflow>span{overflow-wrap:normal;word-break:normal}
+.automation-dashboard #execution-history .ac-history-run[open]>.ac-history-summary{border-radius:13px 13px 0 0}
+.automation-dashboard #execution-history .ac-history-run{margin:0 0 10px}
+.automation-dashboard #execution-history .ac-history-run:last-child{margin-bottom:0}
 .automation-dashboard #execution-history .ac-history-summary::marker{content:""}
 .automation-dashboard #execution-history .ac-history-summary::-webkit-details-marker{display:none}
 .automation-dashboard #execution-history .ac-history-summary::after,.automation-dashboard #execution-history .ac-history-summary::before{content:none!important;display:none!important}
@@ -84,4 +91,14 @@ html[data-ijc-auto-refresh="active"] .automation-dashboard .ac-live .ac-live-ina
 }
 @container (max-width:260px){
  .automation-dashboard #execution-history .ac-history-summary{grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"date arrow" "workflow arrow" "status arrow" "duration arrow";gap:7px}
+}
+
+/* Explicit viewport fallback also covers mobile webviews and narrow portal layouts. */
+@media screen and (max-width:767px){
+ .automation-dashboard #execution-history .ac-history-columns{display:none!important}
+ .automation-dashboard #execution-history .ac-history-summary{grid-template-columns:minmax(0,1fr) auto 24px;grid-template-areas:"date date arrow" "workflow workflow arrow" "status duration arrow";gap:9px 10px;padding:12px}
+ .automation-dashboard #execution-history .ac-history-zone{display:block}
+}
+@media screen and (max-width:359px){
+ .automation-dashboard #execution-history .ac-history-summary{grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"date arrow" "workflow arrow" "status arrow" "duration arrow";gap:6px}
 }

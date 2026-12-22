@@ -1,0 +1,50 @@
+/* Scoped to the Automation Centre; inherit the club's day/night palette. */
+.automation-dashboard{display:grid;gap:clamp(14px,2vw,22px);min-width:0;--ac-line:color-mix(in srgb,var(--aw-line) 45%,transparent);--ac-soft:var(--aw-soft);--ac-ink:var(--aw-ink);--ac-muted:var(--aw-muted)}
+.automation-dashboard .ac-panel,.automation-dashboard #execution-history,.automation-dashboard .ac-rules>section{background:var(--aw-surface);border:1px solid var(--ac-line);border-radius:18px;padding:clamp(15px,2.4vw,25px);min-width:0;box-shadow:0 6px 22px #102b3f08;color:var(--ac-ink)}
+.automation-dashboard .ac-section-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.automation-dashboard .ac-section-head>div{flex:1;min-width:0}
+.automation-dashboard .ac-section-head h2{font-family:var(--font-club-display),Georgia,serif;font-size:clamp(20px,2vw,26px);line-height:1.2;margin:0;color:var(--ac-ink)}
+.automation-dashboard .ac-section-head p,.automation-dashboard .ac-muted{color:var(--ac-muted);font-size:13px;line-height:1.5;margin:4px 0 0}
+.automation-dashboard .ac-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;background:var(--ac-soft);color:var(--aw-accent);border:1px solid var(--ac-line);border-radius:13px}
+.automation-dashboard .ac-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:750;color:var(--ac-muted)}
+.automation-dashboard .ac-filter{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.automation-dashboard .ac-filter label{display:grid;gap:5px;flex:1 1 140px;min-width:0;font-size:12px;font-weight:650}
+.automation-dashboard .ac-filter input{width:100%;min-width:0;border:1px solid var(--ac-line);border-radius:9px;padding:9px 10px;min-height:42px;font-size:14px}
+.automation-dashboard .ac-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 13px;border-radius:9px;border:1px solid var(--ac-line);font-size:13px;font-weight:650;text-decoration:none;cursor:pointer}
+.automation-dashboard .ac-btn:hover{background:var(--ac-soft)}
+.automation-dashboard .ac-btn-primary{background:#075e4b;color:white;border-color:#075e4b}
+.automation-dashboard .ac-btn-primary:hover{background:#064b3c}
+.automation-dashboard .ac-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.automation-dashboard .ac-presets a{padding:6px 11px;border:1px solid var(--ac-line);border-radius:999px;font-size:12px;color:var(--ac-ink);text-decoration:none}
+.automation-dashboard .ac-presets a[aria-current=true]{background:var(--ac-soft);border-color:var(--aw-accent);color:var(--aw-accent);font-weight:700}
+.automation-dashboard .ac-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.automation-dashboard .ac-metric{display:grid;align-content:start;gap:9px;min-width:0;border:1px solid var(--ac-line);border-radius:14px;padding:15px;background:var(--aw-surface)}
+.automation-dashboard .ac-metric strong{font-size:clamp(19px,2.3vw,29px);font-weight:750;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.automation-dashboard .ac-metric small{font-size:12px;color:var(--ac-muted);line-height:1.4}
+.automation-dashboard .ac-metric .ac-icon{width:34px;height:34px;border-radius:10px}
+.automation-dashboard .ac-metric[data-tone=success] .ac-icon{background:#dcefe4;color:#12623e}
+.automation-dashboard .ac-metric[data-tone=warning] .ac-icon{background:#fff0cd;color:#865700}
+.automation-dashboard .ac-metric[data-tone=danger] .ac-icon{background:#fbe4e4;color:#a3212c}
+.automation-dashboard .ac-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.automation-dashboard .ac-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.automation-dashboard .ac-facts>div{padding:12px;border:1px solid var(--ac-line);background:var(--ac-soft);border-radius:12px;min-width:0}
+.automation-dashboard .ac-facts dt{font-size:12px;color:var(--ac-muted);line-height:1.4}
+.automation-dashboard .ac-facts dd{font-size:16px;font-weight:650;margin:7px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.automation-dashboard .ac-note{padding:13px;border:1px solid var(--ac-line);border-radius:12px;background:var(--ac-soft);color:var(--ac-muted);font-size:13px;line-height:1.6}
+.automation-dashboard .ac-alert{border:1px solid #bd8b44;border-radius:12px;padding:12px;margin-top:12px}
+.automation-dashboard .ac-rules>section{box-shadow:none;padding:0;border:0}
+.automation-dashboard .ac-rules>section h2{display:none}
+.automation-dashboard .ac-rules>section label{border-bottom:1px solid var(--ac-line);font-size:14px;min-height:48px}
+.automation-dashboard .ac-rules input[type=checkbox]{appearance:none;width:42px;height:24px;border-radius:999px;flex:none;background:#75838c;border:1px solid #64748b;position:relative;cursor:pointer}
+.automation-dashboard .ac-rules input[type=checkbox]::after{content:"";position:absolute;width:16px;height:16px;top:3px;left:3px;background:white;border-radius:50%;transition:transform .15s ease}
+.automation-dashboard .ac-rules input[type=checkbox]:checked{background:#08765a;border-color:#08765a}
+.automation-dashboard .ac-rules input[type=checkbox]:checked::after{transform:translateX(18px)}
+.automation-dashboard .ac-rules input[type=checkbox]:disabled{opacity:.55;cursor:wait}
+.automation-dashboard .ac-rules input[type=checkbox]:focus-visible{outline:2px solid var(--aw-accent);outline-offset:3px}
+.automation-dashboard .ac-rules button{min-height:42px;border-radius:10px}
+.automation-dashboard #execution-history summary{min-height:56px}
+.automation-dashboard .ac-live{display:inline-flex;align-items:center;gap:7px;color:var(--ac-muted);font-size:12px}
+.automation-dashboard .ac-live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+@media(max-width:960px){.automation-dashboard .ac-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.automation-dashboard .ac-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:440px){.automation-dashboard .ac-metric{padding:11px}.automation-dashboard .ac-filter label{flex-basis:100%}.automation-dashboard .ac-facts{grid-template-columns:minmax(0,1fr)}.automation-dashboard .ac-btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.automation-dashboard *{transition:none!important}}

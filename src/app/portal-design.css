@@ -297,7 +297,7 @@ body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details:not(.print-
   background:var(--disclosure-bg)!important;color:var(--disclosure-ink)!important;
   box-shadow:0 4px 16px #102b3f08;
 }
-body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details:not(.print-only)>summary{
+body:has(.ijc-nav) :is(main,.premium-admin,.finance-premium) details:not(.print-only):not(.ac-history-run)>summary{
   box-sizing:border-box;display:flex!important;align-items:center;justify-content:flex-start;gap:12px;
   position:relative;min-height:54px;padding:14px 16px!important;margin:0!important;
   border:0!important;border-radius:13px;background:var(--disclosure-bg)!important;

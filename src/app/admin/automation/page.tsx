@@ -71,35 +71,34 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
   const { from, to, page, total, rows, invalid, unavailable } = history;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const controls = "rounded-lg border border-current/20 px-3 py-2 text-sm font-medium hover:bg-current/5 focus-visible:outline-2 focus-visible:outline-offset-2";
-  const columns = "grid gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,.8fr)] sm:items-center";
   return (
-    <section id="execution-history" className="premium-panel scroll-mt-6" aria-labelledby="execution-history-title">
+    <section id="execution-history" className="ac-panel scroll-mt-6" aria-labelledby="execution-history-title">
       <div className="ac-section-head">
         <span className="ac-icon"><Workflow size={22}/></span>
         <div><h2 id="execution-history-title">Execution history</h2><p>Latest runs first · 5 records per page · {from || to ? "Selected period" : "All recorded dates"}</p></div>
-        <span className="ac-live">Auto-refresh</span>
+        <span className="ac-live" title="Automatic updates are enabled; refresh pauses while editing or when the page is hidden.">Auto-refresh</span>
       </div>
       {invalid ? <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm">Choose valid dates. The From date must not be later than the To date.</p> :
         unavailable ? <p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p> :
         !rows.length ? <div className="premium-empty"><Workflow size={28}/><strong>{from || to ? "No executions match this date range." : "No monitored executions yet."}</strong>{(from || to) && <Link href={historyHref("", "")} className="underline">Clear date filter</Link>}</div> :
         <div className="overflow-hidden rounded-xl border border-current/10">
-          <div className={columns.replace("grid ", "") + " hidden border-b border-current/10 bg-current/[0.04] px-4 py-3 text-xs font-semibold sm:grid"} aria-hidden="true">
-            <span>Executed (WAT)</span><span>Workflow / source</span><span>Status</span><span>Duration</span>
+          <div className="ac-history-columns border-b border-current/10 bg-current/[0.04] px-4 py-3 text-xs font-semibold" aria-hidden="true">
+            <span>Executed (WAT)</span><span>Workflow / source</span><span>Status</span><span>Duration</span><span/>
           </div>
           <div className="divide-y divide-current/10">
             {rows.map(run => {
               const stale = run.status === "Running" && Date.now() - Date.parse(run.started_at) > 900000;
               const status = stale ? "Incomplete / stale" : run.status;
               const duration = run.finished_at ? Math.max(0, (Date.parse(run.finished_at) - Date.parse(run.started_at)) / 1000).toFixed(1) + " sec" : "Not completed";
-              return <details key={run.id} className="group">
-                <summary className={columns + " cursor-pointer list-none px-4 py-3 hover:bg-current/[0.025] focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden"}>
-                  <span className="min-w-0"><strong className="block text-sm tabular-nums">{format(run.started_at)}</strong><span className="text-xs opacity-70 sm:hidden">WAT</span></span>
-                  <span className="min-w-0"><span className="block text-sm font-medium">{run.job === "billing-retry" ? <SiteText>Manual billing retry</SiteText> : "Daily club automation"}</span><span className="block text-xs opacity-70">{run.source === "scheduler-reported" ? "Scheduler-reported" : run.source === "manual" ? "Manual" : "Unspecified source"}</span></span>
-                  <span className="justify-self-start"><span className="premium-outcome" data-outcome={run.status}>{status}</span></span>
-                  <span className="flex items-center justify-between gap-2 text-xs"><span className="tabular-nums">{duration}</span><span className="flex items-center gap-1 opacity-70"><span className="sr-only">Execution details</span><ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true"/></span></span>
+              return <details key={run.id} className="ac-history-run group">
+                <summary className="ac-history-summary cursor-pointer px-4 py-3 hover:bg-current/[0.025] focus-visible:outline-2 focus-visible:outline-offset-[-2px]">
+                  <span className="ac-history-date"><strong className="block text-sm tabular-nums">{format(run.started_at)}</strong><span className="ac-history-zone text-xs opacity-70">WAT</span></span>
+                  <span className="ac-history-workflow"><span className="block text-sm font-medium">{run.job === "billing-retry" ? <SiteText>Manual billing retry</SiteText> : "Daily club automation"}</span><span className="block text-xs opacity-70">{run.source === "scheduler-reported" ? "Scheduler-reported" : run.source === "manual" ? "Manual" : "Unspecified source"}</span></span>
+                  <span className="ac-history-status"><span className="premium-outcome" data-outcome={stale ? "Stale" : run.status}>{status}</span></span>
+                  <span className="ac-history-duration text-xs tabular-nums">{duration}</span><span className="ac-history-chevron"><span className="sr-only">Execution details</span><ChevronDown size={20} aria-hidden="true"/></span>
                 </summary>
                 <div className="border-t border-current/10 bg-current/[0.025] px-4 py-3">
-                  <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <dl className="ac-history-metrics">
                     {([["Dues created", run.dues_created], ["Events reminded", run.events_reminded], ["New notices", run.notifications_created ?? "Unavailable"], ["Email sent", run.email_sent], ["Email pending", run.email_pending]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-current/10 p-2"><dt className="text-xs opacity-75">{label}</dt><dd className="mt-1 text-sm font-semibold tabular-nums">{value}</dd></div>)}
                   </dl>
                   {run.error_detail && <p className="mt-3 break-words rounded-lg border border-red-500/30 p-2 text-sm text-red-700 dark:text-red-300"><strong>Error details: </strong>{run.error_detail}</p>}
@@ -109,7 +108,7 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
           </div>
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-current/10 bg-current/[0.025] px-4 py-3">
             <p className="text-xs opacity-80">Showing {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + rows.length} of {total.toLocaleString("en-GB")} executions</p>
-            <nav aria-label="Execution history pages" className="flex items-center gap-2">
+            <nav aria-label="Execution history pages" className="ac-history-pagination flex flex-wrap items-center gap-2">
               {page > 1 ? <Link className={controls} href={historyHref(from, to, page - 1)} scroll={false}>Previous</Link> : <span aria-disabled="true" className={controls + " opacity-40"}>Previous</span>}
               <span className="text-xs tabular-nums">Page {page} of {pages}</span>
               {page < pages ? <Link className={controls} href={historyHref(from, to, page + 1)} scroll={false}>Next</Link> : <span aria-disabled="true" className={controls + " opacity-40"}>Next</span>}
@@ -196,7 +195,7 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
  return <AdminWorkspace kind="automation" title="Automation Centre" description="Operational oversight for scheduled billing, reminders and document processing.">
   <div className="automation-dashboard">
     <section className="ac-panel" aria-label="Current operational status">
-      <div className="ac-section-head"><span className="ac-icon"><ShieldCheck size={22} aria-hidden="true"/></span><div><h2>Operational overview</h2><p>Current system status · independent of reporting period</p></div><span className="ac-live">Auto-refresh</span></div>
+      <div className="ac-section-head"><span className="ac-icon"><ShieldCheck size={22} aria-hidden="true"/></span><div><h2>Operational overview</h2><p>Current system status · independent of reporting period</p></div><span className="ac-live" title="Automatic updates are enabled; refresh pauses while editing or when the page is hidden.">Auto-refresh</span></div>
       <div className="ac-metrics">
         <Metric icon={Clock3} label="Latest daily execution" value={r.error?"Unavailable":latest?format(latest.started_at):"Not recorded"} detail="West Africa Time"/>
         <Metric icon={Activity} label="Latest daily result" value={latestStatus} tone={latestStatus==="Success"?"success":latestStatus==="Failed"?"danger":latestStatus==="Running"||stale?"warning":undefined} detail="Most recent daily workflow"/>

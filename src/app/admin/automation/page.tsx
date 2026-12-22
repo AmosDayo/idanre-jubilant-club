@@ -43,13 +43,17 @@ async function loadHistory(db: Awaited<ReturnType<typeof createClient>>, params:
     return query.order("started_at", { ascending: false }).order("id", { ascending: false })
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   };
-  let result = await fetchPage(requestedPage);
+  let fetchedPage = requestedPage;
+  let result = await fetchPage(fetchedPage);
   // PostgREST may reject a range beyond the last row. Recover using the first page's count.
-  if (result.error && requestedPage > 1 && result.error.code === "PGRST103") result = await fetchPage(1);
+  if (result.error && requestedPage > 1 && result.error.code === "PGRST103") {
+    fetchedPage = 1;
+    result = await fetchPage(fetchedPage);
+  }
   if (result.error) return { ...base, unavailable: true };
   const total = result.count ?? 0;
   const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / PAGE_SIZE)));
-  if (page !== requestedPage) result = await fetchPage(page);
+  if (page !== fetchedPage) result = await fetchPage(page);
   if (result.error) return { ...base, unavailable: true };
   return { ...base, page, total: result.count ?? total, rows: (result.data || []) as Run[] };
 }
@@ -75,13 +79,13 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
           <input type="date" name="to" defaultValue={to} className="w-full min-w-0 rounded-lg border border-current/20 bg-transparent px-2 py-2 text-sm"/>
         </label>
         <button type="submit" className={controls + " inline-flex items-center gap-2"}><CalendarClock size={16} aria-hidden="true"/> Apply filter</button>
-        <Link href={historyHref("", "")} className={controls} scroll={false}>Reset</Link>
+        <a href={historyHref("", "")} className={controls}>Reset</a>
       </form>
       {invalid ? <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm">Choose valid dates. The From date must not be later than the To date.</p> :
         unavailable ? <p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p> :
         !rows.length ? <div className="premium-empty"><Workflow size={28}/><strong>{from || to ? "No executions match this date range." : "No monitored executions yet."}</strong>{(from || to) && <Link href={historyHref("", "")} className="underline">Clear date filter</Link>}</div> :
         <div className="overflow-hidden rounded-xl border border-current/10">
-          <div className={columns + " hidden border-b border-current/10 bg-current/[0.04] px-4 py-3 text-xs font-semibold sm:grid"} aria-hidden="true">
+          <div className={columns.replace("grid ", "") + " hidden border-b border-current/10 bg-current/[0.04] px-4 py-3 text-xs font-semibold sm:grid"} aria-hidden="true">
             <span>Executed (WAT)</span><span>Workflow / source</span><span>Status</span><span>Duration</span>
           </div>
           <div className="divide-y divide-current/10">

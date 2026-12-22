@@ -1,5 +1,6 @@
-import {Clock3,Activity,CalendarClock,Workflow,FileCheck2,ChevronDown} from "lucide-react";
+import {Clock3,Activity,CalendarClock,Workflow,FileCheck2,ChevronDown,CalendarDays,CheckCircle2,AlertCircle,Mail,Bell,ShieldCheck,ArrowUpRight,ListFilter,Hourglass} from "lucide-react";
 import RetryBilling from "./RetryBilling";
+import "./automation-dashboard.css";
 import Link from "next/link";
 import { SiteText } from "@/components/SiteLanguage";
 import NoticePreferences from "@/components/NoticePreferences";
@@ -33,7 +34,7 @@ async function loadHistory(db: Awaited<ReturnType<typeof createClient>>, params:
   const invalid = Boolean((rawFrom && !from) || (rawTo && !to) || (from && to && from > to));
   const requested = Number(param(params.page));
   const requestedPage = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, 1000000) : 1;
-  const base = { from, to, invalid, page: 1, total: 0, rows: [] as Run[], unavailable: false };
+  const base = { from, to, invalid, page: 1, total: 0, rows: [] as Run[], unavailable: false, successful: null as number | null, failed: null as number | null, unfinished: null as number | null };
   if (invalid) return base;
   const fetchPage = (page: number) => {
     let query = db.from("club_automation_runs").select("*", { count: "exact" });
@@ -43,6 +44,14 @@ async function loadHistory(db: Awaited<ReturnType<typeof createClient>>, params:
     return query.order("started_at", { ascending: false }).order("id", { ascending: false })
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   };
+  const countStatus = async (status: string) => {
+    let query = db.from("club_automation_runs").select("id", { count: "exact", head: true }).eq("status", status);
+    if (from) query = query.gte("started_at", from + "T00:00:00+01:00");
+    if (to) query = query.lt("started_at", new Date(Date.parse(to + "T00:00:00+01:00") + 86400000).toISOString());
+    const result = await query;
+    return result.error ? null : result.count;
+  };
+  const counts = Promise.all([countStatus("Success"), countStatus("Failed"), countStatus("Running")]);
   let fetchedPage = requestedPage;
   let result = await fetchPage(fetchedPage);
   // PostgREST may reject a range beyond the last row. Recover using the first page's count.
@@ -55,7 +64,8 @@ async function loadHistory(db: Awaited<ReturnType<typeof createClient>>, params:
   const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   if (page !== fetchedPage) result = await fetchPage(page);
   if (result.error) return { ...base, unavailable: true };
-  return { ...base, page, total: result.count ?? total, rows: (result.data || []) as Run[] };
+  const [successful, failed, unfinished] = await counts;
+  return { ...base, page, total: result.count ?? total, rows: (result.data || []) as Run[], successful, failed, unfinished };
 }
 function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof loadHistory>> }) {
   const { from, to, page, total, rows, invalid, unavailable } = history;
@@ -64,23 +74,11 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
   const columns = "grid gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,.8fr)] sm:items-center";
   return (
     <section id="execution-history" className="premium-panel scroll-mt-6" aria-labelledby="execution-history-title">
-      <div className="premium-section-heading">
-        <span className="premium-section-icon"><Workflow size={22}/></span>
-        <div><h2 id="execution-history-title">Execution history</h2><p>Latest runs first · 5 records per page</p></div>
-        <span className="premium-outcome">Automatic updates</span>
+      <div className="ac-section-head">
+        <span className="ac-icon"><Workflow size={22}/></span>
+        <div><h2 id="execution-history-title">Execution history</h2><p>Latest runs first · 5 records per page · {from || to ? "Selected period" : "All recorded dates"}</p></div>
+        <span className="ac-live">Auto-refresh</span>
       </div>
-      <form action={HISTORY_PATH + HISTORY_ANCHOR} method="get" className="my-4 flex flex-wrap items-end gap-3 rounded-xl border border-current/10 bg-current/[0.025] p-3" aria-label="Filter execution history by date">
-        <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-semibold">
-          From (WAT)
-          <input type="date" name="from" defaultValue={from} className="w-full min-w-0 rounded-lg border border-current/20 bg-transparent px-2 py-2 text-sm"/>
-        </label>
-        <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-semibold">
-          To (WAT)
-          <input type="date" name="to" defaultValue={to} className="w-full min-w-0 rounded-lg border border-current/20 bg-transparent px-2 py-2 text-sm"/>
-        </label>
-        <button type="submit" className={controls + " inline-flex items-center gap-2"}><CalendarClock size={16} aria-hidden="true"/> Apply filter</button>
-        <a href={historyHref("", "")} className={controls}>Reset</a>
-      </form>
       {invalid ? <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm">Choose valid dates. The From date must not be later than the To date.</p> :
         unavailable ? <p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p> :
         !rows.length ? <div className="premium-empty"><Workflow size={28}/><strong>{from || to ? "No executions match this date range." : "No monitored executions yet."}</strong>{(from || to) && <Link href={historyHref("", "")} className="underline">Clear date filter</Link>}</div> :
@@ -122,6 +120,52 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
   );
 }
 
+type History = Awaited<ReturnType<typeof loadHistory>>;
+function SectionHead({icon: Icon,title,description}:{icon:typeof Workflow;title:string;description:string}) {
+  return <div className="ac-section-head"><span className="ac-icon"><Icon size={21} aria-hidden="true"/></span><div><h2>{title}</h2><p>{description}</p></div></div>;
+}
+function Metric({icon: Icon,label,value,detail,tone}:{icon:typeof Workflow;label:string;value:string|number;detail?:string;tone?:string}) {
+  return <article className="ac-metric" data-tone={tone}><span className="ac-icon"><Icon size={18} aria-hidden="true"/></span><small>{label}</small><strong>{value}</strong>{detail&&<small>{detail}</small>}</article>;
+}
+function DateScope({history}:{history:History}) {
+  const {from,to,invalid}=history;
+  const watNow = Date.now()+3600000;
+  const dateAt = (offset:number) => new Date(watNow+offset*86400000).toISOString().slice(0,10);
+  const today = dateAt(0);
+  const presets = [{label:"All dates",from:"",to:""},{label:"Today",from:today,to:today},{label:"Last 7 days",from:dateAt(-6),to:today},{label:"Last 30 days",from:dateAt(-29),to:today},{label:"This month",from:today.slice(0,7)+"-01",to:today}];
+  const filterHref=(start:string,end:string)=>historyHref(start,end).replace(HISTORY_ANCHOR,"");
+  return <section className="ac-panel" aria-label="Reporting period">
+    <SectionHead icon={ListFilter} title="Reporting period" description="Filter historical performance and executions by start date in West Africa Time (WAT)."/>
+    <form action={HISTORY_PATH} method="get" className="ac-filter" key={from+"|"+to}>
+      <label>From date<input type="date" name="from" defaultValue={from}/></label>
+      <label>To date<input type="date" name="to" defaultValue={to}/></label>
+      <button type="submit" className="ac-btn ac-btn-primary"><CalendarDays size={16} aria-hidden="true"/> Apply filter</button>
+      <a href={HISTORY_PATH} className="ac-btn">Reset</a>
+    </form>
+    <nav className="ac-presets" aria-label="Quick date ranges">{presets.map(p=><a key={p.label} href={filterHref(p.from,p.to)} aria-current={!invalid&&from===p.from&&to===p.to?"true":undefined}>{p.label}</a>)}</nav>
+    {invalid&&<p role="alert" className="ac-alert">Choose valid dates. The From date must not be later than the To date.</p>}
+    <p className="ac-muted">Current system health, next scheduled run and notification settings are not affected by these filters.</p>
+  </section>;
+}
+function PeriodOverview({history}:{history:History}) {
+  const {from,to,invalid,unavailable,total,successful,failed,unfinished}=history;
+  const available = !invalid && !unavailable;
+  const n = (v:number|null) => available && v!==null ? v.toLocaleString("en-GB") : "—";
+  const completed = successful!==null&&failed!==null ? successful+failed : 0;
+  const successRate = available&&successful!==null&&completed>0 ? (100*successful/completed).toFixed(1)+"%" : "—";
+  const period = from&&to ? from+" to "+to : from ? "From "+from : to ? "Through "+to : "All recorded dates";
+  return <section className="ac-panel" aria-label="Period performance">
+    <SectionHead icon={Activity} title="Period performance" description={period+" · Based on recorded automation runs"}/>
+    <div className="ac-metrics">
+      <Metric icon={Workflow} label="Total executions" value={n(total)} detail="All recorded workflows"/>
+      <Metric icon={CheckCircle2} label="Successful" value={n(successful)} tone="success" detail={"Completed success rate: "+successRate}/>
+      <Metric icon={AlertCircle} label="Failed" value={n(failed)} tone={failed?"danger":undefined} detail="Recorded failures"/>
+      <Metric icon={Hourglass} label="Unfinished" value={n(unfinished)} tone={unfinished?"warning":undefined} detail="Running or stale records"/>
+    </div>
+    <p className="ac-muted">Success rate excludes unfinished executions. Counts cover the full selected period, not just the five visible records.</p>
+  </section>;
+}
+
 export default async function AutomationPage({searchParams}:{searchParams:Promise<HistoryParams>}){
  const db=await createClient();
  const params = await searchParams;
@@ -145,22 +189,51 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
  const newestCleanup=cleanupHistory[0];
  const blocked=cleanupHistory.filter((entry,index)=>entry.outcome==="Blocked" && cleanupHistory.findIndex(item=>item.member===entry.member)===index).length;
  const now=new Date(),next=new Date(now);next.setUTCHours(8,0,0,0);if(next<=now)next.setUTCDate(next.getUTCDate()+1);
- return <AdminWorkspace kind="automation" title="Automation Centre" description="Monitor scheduled billing, reminders and document processing.">
- {r.error?<p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p>:<><div className="premium-kpis">{[["Latest execution",latest?format(latest.started_at):"Not recorded"],["Latest result",latest?.status||"No runs"],["Scheduler-reported invocation",scheduled?format(scheduled.started_at):"Not recorded"],["Next configured window",format(next.toISOString())+" WAT"]].map(([label,value],i)=>{const Icon=[Clock3,Activity,Workflow,CalendarClock][i];return <article className="premium-kpi" key={label}><span><Icon size={19}/></span><small>{label}</small><strong className="automation-metric-value">{value}</strong></article>})}</div>
- <p className="premium-note">Schedule: daily at 09:00 WAT. Execution may occur during the scheduled hour. The recorded source is reported by the request and is not independently verified. Manual database executions before monitoring are not included.</p>
- <section className="premium-panel" aria-labelledby="automation-follow-up">
-   <h2 id="automation-follow-up"><SiteText>Automation follow-up</SiteText></h2>
-   <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-     <div><dt><SiteText>Last successful scheduled workflow</SiteText></dt><dd>{successful?.finished_at ? format(successful.finished_at)+" WAT" : <SiteText>Not recorded</SiteText>}</dd></div>
-     <div><dt><SiteText>Email pending in latest run</SiteText></dt><dd>{latest?.email_pending ?? <SiteText>Not recorded</SiteText>}</dd></div>
-     <div><dt><SiteText>Latest test account cleanup</SiteText></dt><dd>{newestCleanup ? format(newestCleanup.happened_at)+" WAT" : <SiteText>{cleanup.error ? "Unavailable" : "Not recorded"}</SiteText>}</dd></div>
-     <div><dt><SiteText>Accounts whose last cleanup was blocked</SiteText></dt><dd>{cleanup.error ? <SiteText>Unavailable</SiteText> : blocked} · <Link className="underline" href="/admin/members?tab=test-accounts"><SiteText>Test accounts</SiteText></Link></dd></div>
-   </dl>
-   {latestBillingResult?.error_detail.includes("Billing could not be completed") && <RetryBilling />}
- </section>
- {health.data&&<section className="premium-panel"><div className="premium-section-heading"><span className="premium-section-icon"><FileCheck2 size={22}/></span><div><h2>Document processing</h2><p>Processing health and request availability</p></div></div><p>{health.data.blocked_until&&Date.parse(health.data.blocked_until)>Date.now()?"Temporarily paused after repeated interruptions":"Available for requests"}</p><p>Completed: {health.data.successes} · Unsuccessful attempts: {health.data.failed_attempts}</p><p className="text-sm">Essential member notifications continue independently. Pending document requests are reviewed during the daily scheduled run.</p></section>}
- {prefs.data&&<NoticePreferences initial={prefs.data}/>}
- </>}
- <ExecutionHistory history={history}/>
+ const stale=latest?.status==="Running"&&now.getTime()-Date.parse(latest.started_at)>900000;
+ const latestStatus=r.error?"Unavailable":stale?"Incomplete / stale":latest?.status||"Not recorded";
+ const paused=Boolean(health.data?.blocked_until&&Date.parse(health.data.blocked_until)>now.getTime());
+ const billingNeedsRetry=latestBillingResult?.error_detail.includes("Billing could not be completed");
+ return <AdminWorkspace kind="automation" title="Automation Centre" description="Operational oversight for scheduled billing, reminders and document processing.">
+  <div className="automation-dashboard">
+    <section className="ac-panel" aria-label="Current operational status">
+      <div className="ac-section-head"><span className="ac-icon"><ShieldCheck size={22} aria-hidden="true"/></span><div><h2>Operational overview</h2><p>Current system status · independent of reporting period</p></div><span className="ac-live">Auto-refresh</span></div>
+      <div className="ac-metrics">
+        <Metric icon={Clock3} label="Latest daily execution" value={r.error?"Unavailable":latest?format(latest.started_at):"Not recorded"} detail="West Africa Time"/>
+        <Metric icon={Activity} label="Latest daily result" value={latestStatus} tone={latestStatus==="Success"?"success":latestStatus==="Failed"?"danger":latestStatus==="Running"||stale?"warning":undefined} detail="Most recent daily workflow"/>
+        <Metric icon={CalendarClock} label="Next configured window" value={format(next.toISOString())} detail="Daily at 09:00 WAT"/>
+        <Metric icon={Mail} label="Email pending" value={r.error?"Unavailable":latest?.email_pending??"Not recorded"} detail="Latest daily execution" tone={latest&&latest.email_pending>0?"warning":undefined}/>
+      </div>
+      {r.error&&<p role="alert" className="ac-alert">Latest execution status unavailable. Automatic reconnection is enabled.</p>}
+      <p className="ac-note mt-3">Schedule: daily at 09:00 WAT. Execution may occur during the scheduled hour. The recorded source is reported by the request and is not independently verified. Manual database executions before monitoring are not included.</p>
+    </section>
+    <DateScope history={history}/>
+    <PeriodOverview history={history}/>
+    <ExecutionHistory history={history}/>
+    <div className="ac-split">
+      <section className="ac-panel" aria-label="Automation follow-up">
+        <SectionHead icon={ShieldCheck} title="Automation follow-up" description="Latest scheduler activity and administrative actions."/>
+        <dl className="ac-facts">
+          <div><dt>Scheduler-reported invocation</dt><dd>{scheduledResult.error?"Unavailable":scheduled?format(scheduled.started_at)+" WAT":"Not recorded"}</dd></div>
+          <div><dt><SiteText>Last successful scheduled workflow</SiteText></dt><dd>{successfulResult.error?"Unavailable":successful?.finished_at?format(successful.finished_at)+" WAT":<SiteText>Not recorded</SiteText>}</dd></div>
+          <div><dt><SiteText>Latest test account cleanup</SiteText></dt><dd>{cleanup.error?<SiteText>Unavailable</SiteText>:newestCleanup?format(newestCleanup.happened_at)+" WAT":<SiteText>Not recorded</SiteText>}</dd></div>
+          <div><dt><SiteText>Accounts whose last cleanup was blocked</SiteText></dt><dd>{cleanup.error?<SiteText>Unavailable</SiteText>:blocked}</dd></div>
+        </dl>
+        <Link className="ac-btn mt-3" href="/admin/members?tab=test-accounts"><SiteText>Test accounts</SiteText><ArrowUpRight size={15} aria-hidden="true"/></Link>
+        {billingResult.error?<p className="ac-alert" role="alert">Billing follow-up status unavailable.</p>:billingNeedsRetry&&<div className="ac-alert"><strong>Billing requires attention</strong><p className="ac-muted">The last recorded billing attempt could not be completed.</p><RetryBilling/></div>}
+      </section>
+      <section className="ac-panel" aria-label="Document processing">
+        <SectionHead icon={FileCheck2} title="Document processing" description="Processing health and request availability."/>
+        {health.data?<><p className="mb-3"><span className="premium-outcome" data-outcome={paused?"Failed":"Success"}>{paused?"Temporarily paused":"Available for requests"}</span></p>
+          <dl className="ac-facts"><div><dt>Completed</dt><dd>{health.data.successes}</dd></div><div><dt>Unsuccessful attempts</dt><dd>{health.data.failed_attempts}</dd></div></dl>
+          {paused&&health.data.blocked_until&&<p className="ac-muted">Paused until {format(health.data.blocked_until)} WAT.</p>}
+        </>:<p className="ac-note">{health.error?"Document processing health unavailable.":"Document processing health not recorded."}</p>}
+        <p className="ac-note mt-3">Essential member notifications continue independently. Pending document requests are reviewed during the daily scheduled run.</p>
+      </section>
+    </div>
+    <section className="ac-panel" aria-label="Notification rules">
+      <SectionHead icon={Bell} title="Notification rules" description="Manage optional automated member communications."/>
+      {prefs.data?<div className="ac-rules"><NoticePreferences initial={prefs.data}/></div>:<p className="ac-note">{prefs.error?"Notification preferences unavailable.":"Notification preferences not recorded."}</p>}
+    </section>
+  </div>
  </AdminWorkspace>;
 }

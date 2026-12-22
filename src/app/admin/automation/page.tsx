@@ -76,7 +76,7 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
       <div className="ac-section-head">
         <span className="ac-icon"><Workflow size={22}/></span>
         <div><h2 id="execution-history-title">Execution history</h2><p>Latest runs first · 5 records per page · {from || to ? "Selected period" : "All recorded dates"}</p></div>
-        <span className="ac-live" title="Automatic updates are enabled; refresh pauses while editing or when the page is hidden.">Auto-refresh</span>
+        <span className="ac-live" title="Automatic updates pause while editing, offline or when the page is hidden.">Auto-refresh<span className="sr-only ac-live-active"> active</span><span className="sr-only ac-live-inactive"> inactive</span></span>
       </div>
       {invalid ? <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm">Choose valid dates. The From date must not be later than the To date.</p> :
         unavailable ? <p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p> :
@@ -195,7 +195,7 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
  return <AdminWorkspace kind="automation" title="Automation Centre" description="Operational oversight for scheduled billing, reminders and document processing.">
   <div className="automation-dashboard">
     <section className="ac-panel" aria-label="Current operational status">
-      <div className="ac-section-head"><span className="ac-icon"><ShieldCheck size={22} aria-hidden="true"/></span><div><h2>Operational overview</h2><p>Current system status · independent of reporting period</p></div><span className="ac-live" title="Automatic updates are enabled; refresh pauses while editing or when the page is hidden.">Auto-refresh</span></div>
+      <div className="ac-section-head"><span className="ac-icon"><ShieldCheck size={22} aria-hidden="true"/></span><div><h2>Operational overview</h2><p>Current system status · independent of reporting period</p></div><span className="ac-live" title="Automatic updates pause while editing, offline or when the page is hidden.">Auto-refresh<span className="sr-only ac-live-active"> active</span><span className="sr-only ac-live-inactive"> inactive</span></span></div>
       <div className="ac-metrics">
         <Metric icon={Clock3} label="Latest daily execution" value={r.error?"Unavailable":latest?format(latest.started_at):"Not recorded"} detail="West Africa Time"/>
         <Metric icon={Activity} label="Latest daily result" value={latestStatus} tone={latestStatus==="Success"?"success":latestStatus==="Failed"?"danger":latestStatus==="Running"||stale?"warning":undefined} detail="Most recent daily workflow"/>

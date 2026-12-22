@@ -8,6 +8,7 @@ import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
+import OfficerActivity from "@/components/OfficerActivity";
 import {
   useCallback,
   useEffect,
@@ -122,7 +123,7 @@ const sections: Record<string, [string, string, string]> = {
   audit: [
     "Officer activity",
     "",
-    "Review the latest administrative decisions.",
+    "Review recorded office decisions and authorised officer actions.",
   ],
 };
 export default function OfficePage({ section }: { section: string }) {
@@ -480,6 +481,10 @@ export default function OfficePage({ section }: { section: string }) {
       {action}
     </button>
   );
+  if (section === "audit" && permitted && o.verified) {
+    const people = [...f.people, ...directoryMembers.map(p=>({id:p.id,name:p.full_name})), ...appointedProfiles.map(p=>({id:p.id,name:p.full_name}))];
+    return <OfficerActivity entries={o.history} people={people} error={refreshError}/>;
+  }
   if (section === "welfare" && permitted) {
     return <WelfareRequests
       records={o.cases.filter(record => record.kind === "Welfare")}
@@ -983,18 +988,8 @@ export default function OfficePage({ section }: { section: string }) {
           ))}</div>
         </>
       )}
-      {section === "audit" && permitted && o.verified && !o.history.length && (
-        <p>No activity available.</p>
-      )}
-      {section === "audit" && permitted && o.history.length > 0 && (
-        <details>
-          <summary>Officer action history</summary>
-          {o.history.map((h) => (
-            <p key={h.id}>
-              {h.at_time} · {h.action} · {h.actor} · {h.subject}
-            </p>
-          ))}
-        </details>
+      {section === "audit" && permitted && !o.verified && (
+        <p role="status">Verify your identity to review officer activity.</p>
       )}
     </main>
   );

@@ -7,3 +7,34 @@
 @media(max-width:850px){.audit-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.audit-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.audit-trail{padding-inline:12px;gap:13px}.audit-hero-icon{display:none}.audit-section-head,.audit-result,.audit-pagination{padding:14px}.audit-filters{padding:14px;gap:10px}.audit-search{grid-column:1/-1}.audit-table{display:block;min-width:0}.audit-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.audit-table tbody,.audit-table tr,.audit-table td{display:block;width:100%}.audit-table tr{padding:12px 14px;border-top:1px solid var(--au-line)}.audit-table td{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;padding:7px 0;border:0}.audit-table td:before{content:attr(data-label);color:var(--au-muted);font-size:11px;font-weight:600}.audit-table td>*{justify-self:start}.audit-fields{max-width:none}.audit-stat{padding:13px}.audit-stat strong{font-size:25px}.audit-timeline{padding-inline:14px}}
 @media print{body:has(.audit-trail) .ijc-nav,body:has(.audit-trail) .chat-launch,.audit-filters,.audit-tools,.audit-switch,.audit-pagination button,.audit-fields button{display:none!important}body:has(.audit-trail){padding:0!important}.audit-trail{max-width:none;padding:0}.audit-table-wrap{overflow:visible}.audit-table{min-width:0}.audit-table tr,.audit-timeline li{break-inside:avoid}.audit-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* Account provenance and shared officer register refinements. */
+.audit-trail{width:100%;min-width:0;box-sizing:border-box}
+.audit-trail .audit-stat{min-width:0;align-content:start}
+.audit-trail .audit-stat small{color:var(--au-muted);font-size:11px;line-height:1.45;overflow-wrap:break-word}
+.audit-trail .audit-stat strong{overflow-wrap:break-word;font-size:clamp(20px,2.6vw,30px)}
+.audit-trail .audit-person{min-width:0;align-items:flex-start}
+.audit-trail .audit-person-copy{display:grid;min-width:0;gap:4px}
+.audit-trail .audit-account-status{width:fit-content;max-width:100%;border-radius:6px;background:var(--au-soft);padding:3px 6px;border:1px solid var(--au-line);line-height:1.35;font-size:11px}
+.audit-trail .audit-account-status[data-status="Current administrator"]{color:var(--au-accent)}
+.audit-trail .audit-reference{overflow-wrap:anywhere;word-break:normal}
+.audit-trail .audit-back{justify-self:start;font-size:13px;color:var(--au-accent);text-decoration:underline;text-underline-offset:3px}
+.audit-trail .officer-activity-table{min-width:660px}
+.audit-trail .audit-hero>div:first-child,.audit-trail .audit-timeline article{min-width:0}
+.audit-trail .audit-timeline-heading{flex-wrap:wrap}
+.audit-trail .audit-timeline-heading time{white-space:normal}
+@media(max-width:640px){
+ .audit-trail .officer-activity-table{min-width:0}
+ .audit-trail .audit-table tr{padding:14px 12px}
+ .audit-trail .audit-table td{grid-template-columns:minmax(0,1fr);gap:3px;padding:6px 0}
+ .audit-trail .audit-table td>*{max-width:100%;min-width:0}
+ .audit-trail .audit-table td:before{font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+ .audit-trail .audit-filters{grid-template-columns:minmax(0,1fr)}
+ .audit-trail .audit-stat{padding:12px;gap:6px}
+ .audit-trail .audit-tools,.audit-trail .audit-switch{width:100%}
+ .audit-trail .audit-tools button,.audit-trail .audit-switch button{flex:1;min-width:0;min-height:44px}
+ .audit-trail .audit-timeline li{grid-template-columns:28px minmax(0,1fr);gap:9px}
+ .audit-trail .audit-timeline-dot{width:28px;height:28px}
+ .audit-trail .audit-timeline li:not(:last-child):before{left:13px}
+}
+@media print{.audit-trail .audit-back{display:none}}

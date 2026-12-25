@@ -635,3 +635,6 @@ body:has(.membership-access) .chat-launch{left:calc(var(--access-gutter,16px) + 
  .access-body{padding-inline:9px}
  .access-step-labels{font-size:11px}
 }
+
+.access-mark .access-brand-emblem{border-radius:13px;background:#102b3f;border:1px solid #d8bd7660;overflow:hidden;padding:0;animation:none}
+.access-brand-emblem .club-digital-mark{width:100%;height:100%;object-fit:contain}

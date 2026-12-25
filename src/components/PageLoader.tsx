@@ -7,7 +7,7 @@ export default function PageLoader(){
    <div className="ijc-loader-emblem" aria-hidden="true">
     <span className="ijc-loader-ring"/>
     <span className="ijc-loader-ring inner"/>
-    <Image src="/favicon.svg" alt="" width={72} height={72} priority/>
+    <Image src="/favicon.svg?v=2" alt="" width={72} height={72} priority/>
    </div>
    <span className="ijc-loader-kicker">HERITAGE · SERVICE · FELLOWSHIP</span>
    <h2>Idanre Jubilant Club</h2>

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import Link from "next/link";
+import ClubMark from "@/components/ClubMark";
 import { useSiteLanguage } from "@/components/SiteLanguage";
 import { financeOperationsAccess } from "@/lib/finance-operations";
 import { electionView } from "@/lib/election-views";
@@ -482,7 +483,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       <aside ref={drawer} lang={language} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
         <div className="ijc-brand">
           <Link href="/">
-            <strong className="ijc-monogram">IJ</strong><span>Idanre Jubilant Club<small>{local(admin ? "Management portal" : "Member portal")}</small></span>
+            <strong className="ijc-monogram" aria-hidden="true"><ClubMark size={40}/></strong><span>Idanre Jubilant Club<small>{local(admin ? "Management portal" : "Member portal")}</small></span>
           </Link>
           <button
             className="desk"

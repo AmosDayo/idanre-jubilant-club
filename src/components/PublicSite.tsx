@@ -1,6 +1,7 @@
 import { SiteText } from "@/components/SiteLanguage";
 import { homeHeroImage } from "@/lib/homeHero";
 import Link from "next/link";
+import ClubMark from "@/components/ClubMark";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -319,19 +320,7 @@ export default async function PublicSite({
       <header className="public-header public-premium-header w-full text-white">
           <div className="public-header-inner mx-auto max-w-7xl">
             <Link href="/" className="public-brand flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
-                {info.crest?.startsWith("https://") ? (
-                  <Image
-                    alt="Club crest"
-                    src={info.crest}
-                    width={44}
-                    height={44}
-                    unoptimized
-                  />
-                ) : (
-                  "IJ"
-                )}
-              </div>
+              <div className="club-brand-frame"><ClubMark size={56}/></div>
               <div>
                 <div className="serif text-lg leading-tight">
                   Idanre Jubilant Club
@@ -987,8 +976,9 @@ export default async function PublicSite({
       <footer className="public-footer">
         <div className="public-footer-grid">
           <div className="public-footer-brand">
-            <Link href="/" className="serif">Idanre Jubilant Club</Link>
+            <Link href="/" className="serif public-footer-wordmark"><ClubMark size={44}/><span>Idanre Jubilant Club</span></Link>
             <p>Heritage, fellowship and service.</p>
+            {info.crest?.startsWith("https://") && <div className="public-official-crest"><Image src={info.crest} alt="Club crest" width={44} height={44} unoptimized/><span><SiteText>Club crest</SiteText></span></div>}
             {(contact || socialDestinations.length > 0) && (
               <nav aria-label="Email and social media" className="public-socials">
                 {contact && <PublicContactIconLink email={contact} />}

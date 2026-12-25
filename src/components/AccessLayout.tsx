@@ -1,6 +1,7 @@
 import { homeHeroImage } from "@/lib/homeHero";
 import SignInPhoto from "./SignInPhoto";
 import Link from "next/link";
+import ClubMark from "@/components/ClubMark";
 import { createClient } from "@/lib/supabase/server";
 import { ShieldCheck } from "lucide-react";
 import "./access.css";
@@ -69,7 +70,7 @@ export async function AccessStory({
           ))}
         </svg>
         <Link className="access-mark" href="/">
-          <span aria-hidden="true">IJ</span>
+          <span className="access-brand-emblem" aria-hidden="true"><ClubMark size={49}/></span>
           Idanre Jubilant Club
         </Link>
         <div className="access-motto">

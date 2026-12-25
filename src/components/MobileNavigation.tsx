@@ -4,6 +4,7 @@ import { useSiteLanguage } from "@/components/SiteLanguage";
 import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
+import ClubMark from "@/components/ClubMark";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -137,14 +138,14 @@ export default function MobileNavigation({
       >
         <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
           <div className="flex items-center justify-between border-b border-white/15 pb-5">
-            <div>
+            <div className="public-mobile-wordmark"><ClubMark size={44}/><div className="min-w-0">
               <p id="mobile-navigation-title" className="serif text-xl">
                 Idanre Jubilant Club
               </p>
               <p className="mt-1 text-xs text-white/70">
                 Unity · Progress · Service
               </p>
-            </div>
+            </div></div>
             <button
               type="button"
               onClick={closeDrawer}

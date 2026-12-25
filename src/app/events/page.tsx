@@ -1,5 +1,6 @@
 import { CalendarDays as PageIcon } from "lucide-react";
 import Link from "next/link";
+import ClubMark from "@/components/ClubMark";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
 import EventRsvpList from "@/components/EventRsvpList";
@@ -78,7 +79,7 @@ export default async function EventsPage() {
 
   return (
     <>
-      {!user && <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3"><Link href="/" className="serif text-xl text-[#102b3f]">Idanre Jubilant Club</Link><Link href="/login" className="btn btn-outline text-sm">Member sign in</Link></div></header>}
+      {!user && <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3"><Link href="/" className="serif flex min-w-0 items-center gap-2 text-xl text-[#102b3f]"><ClubMark size={40}/><span>Idanre Jubilant Club</span></Link><Link href="/login" className="btn btn-outline text-sm">Member sign in</Link></div></header>}
       {user && <RoleNavigation userId={user.id} role={role} />}
       <main className="min-h-screen bg-[#f7f7f2]">
         <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">

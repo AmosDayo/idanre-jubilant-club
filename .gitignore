@@ -7,3 +7,7 @@ build/
 !.env.example
 *.tsbuildinfo
 .impeccable/hook.cache.json
+
+# App icon variants generated from the approved source artwork.
+/public/brand/jubilant-icon-*-v3.png
+/public/brand/jubilant-maskable-v3.png

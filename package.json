@@ -3,13 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "npm run brand:icons && next dev",
+    "build": "npm run brand:icons && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint",
-    "test": "for test in tests/*.mjs; do node \"$test\" || exit $?; done && node tests/meeting-speakers.mjs"
+    "test": "for test in tests/*.mjs; do node \"$test\" || exit $?; done && node tests/meeting-speakers.mjs",
+    "brand:icons": "node scripts/generate-brand-icons.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
@@ -20,7 +21,8 @@
     "react-dom": "^19.1.0",
     "qrcode.react": "4.2.0",
     "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1"
+    "remark-gfm": "4.0.1",
+    "sharp": "^0.34.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

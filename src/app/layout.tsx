@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   manifest:"/manifest.webmanifest",
   appleWebApp:{capable:true,title:"Jubilant",statusBarStyle:"default"},
   icons: {
-    icon: [{ url: "/brand/jubilant-mark-v2.svg", type: "image/svg+xml" }, {url:"/brand/jubilant-icon-192-v2.png", sizes:"192x192",type:"image/png"}],
-    shortcut: "/brand/jubilant-mark-v2.svg",
-    apple: [{url:"/brand/jubilant-icon-180-v2.png",sizes:"180x180",type:"image/png"}],
+    icon: [{ url: "/brand/jubilant-mark-v3.svg", type: "image/svg+xml" }, {url:"/brand/jubilant-icon-192-v3.png", sizes:"192x192",type:"image/png"}],
+    shortcut: "/brand/jubilant-mark-v3.svg",
+    apple: [{url:"/brand/jubilant-icon-180-v3.png",sizes:"180x180",type:"image/png"}],
   },
   ...(process.env.NEXT_PUBLIC_SITE_URL
     ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) }

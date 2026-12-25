@@ -12,5 +12,8 @@ for(const n of [180,192,512]){
  await icon.png().toFile(fileURLToPath(new URL("jubilant-icon-"+n+"-v3.png",dir)));
 }
 const inset=await sharp(rounded).resize(344,344).png().toBuffer();
-await sharp({create:{width:512,height:512,channels:3,background:"#071e35"}}).composite([{input:inset,left:84,top:84}]).png().toFile(fileURLToPath(new URL("jubilant-maskable-v3.png",dir)));
+// Composite first: Sharp may introduce an alpha channel during compositing.
+const composed=await sharp({create:{width:512,height:512,channels:3,background:"#071e35"}}).composite([{input:inset,left:84,top:84}]).png().toBuffer();
+// A second pipeline flattens the final pixels, ensuring a fully opaque RGB maskable icon.
+await sharp(composed).flatten({background:"#071e35"}).removeAlpha().png().toFile(fileURLToPath(new URL("jubilant-maskable-v4.png",dir)));
 console.log("Approved Jubilant artwork: generated rounded PWA and Apple icons.");

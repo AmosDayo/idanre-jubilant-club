@@ -185,3 +185,17 @@ body:has(.ijc-nav) :is(table,.money-grid strong,.role-stat-grid strong,.finance-
 @media(max-width:540px){.public-site .public-premium-header .public-header-inner{padding:10px 12px;gap:8px;min-height:64px}.public-premium-header .public-brand{gap:7px!important}.public-premium-header .public-brand .serif{font-size:15px;white-space:normal}.public-premium-header .public-brand>div:first-child{width:34px;height:34px}.public-premium-header .public-brand>div:last-child>div:last-child{font-size:8px;letter-spacing:.08em}.public-account-actions{gap:5px}.public-notification-trigger,.public-mobile-workspace,.public-mobile-menu-trigger{width:40px;min-height:44px}}
 @media(max-width:340px){.public-premium-header .public-brand>div:last-child>div:last-child{display:none}.public-premium-header .public-brand .serif{font-size:14px}.public-account-actions{gap:3px}}
 @media(prefers-reduced-motion:reduce){.public-premium-header *{transition:none!important}}
+
+/* Simplified signed-in public menus. The body-mounted drawer is not constrained
+   by the sticky header or the shared modal max-width rule. */
+body>.public-mobile-drawer[aria-modal="true"]{position:fixed;inset:0!important;width:100%!important;max-width:none!important;min-width:0;height:100dvh;max-height:none!important;box-sizing:border-box;margin:0!important;border:0;border-radius:0;z-index:1000;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#17384a,#102b3f 50%);color:#fff}
+body[data-public-navigation-open="true"] :is(.chat-launch,.chat-window){display:none!important}
+.public-mobile-drawer :is(a,button):focus-visible{outline:2px solid #d6bd7a;outline-offset:3px}
+.public-mobile-signout-panel{margin-top:auto;padding-top:16px;border-top:1px solid #ffffff24}
+.public-mobile-signout{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:1px solid #fca5a54a;border-radius:11px;padding:12px 14px;background:#ffffff06;color:#fecaca;text-align:left;font-weight:600;font-size:14px;cursor:pointer}
+.public-mobile-signout span{flex:1}.public-mobile-signout:hover:not(:disabled){background:#ef44441a;border-color:#fca5a5}
+.public-mobile-signout:disabled,.public-account-signout:disabled{opacity:.55;cursor:wait}
+.public-account-signout-footer{margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0}
+.public-account-signout{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:10px 12px;color:#b91c1c;text-align:left;font-size:14px;font-weight:600;cursor:pointer}
+.public-account-signout:hover:not(:disabled){background:#fef2f2}
+.public-account-menu{width:280px}

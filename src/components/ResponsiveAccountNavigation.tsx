@@ -20,7 +20,7 @@ export default function ResponsiveAccountNavigation(props: Props) {
       <Bell size={21} aria-hidden="true"/>{unreadCount>0&&<span aria-hidden="true">{unreadCount>99?"99+":unreadCount}</span>}
     </Link>}
     {props.userId&&<Link className="public-mobile-workspace" href={props.isAdmin?"/admin":"/dashboard"} aria-label={props.isAdmin?"Admin workspace":"Dashboard"}><LayoutDashboard size={20} aria-hidden="true"/></Link>}
-    <div className="public-desktop-account"><HomeAccountMenu {...props} unreadCount={unreadCount}/></div>
-    <div className="public-mobile-account"><MobileNavigation {...props} unreadCount={unreadCount}/></div>
+    <div className="public-desktop-account"><HomeAccountMenu {...props}/></div>
+    <div className="public-mobile-account"><MobileNavigation {...props}/></div>
   </div>;
 }

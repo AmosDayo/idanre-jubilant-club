@@ -7,19 +7,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Bell,
   ChevronDown,
-  CircleDollarSign,
-  LayoutDashboard,
   LogOut,
-  Settings,
   UserRound,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
   userId?: string;
-  unreadCount: number;
   isAdmin?: boolean;
   name?: string | null;
   email?: string | null;
@@ -28,7 +23,6 @@ type Props = {
 
 export default function HomeAccountMenu({
   userId,
-  unreadCount,
   isAdmin = false,
   name,
   email,
@@ -154,88 +148,6 @@ export default function HomeAccountMenu({
           )}
           </div>
         </div>
-        <nav aria-label="Account options" className="py-1">
-          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            {local(isAdmin ? "Workspace" : "Club")}
-          </p>
-          <div>
-            <Link
-              href={isAdmin ? "/admin" : "/dashboard"}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
-            >
-              <LayoutDashboard
-                size={17}
-                aria-hidden="true"
-                className="text-slate-500"
-              />
-              {local(isAdmin ? "Admin overview" : "Dashboard")}
-            </Link>
-            <Link
-              href={`/members/${userId}#member-overview`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
-            >
-              <UserRound
-                size={17}
-                aria-hidden="true"
-                className="text-slate-500"
-              />
-              {local("My profile")}
-            </Link>
-            <Link
-              href={isAdmin ? "/dashboard/finance" : "/dashboard/ledger"}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
-            >
-              <CircleDollarSign
-                size={17}
-                aria-hidden="true"
-                className="text-slate-500"
-              />
-              {local(isAdmin ? "Club finances" : "My finances")}
-            </Link>
-          </div>
-          <div className="my-1 border-t border-slate-100" />
-          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            {local("My Account")}
-          </p>
-          <div>
-            <Link
-              href="/dashboard/notifications"
-              onClick={() => setOpen(false)}
-              aria-label={
-                unreadCount > 0
-                  ? `Notifications, ${unreadCount} unread`
-                  : undefined
-              }
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
-            >
-              <Bell size={17} aria-hidden="true" className="text-slate-500" />
-              {local("Notifications")}
-              {unreadCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950"
-                >
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </Link>
-            <Link
-              href="/dashboard/settings"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50"
-            >
-              <Settings
-                size={17}
-                aria-hidden="true"
-                className="text-slate-500"
-              />
-              {local("Settings")}
-            </Link>
-          </div>
-        </nav>
         {error && (
           <p
             role="alert"
@@ -244,15 +156,15 @@ export default function HomeAccountMenu({
             {local(error)}
           </p>
         )}
-        <div className="mt-1 border-t border-slate-100 pt-1">
+        <div className="public-account-signout-footer">
           <button
             type="button"
             disabled={signingOut}
             onClick={() => void signOut()}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-60"
+            className="public-account-signout"
           >
             <LogOut size={17} aria-hidden="true" />
-            {local(signingOut ? "Signing out…" : "Sign out")}
+            <span>{local(signingOut ? "Signing out…" : "Sign out")}</span>
           </button>
         </div>
       </div>

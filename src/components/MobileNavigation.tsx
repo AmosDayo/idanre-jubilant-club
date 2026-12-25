@@ -5,17 +5,14 @@ import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  Bell,
   ArrowRight,
   ChevronRight,
-  CircleDollarSign,
   LayoutDashboard,
   LogOut,
   Menu,
-  Settings,
-  UserRound,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +21,6 @@ import { publicNavDetails, publicNavGroups } from "@/components/public-nav-detai
 type Props = {
   links: Array<{ label: string; href: string; current?: boolean }>;
   userId?: string;
-  unreadCount: number;
   isAdmin?: boolean;
   name?: string | null;
   email?: string | null;
@@ -34,7 +30,6 @@ type Props = {
 export default function MobileNavigation({
   links,
   userId,
-  unreadCount,
   isAdmin = false,
   name,
   email,
@@ -54,6 +49,11 @@ export default function MobileNavigation({
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.body.dataset.publicNavigationOpen = "true";
+    // Isolate the modal from the rest of the page, including floating controls.
+    const siblings = Array.from(document.body.children).filter((node):node is HTMLElement=>node instanceof HTMLElement && node!==drawerRef.current && !["SCRIPT","STYLE","LINK"].includes(node.tagName));
+    const previouslyInert = siblings.map(node=>[node,node.inert] as const);
+    for(const [node] of previouslyInert) node.inert=true;
     drawerRef.current?.querySelector<HTMLElement>("button, a[href]")?.focus();
     const desktop = window.matchMedia("(min-width: 1024px)");
     const onResize = () => { if(desktop.matches) setOpen(false); };
@@ -62,7 +62,7 @@ export default function MobileNavigation({
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
-        buttonRef.current?.focus();
+        requestAnimationFrame(()=>buttonRef.current?.focus());
         return;
       }
       if (event.key !== "Tab") return;
@@ -84,7 +84,7 @@ export default function MobileNavigation({
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("keydown", onKeyDown); desktop.removeEventListener("change", onResize); document.body.style.overflow = previousOverflow; };
+    return () => { document.removeEventListener("keydown", onKeyDown); desktop.removeEventListener("change", onResize); document.body.style.overflow = previousOverflow; delete document.body.dataset.publicNavigationOpen; for(const [node,inert] of previouslyInert) node.inert=inert; };
   }, [open]);
 
   async function signOut() {
@@ -107,7 +107,7 @@ export default function MobileNavigation({
 
   function closeDrawer() {
     setOpen(false);
-    buttonRef.current?.focus();
+    requestAnimationFrame(()=>buttonRef.current?.focus());
   }
 
   return (
@@ -127,9 +127,8 @@ export default function MobileNavigation({
           <Menu size={18} aria-hidden="true" />
         )}
       </button>
-      <div
-        hidden={!open}
-        className="public-mobile-drawer fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-slate-950 text-white"
+      {open && createPortal(<div
+        className="public-mobile-drawer fixed inset-0 overflow-y-auto overscroll-contain text-white"
         ref={drawerRef}
         id="mobile-primary-navigation"
         role="dialog"
@@ -172,79 +171,10 @@ export default function MobileNavigation({
 
           <section
             aria-label={userId ? "Your account" : "Member access"}
-            className="public-mobile-account-panel mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4"
+            className={userId?"public-mobile-signout-panel":"public-mobile-account-panel mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4"}
           >
             {userId ? (
               <>
-                <nav
-                  aria-label={
-                    isAdmin
-                      ? "Administrator account navigation"
-                      : "Member account navigation"
-                  }
-                  className="grid gap-1"
-                >
-                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                    {local(isAdmin ? "Workspace" : "Club")}
-                  </p>
-                  <Link
-                    href={isAdmin ? "/admin" : "/dashboard"}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
-                  >
-                    <LayoutDashboard size={18} aria-hidden="true" />
-                    {local(isAdmin ? "Admin overview" : "Dashboard")}
-                  </Link>
-                  <Link
-                    href={`/members/${userId}#member-overview`}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
-                  >
-                    <UserRound size={18} aria-hidden="true" />
-                    {local("My profile")}
-                  </Link>
-                  <Link
-                    href={isAdmin ? "/dashboard/finance" : "/dashboard/ledger"}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
-                  >
-                    <CircleDollarSign size={18} aria-hidden="true" />
-                    {local(isAdmin ? "Club finances" : "My finances")}
-                  </Link>
-                  <div className="my-2 border-t border-white/10" />
-                  <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                    {local("My Account")}
-                  </p>
-                  <Link
-                    href="/dashboard/notifications"
-                    onClick={() => setOpen(false)}
-                    aria-label={
-                      unreadCount > 0
-                        ? `Notifications, ${unreadCount} unread`
-                        : undefined
-                    }
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
-                  >
-                    <Bell size={18} aria-hidden="true" />
-                    {local("Notifications")}
-                    {unreadCount > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold text-slate-950"
-                      >
-                        {unreadCount > 99 ? "99+" : unreadCount}
-                      </span>
-                    )}
-                  </Link>
-                  <Link
-                    href="/dashboard/settings"
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-white/10"
-                  >
-                    <Settings size={18} aria-hidden="true" />
-                    {local("Settings")}
-                  </Link>
-                </nav>
                 {error && (
                   <p
                     role="alert"
@@ -257,10 +187,10 @@ export default function MobileNavigation({
                   type="button"
                   disabled={signingOut}
                   onClick={() => void signOut()}
-                  className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 pt-3 text-left text-sm text-red-200 hover:bg-red-950/40 disabled:opacity-60"
+                  className="public-mobile-signout"
                 >
                   <LogOut size={18} aria-hidden="true" />
-                  {local(signingOut ? "Signing out…" : "Sign out")}
+                  <span>{local(signingOut ? "Signing out…" : "Sign out")}</span><ArrowRight size={17} aria-hidden="true"/>
                 </button>
               </>
             ) : (
@@ -283,7 +213,7 @@ export default function MobileNavigation({
             )}
           </section>
         </div>
-      </div>
+      </div>, document.body)}
     </>
   );
 }

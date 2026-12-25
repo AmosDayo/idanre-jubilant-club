@@ -4,3 +4,17 @@ const read=p=>readFileSync(p,"utf8"),site=read("src/components/PublicSite.tsx"),
 assert.match(site,/public-premium-header/);assert.match(site,/public-nav-tier/);assert.match(site,/public-nav-cta/);assert.match(site,/accountProfile\?\.role === "admin" \? "\/admin" : "\/dashboard"/);assert.match(account,/useUnreadNotificationCount\(props.userId\)/);assert.match(account,/href="\/dashboard\/notifications"/);assert.match(mobile,/public-mobile-welcome/);assert.match(mobile,/document.body.style.overflow = previousOverflow/);assert.match(mobile,/event.key === "Escape"/);assert.match(menu,/supabase.auth.signOut\(\)/);assert.match(disclosure,/pointerdown/);assert.match(disclosure,/ChevronDown/);assert.match(css,/\.public-premium-header\{position:sticky/);assert.match(css,/summary::after/);assert.match(css,/@media\(min-width:1024px\)/);
 for(const path of ["/","/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances","/club/membership","/club/contact"])assert.ok(details.includes('"'+path+'"'));
 console.log("Premium public navigation structure, routes and accessibility contracts passed.");
+
+assert.doesNotMatch(menu,/local\("My Account"\)|local\("My profile"\)|href="\/dashboard\/settings"|href="\/dashboard\/notifications"/);
+assert.doesNotMatch(mobile,/local\("My Account"\)|local\("My profile"\)|href="\/dashboard\/settings"|href="\/dashboard\/notifications"/);
+assert.match(menu,/public-account-signout/);
+assert.match(mobile,/public-mobile-signout/);
+assert.match(mobile,/supabase\.auth\.signOut\(\)/);
+assert.match(mobile,/createPortal\(<div/);
+assert.match(mobile,/document\.body\.dataset\.publicNavigationOpen = "true"/);
+assert.match(mobile,/previouslyInert/);
+assert.match(css,/body>\.public-mobile-drawer\[aria-modal="true"\][^\n]*max-width:none!important/);
+assert.match(css,/body\[data-public-navigation-open="true"\] :is\(\.chat-launch,\.chat-window\)\{display:none!important\}/);
+assert.match(mobile,/href=\{isAdmin\?"\/admin":"\/dashboard"\}/);
+assert.match(mobile,/href="\/login"/);assert.match(mobile,/href="\/signup"/);
+console.log("Simplified signed-in menus and full-screen drawer contracts passed.");

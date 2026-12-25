@@ -318,9 +318,9 @@ export default async function PublicSite({
         <SiteText>Skip to main content</SiteText>
       </a>
       <header className="public-header public-premium-header w-full text-white">
-          <div className="public-header-inner mx-auto max-w-7xl">
+          <div className="public-header-inner public-header-single-row mx-auto">
             <Link href="/" className="public-brand flex items-center gap-3">
-              <div className="club-brand-frame"><ClubMark size={56}/></div>
+              <div className="club-brand-frame"><ClubMark size={64}/></div>
               <div>
                 <div className="serif text-lg leading-tight">
                   Idanre Jubilant Club
@@ -330,17 +330,7 @@ export default async function PublicSite({
                 </div>
               </div>
             </Link>
-            <ResponsiveAccountNavigation
-              links={publicNavigationLinks}
-              userId={user?.id}
-              isAdmin={accountProfile?.role === "admin"}
-              name={accountProfile?.full_name || user?.user_metadata?.full_name}
-              email={user?.email}
-              avatarUrl={accountAvatarUrl}
-            />
-          </div>
-          <div className="public-nav-tier">
-            <nav aria-label="Main navigation" className="public-desktop-nav mx-auto max-w-7xl">
+            <nav aria-label="Main navigation" className="public-desktop-nav">
                 <Link href="/" aria-current={!section?"page":undefined}><SiteText>Home</SiteText></Link>
                 {[
                   ["Discover",["about","leadership","projects"]],
@@ -364,11 +354,21 @@ export default async function PublicSite({
                 ))}
                 <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}><SiteText>Membership</SiteText></Link>
                 <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}><SiteText>Contact</SiteText></Link>
+            </nav>
+            <div className="public-header-actions">
               <Link className="public-nav-cta" href={user?.id ? (accountProfile?.role === "admin" ? "/admin" : "/dashboard") : "/signup"}>
                 {user?.id && <LayoutDashboard size={17} aria-hidden="true"/>}
                 <SiteText>{user?.id ? (accountProfile?.role === "admin" ? "Admin workspace" : "Dashboard") : "Apply for membership"}</SiteText><ArrowRight size={16} aria-hidden="true"/>
               </Link>
-            </nav>
+            <ResponsiveAccountNavigation
+              links={publicNavigationLinks}
+              userId={user?.id}
+              isAdmin={accountProfile?.role === "admin"}
+              name={accountProfile?.full_name || user?.user_metadata?.full_name}
+              email={user?.email}
+              avatarUrl={accountAvatarUrl}
+            />
+            </div>
           </div>
         </header>
         <div className={section ? undefined : "public-home-top"}>

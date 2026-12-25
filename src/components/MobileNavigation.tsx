@@ -56,7 +56,7 @@ export default function MobileNavigation({
     const previouslyInert = siblings.map(node=>[node,node.inert] as const);
     for(const [node] of previouslyInert) node.inert=true;
     drawerRef.current?.querySelector<HTMLElement>("button, a[href]")?.focus();
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 1200px)");
     const onResize = () => { if(desktop.matches) setOpen(false); };
     desktop.addEventListener("change", onResize);
     function onKeyDown(event: KeyboardEvent) {

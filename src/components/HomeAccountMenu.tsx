@@ -120,7 +120,7 @@ export default function HomeAccountMenu({
             <span aria-hidden>{initials}</span>
           )}
         </span>
-        <span className="min-w-0">
+        <span className="public-account-identity min-w-0">
           <span className="block truncate text-xs font-semibold sm:text-sm">
             {displayName}
           </span>

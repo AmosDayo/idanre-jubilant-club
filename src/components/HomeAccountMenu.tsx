@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowUpRight,
   ChevronDown,
+  LayoutDashboard,
   LogOut,
   UserRound,
 } from "lucide-react";
@@ -156,6 +158,11 @@ export default function HomeAccountMenu({
             {local(error)}
           </p>
         )}
+        <Link className="public-account-workspace" href={isAdmin ? "/admin" : "/dashboard"} onClick={() => setOpen(false)}>
+          <LayoutDashboard size={19} aria-hidden="true"/>
+          <span>{local(isAdmin ? "Admin workspace" : "My dashboard")}</span>
+          <ArrowUpRight size={16} aria-hidden="true"/>
+        </Link>
         <div className="public-account-signout-footer">
           <button
             type="button"

@@ -11,7 +11,7 @@ import {
   Landmark,
   Play,
   CalendarDays,
-  ArrowUpRight, LayoutDashboard,
+  ArrowUpRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import ResponsiveAccountNavigation from "@/components/ResponsiveAccountNavigation";
@@ -356,10 +356,9 @@ export default async function PublicSite({
                 <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}><SiteText>Contact</SiteText></Link>
             </nav>
             <div className="public-header-actions">
-              <Link className="public-nav-cta" href={user?.id ? (accountProfile?.role === "admin" ? "/admin" : "/dashboard") : "/signup"}>
-                {user?.id && <LayoutDashboard size={17} aria-hidden="true"/>}
-                <SiteText>{user?.id ? (accountProfile?.role === "admin" ? "Admin workspace" : "Dashboard") : "Apply for membership"}</SiteText><ArrowRight size={16} aria-hidden="true"/>
-              </Link>
+              {!user?.id && <Link className="public-nav-cta" href="/signup">
+                <SiteText>Apply for membership</SiteText><ArrowRight size={16} aria-hidden="true"/>
+              </Link>}
             <ResponsiveAccountNavigation
               links={publicNavigationLinks}
               userId={user?.id}

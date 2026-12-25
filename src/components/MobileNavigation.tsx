@@ -161,7 +161,7 @@ export default function MobileNavigation({
               <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">{avatarUrl?<Image src={avatarUrl} alt="" fill sizes="48px" unoptimized className="object-cover"/>:displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()}</span>
               <div className="min-w-0"><p className="public-mobile-welcome-caption">{local("Welcome back")}</p><strong className="block truncate">{displayName}</strong><p className="public-mobile-welcome-caption">{local(isAdmin?"Admin workspace":"Member portal")}</p></div>
             </div>
-            <Link className="public-mobile-dashboard" href={isAdmin?"/admin":"/dashboard"} onClick={()=>setOpen(false)}><LayoutDashboard size={19} aria-hidden="true"/>{local(isAdmin?"Admin workspace":"Dashboard")}<ArrowRight size={18} aria-hidden="true"/></Link>
+            <Link className="public-mobile-dashboard" href={isAdmin?"/admin":"/dashboard"} onClick={()=>setOpen(false)}><LayoutDashboard size={19} aria-hidden="true"/>{local(isAdmin?"Admin workspace":"My dashboard")}<ArrowRight size={18} aria-hidden="true"/></Link>
           </div>}
           <nav aria-label={local("Public site navigation")} lang={language} className="public-mobile-links">
             {publicNavGroups.map(group=><div key={group.label} className="public-mobile-nav-group">

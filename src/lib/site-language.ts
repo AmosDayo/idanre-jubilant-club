@@ -194,6 +194,7 @@ const yoruba: Readonly<Record<string, string>> = {
   "Close navigation": "Pa àkójọ ọ̀nà",
   "Workspace": "Ibi iṣẹ́",
   "Dashboard": "Ojú-ewé àkópọ̀",
+  "My dashboard": "Ojú-ewé àkópọ̀ mi",
   "Management portal": "Ojúlé ìṣàkóso",
   "Member portal": "Ojúlé ọmọ ẹgbẹ́",
   "Quick access": "Ọ̀nà kúkúrú",

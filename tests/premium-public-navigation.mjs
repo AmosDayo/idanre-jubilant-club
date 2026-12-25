@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8"),site=read("src/components/PublicSite.tsx"),account=read("src/components/ResponsiveAccountNavigation.tsx"),mobile=read("src/components/MobileNavigation.tsx"),disclosure=read("src/components/PublicNavigationDisclosure.tsx"),menu=read("src/components/HomeAccountMenu.tsx"),css=read("src/app/public-experience.css"),details=read("src/components/public-nav-details.ts");
-assert.match(site,/public-premium-header/);assert.match(site,/public-header-single-row/);assert.doesNotMatch(site,/public-nav-tier/);assert.match(site,/public-nav-cta/);assert.match(site,/accountProfile\?\.role === "admin" \? "\/admin" : "\/dashboard"/);assert.match(account,/useUnreadNotificationCount\(props.userId\)/);assert.match(account,/href="\/dashboard\/notifications"/);assert.match(mobile,/public-mobile-welcome/);assert.match(mobile,/document.body.style.overflow = previousOverflow/);assert.match(mobile,/event.key === "Escape"/);assert.match(menu,/supabase.auth.signOut\(\)/);assert.match(disclosure,/pointerdown/);assert.match(disclosure,/ChevronDown/);assert.match(css,/\.public-premium-header\{position:sticky/);assert.match(css,/summary::after/);assert.match(css,/@media\(min-width:1200px\)/);
+assert.match(site,/public-premium-header/);assert.match(site,/public-header-single-row/);assert.doesNotMatch(site,/public-nav-tier/);assert.match(site,/public-nav-cta/);assert.match(site,/isAdmin=\{accountProfile\?\.role === "admin"\}/);assert.match(account,/useUnreadNotificationCount\(props.userId\)/);assert.match(account,/href="\/dashboard\/notifications"/);assert.match(mobile,/public-mobile-welcome/);assert.match(mobile,/document.body.style.overflow = previousOverflow/);assert.match(mobile,/event.key === "Escape"/);assert.match(menu,/supabase.auth.signOut\(\)/);assert.match(disclosure,/pointerdown/);assert.match(disclosure,/ChevronDown/);assert.match(css,/\.public-premium-header\{position:sticky/);assert.match(css,/summary::after/);assert.match(css,/@media\(min-width:1200px\)/);
 for(const path of ["/","/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances","/club/membership","/club/contact"])assert.ok(details.includes('"'+path+'"'));
 console.log("Premium public navigation structure, routes and accessibility contracts passed.");
 
@@ -31,3 +31,18 @@ assert.match(mobile,/matchMedia\("\(min-width: 1200px\)"\)/);
 assert.match(css,/\.public-premium-header \.public-account-identity\{display:none\}/);
 assert.match(menu,/public-account-identity/);
 console.log("Single-tier desktop header, adaptive breakpoint and preserved account actions passed.");
+
+assert.match(header,/\{!user\?\.id && <Link className="public-nav-cta" href="\/signup">/);
+assert.doesNotMatch(header,/href=\{user\?\.id \?/);
+assert.doesNotMatch(account,/public-mobile-workspace|LayoutDashboard/);
+assert.match(account,/href="\/dashboard\/notifications"/);
+assert.match(menu,/<Link className="public-account-workspace" href=\{isAdmin \? "\/admin" : "\/dashboard"\} onClick=\{\(\) => setOpen\(false\)\}>/);
+assert.match(menu,/local\(isAdmin \? "Admin workspace" : "My dashboard"\)/);
+assert.ok(menu.indexOf('className="public-account-workspace"')<menu.indexOf('className="public-account-signout-footer"'));
+assert.equal((menu.match(/href=\{isAdmin \? "\/admin" : "\/dashboard"\}/g)||[]).length,1);
+assert.equal((mobile.match(/href=\{isAdmin\?"\/admin":"\/dashboard"\}/g)||[]).length,1);
+assert.match(mobile,/local\(isAdmin\?"Admin workspace":"My dashboard"\)/);
+assert.match(read("src/lib/site-language.ts"),/"My dashboard":/);
+assert.match(css,/\.public-account-menu \.public-account-workspace\{[^}]*min-height:48px/);
+assert.match(css,/\.public-account-menu \.public-account-workspace:focus-visible/);
+console.log("Role-specific workspace access, visitor application CTA, notification bell and deduplicated mobile header passed.");

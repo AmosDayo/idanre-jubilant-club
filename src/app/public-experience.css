@@ -137,10 +137,10 @@ body:has(.ijc-nav) :is(table,.money-grid strong,.role-stat-grid strong,.finance-
 .public-premium-header .public-brand>div:last-child>div:last-child{color:#d6bd7a;letter-spacing:.18em;margin-top:4px}
 .public-account-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:none}
 .public-desktop-account{display:none}.public-mobile-account{display:block}
-.public-signin,.public-notification-trigger,.public-mobile-workspace,.public-mobile-menu-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#fff;border:1px solid #ffffff30;background:#ffffff08;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;text-decoration:none}
-.public-notification-trigger,.public-mobile-workspace,.public-mobile-menu-trigger{width:44px;padding:0;position:relative;flex:none}
+.public-signin,.public-notification-trigger,.public-mobile-menu-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#fff;border:1px solid #ffffff30;background:#ffffff08;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;text-decoration:none}
+.public-notification-trigger,.public-mobile-menu-trigger{width:44px;padding:0;position:relative;flex:none}
 .public-notification-trigger>span{position:absolute;right:-4px;top:-5px;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:#d6bd7a;color:#102b3f;font-size:10px;font-weight:750;display:grid;place-items:center;border:1px solid #102b3f}
-.public-signin:hover,.public-notification-trigger:hover,.public-mobile-workspace:hover,.public-mobile-menu-trigger:hover{background:#ffffff15;border-color:#d6bd7a}
+.public-signin:hover,.public-notification-trigger:hover,.public-mobile-menu-trigger:hover{background:#ffffff15;border-color:#d6bd7a}
 .public-header-actions{display:flex;align-items:center;gap:10px;flex:none;min-width:0}
 .public-premium-header .public-desktop-nav{display:none;align-items:center;justify-content:center;gap:2px;min-width:0}
 .public-premium-header .public-desktop-nav>a:not(.public-nav-cta),.public-premium-header .public-nav-group>summary{position:relative;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;font-size:14px;font-weight:550;color:#e9f0f5;border-radius:8px;text-decoration:none}
@@ -180,9 +180,9 @@ body:has(.ijc-nav) :is(table,.money-grid strong,.role-stat-grid strong,.finance-
 .public-mobile-link:hover,.public-mobile-link[aria-current=page]{background:#ffffff0d;border-color:#d6bd7a55;color:#f2d997}
 .public-mobile-account-panel nav a:hover{background:#ffffff12}
 .public-site .public-main :is(section,[id]){scroll-margin-top:100px}
-@media(min-width:1200px){.public-premium-header .public-desktop-nav,.public-premium-header .public-nav-cta{display:flex}.public-desktop-account{display:block}.public-mobile-account,.public-mobile-workspace{display:none}}
+@media(min-width:1200px){.public-premium-header .public-desktop-nav,.public-premium-header .public-nav-cta{display:flex}.public-desktop-account{display:block}.public-mobile-account{display:none}}
 @media(max-width:1199px){.public-site .public-premium-header .public-header-inner{min-height:70px;padding:12px 16px}.public-premium-header .public-brand .serif{font-size:18px}.public-premium-header .public-brand>div:first-child{width:42px;height:42px}.public-site .public-main :is(section,[id]){scroll-margin-top:85px}}
-@media(max-width:540px){.public-site .public-premium-header .public-header-inner{padding:10px 12px;gap:8px;min-height:64px}.public-premium-header .public-brand{gap:7px!important}.public-premium-header .public-brand .serif{font-size:15px;white-space:normal}.public-premium-header .public-brand>div:first-child{width:34px;height:34px}.public-premium-header .public-brand>div:last-child>div:last-child{font-size:8px;letter-spacing:.08em}.public-account-actions{gap:5px}.public-notification-trigger,.public-mobile-workspace,.public-mobile-menu-trigger{width:40px;min-height:44px}}
+@media(max-width:540px){.public-site .public-premium-header .public-header-inner{padding:10px 12px;gap:8px;min-height:64px}.public-premium-header .public-brand{gap:7px!important}.public-premium-header .public-brand .serif{font-size:15px;white-space:normal}.public-premium-header .public-brand>div:first-child{width:34px;height:34px}.public-premium-header .public-brand>div:last-child>div:last-child{font-size:8px;letter-spacing:.08em}.public-account-actions{gap:5px}.public-notification-trigger,.public-mobile-menu-trigger{width:40px;min-height:44px}}
 @media(max-width:340px){.public-premium-header .public-brand>div:last-child>div:last-child{display:none}.public-premium-header .public-brand .serif{font-size:14px}.public-account-actions{gap:3px}}
 @media(prefers-reduced-motion:reduce){.public-premium-header *{transition:none!important}}
 
@@ -264,3 +264,11 @@ body[data-public-navigation-open="true"] :is(.chat-launch,.chat-window){display:
 .public-site .public-home-top{min-height:calc(100svh - 90px)!important}
 @media(max-width:1199px){.public-site .public-home-top{min-height:calc(100svh - 72px)!important}}
 @media(max-width:540px){.public-site .public-home-top{min-height:calc(100svh - 66px)!important}}
+
+/* Keep workspace access within the account dropdown; the public header stays uncluttered. */
+.public-account-menu .public-account-workspace{display:flex;align-items:center;gap:11px;min-height:48px;padding:11px 12px;margin:10px 0 2px;border:1px solid #102b3f;border-radius:9px;background:#102b3f;color:#fff;font-size:14px;font-weight:650;line-height:1.4;text-decoration:none}
+.public-account-menu .public-account-workspace span{flex:1;min-width:0;overflow-wrap:break-word}
+.public-account-menu .public-account-workspace svg{flex:none;color:#d6bd7a}
+.public-account-menu .public-account-workspace:hover{background:#183c50;color:#fff;border-color:#d6bd7a}
+.public-account-menu .public-account-workspace:focus-visible{outline:2px solid #947123;outline-offset:2px}
+.public-account-menu .public-account-signout-footer{margin-top:8px}

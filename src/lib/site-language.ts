@@ -1,6 +1,12 @@
 import type { SiteLanguage } from "./accessibility";
 
 const yoruba: Readonly<Record<string, string>> = {
+  "Our heritage, mission and values": "Àṣà wa, ète wa àti àwọn ìlànà wa",
+  "Meet our executive officers": "Pàdé àwọn aláṣẹ ẹgbẹ́ wa",
+  "Our initiatives and community impact": "Àwọn iṣẹ́ wa àti ipa wọn lórí àwùjọ",
+  "Club news and upcoming gatherings": "Ìròyìn ẹgbẹ́ àti àwọn ìpàdé tó ń bọ̀",
+  "Moments from our club": "Àwọn àkókò pàtàkì nínú ẹgbẹ́ wa",
+  "Published financial information": "Àlàyé ìṣúná tí a tẹ̀ jáde",
   "Welfare requests & history": "Ìbéèrè ìrànlọ́wọ́ àti àkọsílẹ̀",
   "Request support privately and follow the outcome here.": "Béèrè fún ìrànlọ́wọ́ ní ìkọ̀kọ̀, kí o sì wo àbájáde rẹ níbí.",
   "Request welfare support": "Béèrè fún ìrànlọ́wọ́",

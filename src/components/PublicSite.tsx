@@ -10,11 +10,13 @@ import {
   Landmark,
   Play,
   CalendarDays,
+  ArrowUpRight, LayoutDashboard,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import ResponsiveAccountNavigation from "@/components/ResponsiveAccountNavigation";
 import PublicContactIconLink from "@/components/PublicContactIconLink";
 import PublicNavigationDisclosure from "@/components/PublicNavigationDisclosure";
+import { publicNavDetails } from "@/components/public-nav-details";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 import { formatClubEventDateTime } from "@/lib/club-event-datetime";
 
@@ -314,15 +316,8 @@ export default async function PublicSite({
       <a className="skip-link" href={section ? "#main-content" : "#homepage-title"}>
         <SiteText>Skip to main content</SiteText>
       </a>
-      <div
-        className={
-          section
-            ? undefined
-            : "public-home-top"
-        }
-      >
-        <header className="public-header relative z-10 w-full border-b border-white/15 bg-[#102b3f] text-white">
-          <div className="public-header-inner mx-auto flex max-w-7xl items-center gap-4">
+      <header className="public-header public-premium-header w-full text-white">
+          <div className="public-header-inner mx-auto max-w-7xl">
             <Link href="/" className="public-brand flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#d6bd7a] text-[#e4cf98] serif text-xl">
                 {info.crest?.startsWith("https://") ? (
@@ -346,39 +341,48 @@ export default async function PublicSite({
                 </div>
               </div>
             </Link>
-            <div className="ml-auto flex min-w-0 items-center justify-end gap-4">
-              <nav aria-label="Main navigation" className="public-desktop-nav">
+            <ResponsiveAccountNavigation
+              links={publicNavigationLinks}
+              userId={user?.id}
+              isAdmin={accountProfile?.role === "admin"}
+              name={accountProfile?.full_name || user?.user_metadata?.full_name}
+              email={user?.email}
+              avatarUrl={accountAvatarUrl}
+            />
+          </div>
+          <div className="public-nav-tier">
+            <nav aria-label="Main navigation" className="public-desktop-nav mx-auto max-w-7xl">
                 <Link href="/" aria-current={!section?"page":undefined}><SiteText>Home</SiteText></Link>
                 {[
                   ["Discover",["about","leadership","projects"]],
                   ["Explore",["events","gallery","finances"]],
                 ].map(([label, keys]) => (
-                  <PublicNavigationDisclosure key={label as string} label={label as string}>
-                    <div>
+                  <PublicNavigationDisclosure key={label as string} label={label as string} active={(keys as string[]).includes(section || "")}>
+                    <div className="public-nav-popover">
                       {publicNavigationLinks
                         .filter((item) => (keys as string[]).some((key) => item.href === "/club/" + key))
-                        .map((item) => (
-                          <Link key={item.href} href={item.href} aria-current={item.current ? "page" : undefined}>
-                            <SiteText>{item.label}</SiteText>
-                          </Link>
-                        ))}
+                        .map((item) => {
+                          const details = publicNavDetails(item.href);
+                          const Icon = details.icon;
+                          return <Link key={item.href} href={item.href} aria-current={item.current ? "page" : undefined}>
+                            <span className="public-nav-item-icon"><Icon size={20} aria-hidden="true"/></span>
+                            <span className="public-nav-item-copy"><strong><SiteText>{item.label}</SiteText></strong><small><SiteText>{details.description}</SiteText></small></span>
+                            <ArrowUpRight className="public-nav-item-arrow" size={15} aria-hidden="true"/>
+                          </Link>;
+                        })}
                     </div>
                   </PublicNavigationDisclosure>
                 ))}
                 <Link href="/club/membership" aria-current={section==="membership"?"page":undefined}><SiteText>Membership</SiteText></Link>
                 <Link href="/club/contact" aria-current={section==="contact"?"page":undefined}><SiteText>Contact</SiteText></Link>
-              </nav>
-              <ResponsiveAccountNavigation
-                links={publicNavigationLinks}
-                userId={user?.id}
-                isAdmin={accountProfile?.role === "admin"}
-                name={accountProfile?.full_name || user?.user_metadata?.full_name}
-                email={user?.email}
-                avatarUrl={accountAvatarUrl}
-              />
-            </div>
+              <Link className="public-nav-cta" href={user?.id ? (accountProfile?.role === "admin" ? "/admin" : "/dashboard") : "/signup"}>
+                {user?.id && <LayoutDashboard size={17} aria-hidden="true"/>}
+                <SiteText>{user?.id ? (accountProfile?.role === "admin" ? "Admin workspace" : "Dashboard") : "Apply for membership"}</SiteText><ArrowRight size={16} aria-hidden="true"/>
+              </Link>
+            </nav>
           </div>
         </header>
+        <div className={section ? undefined : "public-home-top"}>
         {!section && (
           <section
             aria-labelledby="homepage-title"

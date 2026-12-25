@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  ArrowRight,
+  ChevronRight,
   CircleDollarSign,
   LayoutDashboard,
   LogOut,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { publicNavDetails, publicNavGroups } from "@/components/public-nav-details";
 
 type Props = {
   links: Array<{ label: string; href: string; current?: boolean }>;
@@ -49,7 +52,12 @@ export default function MobileNavigation({
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     drawerRef.current?.querySelector<HTMLElement>("button, a[href]")?.focus();
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onResize = () => { if(desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", onResize);
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -76,7 +84,7 @@ export default function MobileNavigation({
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); desktop.removeEventListener("change", onResize); document.body.style.overflow = previousOverflow; };
   }, [open]);
 
   async function signOut() {
@@ -111,7 +119,7 @@ export default function MobileNavigation({
         aria-controls="mobile-primary-navigation"
         aria-label={local(open ? "Close site navigation" : "Open site navigation")}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/35 bg-slate-950/50 text-white hover:bg-slate-950/80"
+        className="public-mobile-menu-trigger"
       >
         {open ? (
           <X size={18} aria-hidden="true" />
@@ -148,52 +156,26 @@ export default function MobileNavigation({
             </button>
           </div>
 
-          <nav aria-label={local("Public site navigation")} lang={language} className="public-mobile-links grid gap-1 py-3">
-            {links.map(({ label, href, current }) => (
-              <a
-                key={`${label}-${href}`}
-                href={href}
-                aria-current={current ? "page" : undefined}
-                onClick={() => setOpen(false)}
-                className="rounded-xl border-l-[3px] border-transparent px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 hover:text-amber-300 aria-[current=page]:border-amber-300 aria-[current=page]:bg-amber-300/10 aria-[current=page]:text-amber-200"
-              >
-                {local(label)}
-              </a>
-            ))}
+          {userId&&<div className="public-mobile-welcome">
+            <div className="public-mobile-welcome-person">
+              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">{avatarUrl?<Image src={avatarUrl} alt="" fill sizes="48px" unoptimized className="object-cover"/>:displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()}</span>
+              <div className="min-w-0"><p className="public-mobile-welcome-caption">{local("Welcome back")}</p><strong className="block truncate">{displayName}</strong><p className="public-mobile-welcome-caption">{local(isAdmin?"Admin workspace":"Member portal")}</p></div>
+            </div>
+            <Link className="public-mobile-dashboard" href={isAdmin?"/admin":"/dashboard"} onClick={()=>setOpen(false)}><LayoutDashboard size={19} aria-hidden="true"/>{local(isAdmin?"Admin workspace":"Dashboard")}<ArrowRight size={18} aria-hidden="true"/></Link>
+          </div>}
+          <nav aria-label={local("Public site navigation")} lang={language} className="public-mobile-links">
+            {publicNavGroups.map(group=><div key={group.label} className="public-mobile-nav-group">
+              <p>{local(group.label)}</p>
+              {links.filter(item=>group.hrefs.includes(item.href)).map(({label,href,current})=>{const Icon=publicNavDetails(href).icon;return <Link key={href} href={href} aria-current={current?"page":undefined} onClick={()=>setOpen(false)} className="public-mobile-link"><Icon size={20} aria-hidden="true"/><span>{local(label)}</span><ChevronRight size={16} aria-hidden="true"/></Link>;})}
+            </div>)}
           </nav>
 
           <section
             aria-label={userId ? "Your account" : "Member access"}
-            className="mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4"
+            className="public-mobile-account-panel mt-auto rounded-2xl border border-white/15 bg-white/[.06] p-4"
           >
             {userId ? (
               <>
-                <div className="mb-3 flex items-center gap-3 border-b border-white/10 pb-4">
-                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">
-                    {avatarUrl ? (
-                      <Image
-                        src={avatarUrl}
-                        alt=""
-                        fill
-                        sizes="44px"
-                        unoptimized
-                        className="object-cover"
-                      />
-                    ) : (
-                      displayName.slice(0, 1).toUpperCase()
-                    )}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">
-                      {displayName}
-                    </span>
-                    {email && (
-                      <span className="block truncate text-xs text-white/70">
-                        {email}
-                      </span>
-                    )}
-                  </span>
-                </div>
                 <nav
                   aria-label={
                     isAdmin

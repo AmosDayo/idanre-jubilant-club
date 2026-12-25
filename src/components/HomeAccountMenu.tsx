@@ -44,7 +44,7 @@ export default function HomeAccountMenu({
   const router = useRouter();
   const signedIn = Boolean(userId);
   const displayName = name?.trim() || email?.split("@")[0] || "Member";
-  const initials = displayName.slice(0, 1).toUpperCase();
+  const initials = displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase();
 
   useEffect(() => {
     if (!open) return;
@@ -93,10 +93,10 @@ export default function HomeAccountMenu({
   if (!signedIn || !userId) {
     return (
       <Link
-        className="btn btn-outline !border-white/30 !bg-white/5 !px-3 !py-2 !text-sm !text-white hover:!bg-white/10 sm:!px-4 sm:!py-3"
+        className="public-signin"
         href="/login"
       >
-        {local("Member sign in")}
+        <UserRound size={18} aria-hidden="true"/>{local("Member sign in")}
       </Link>
     );
   }
@@ -110,7 +110,7 @@ export default function HomeAccountMenu({
         aria-expanded={open}
         aria-controls="homepage-account-menu"
         onClick={() => setOpen((current) => !current)}
-        className="flex max-w-48 items-center gap-2 rounded-full border border-white/25 bg-slate-950/35 py-1.5 pl-1.5 pr-2 text-left text-white shadow-sm backdrop-blur-sm transition hover:border-amber-300/70 hover:bg-slate-950/60 sm:max-w-56 sm:gap-2.5 sm:pr-3"
+        className="public-account-trigger"
       >
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">
           {avatarUrl ? (
@@ -143,13 +143,16 @@ export default function HomeAccountMenu({
       <div
         id="homepage-account-menu"
         hidden={!open}
-        className="absolute right-0 top-full z-50 mt-2 max-h-[min(28rem,calc(100dvh-6rem))] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white py-2 text-slate-900 shadow-2xl ring-1 ring-black/5"
+        className="public-account-menu"
       >
-        <div className="border-b border-slate-100 px-4 pb-3 pt-2">
-          <p className="truncate text-sm font-semibold">{displayName}</p>
+        <div className="public-account-menu-heading">
+          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-400 font-semibold text-slate-950">{avatarUrl?<Image src={avatarUrl} alt="" fill sizes="48px" unoptimized className="object-cover"/>:initials}</span>
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{displayName}</p>
+          <p className="public-account-role">{local(isAdmin ? "Admin workspace" : "Member portal")}</p>
           {email && (
             <p className="mt-0.5 truncate text-xs text-slate-500">{email}</p>
           )}
+          </div>
         </div>
         <nav aria-label="Account options" className="py-1">
           <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {spawnSync} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
+import {pathToFileURL} from "node:url";
+import {setTimeout as sleep} from "node:timers/promises";
 import ts from "typescript";
 // CI runner Chromium exercises actual browser Blob, WAV decoding and media APIs.
 const chrome=process.env.CHROME_BIN||["google-chrome","chromium","chromium-browser"].find(x=>spawnSync(x,["--version"],{encoding:"utf8"}).status===0);
@@ -36,7 +38,31 @@ async function test(){
 test().catch(e=>{document.body.textContent="BROWSER_AUDIO_FAIL "+e.message;});
 `;
  const file=join(dir,"test.html");writeFileSync(file,"<!doctype html><meta charset=utf-8><body>RUNNING<script type=module>"+compiled+"\n"+fixture+"</script>");
- const result=spawnSync(chrome,["--headless","--no-sandbox","--disable-dev-shm-usage","--mute-audio","--disable-background-timer-throttling","--virtual-time-budget=30000","--dump-dom","file://"+file],{encoding:"utf8",timeout:90000,maxBuffer:2000000});
- assert.equal(result.status,0,result.stderr?.slice(-1000));assert.match(result.stdout,/<body>BROWSER_AUDIO_PASS<\/body>/,result.stdout?.slice(-1000));
- console.log("Chromium actual audio decoding: 90-minute PCM segmentation and stereo fallback passed.");
+ // Use real elapsed time and CDP instead of --dump-dom virtual time, which
+ // can finish before asynchronous decoding and Blob reads complete.
+ const profile=join(dir,"profile"),browser=spawn(chrome,["--headless","--no-sandbox","--disable-dev-shm-usage","--mute-audio","--disable-background-timer-throttling","--autoplay-policy=no-user-gesture-required","--remote-debugging-port=0","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
+ let ws;
+ try{
+  const deadline=Date.now()+60000;let port="";
+  while(!port&&Date.now()<deadline){try{port=readFileSync(join(profile,"DevToolsActivePort"),"utf8").split("\n")[0];}catch{await sleep(100);}}
+  assert.ok(port,"Chromium debugging endpoint did not start");
+  const pages=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json(),page=pages.find(p=>p.type==="page");
+  assert.ok(page?.webSocketDebuggerUrl,"Chromium page unavailable");
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
+  let id=0;const pending=new Map();
+  ws.addEventListener("message",e=>{const msg=JSON.parse(e.data);if(msg.id&&pending.has(msg.id)){const cb=pending.get(msg.id);pending.delete(msg.id);msg.error?cb.reject(Error(msg.error.message)):cb.resolve(msg.result);}});
+  const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
+  await call("Page.enable");await call("Runtime.enable");
+  await call("Page.navigate",{url:pathToFileURL(file).href});
+  let result="";
+  while(Date.now()<deadline){
+   const response=await call("Runtime.evaluate",{expression:"document.body?.firstChild?.nodeValue || document.body?.textContent || ''",returnByValue:true});
+   result=String(response.result?.value||"");
+   if(result.startsWith("BROWSER_AUDIO_PASS")||result.startsWith("BROWSER_AUDIO_FAIL"))break;
+   await sleep(150);
+  }
+  assert.equal(result,"BROWSER_AUDIO_PASS",result||"Browser audio test timed out");
+  console.log("Chromium actual audio decoding: 90-minute PCM segmentation and stereo fallback passed.");
+ }finally{ws?.close();browser.kill();await Promise.race([new Promise(resolve=>browser.once("exit",resolve)),sleep(2000)]);}
 }finally{rmSync(dir,{recursive:true,force:true});}

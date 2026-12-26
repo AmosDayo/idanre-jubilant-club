@@ -76,7 +76,7 @@ const sections: Record<string, [string, string, string]> = {
   meetings: [
     "Meetings & minutes",
     "Meeting",
-    "View agendas and decisions. For invitations and attendance, open Events.",
+    "View agendas, published minutes and decisions. Authorised officers can use Meeting Studio.",
   ],
   projects: [
     "Projects",

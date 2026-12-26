@@ -1292,7 +1292,7 @@ export async function directClubAnswer(q,body,user,guest,rpc,read){
   const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Meeting"&&c.stage==="Closed"&&c.response&&(!year||c.day?.startsWith(year))).sort((a,b)=>String(b.day).localeCompare(String(a.day)));
   const terms=s.split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(meeting|minutes|resolution|resolutions|decision|decisions|what|were|about|latest|last|general|approved|show|tell|summarise|summarize|year|this|that|compare|previous|agreed|agree|from|read)$/.test(w)&&!/^20\d\d$/.test(w));
   const matched=terms.length?rows.filter(c=>terms.some(w=>String(c.label+" "+c.detail+" "+c.response).toLowerCase().includes(w))):rows;
-  if(matched.length)return result("## Published meeting records\n\n"+matched.slice(0,/last|latest/.test(s)?1:3).map(c=>"**"+val(c.detail||c.label,180)+" · "+c.day+"**\n\n"+val(c.response,12000)).join("\n\n"),"meetings");
+  if(matched.length)return result("## Published meeting records\n\n"+matched.slice(0,/last|latest/.test(s)?1:3).map(c=>"**"+val(c.detail||c.label,180)+" · "+c.day+"**\n\n"+val(c.response,24500)).join("\n\n"),"meetings");
   return null;
  }
  if(!guest&&!policy&&/\b(election|elections|candidate|nominee|ballot|voting)\b/.test(s)){

@@ -32,6 +32,8 @@ const yoruba: Readonly<Record<string, string>> = {
   "Totals reflect the current filters.": "Àpapọ̀ náà tẹ̀ lé ohun tí o yàn.",
   "No welfare transactions yet.": "Kò sí ìṣòwò owó ìrànlọ́wọ́ síbẹ̀.",
   "Up next for you": "Ohun tó kàn fún ọ",
+  "Review meeting actions": "Ṣàyẹ̀wò àwọn iṣẹ́ ìpàdé",
+  "Review overdue meeting actions": "Ṣàyẹ̀wò àwọn iṣẹ́ ìpàdé tó ti kọjá àkókò",
   "Complete your profile": "Parí ìròyìn ara rẹ",
   "Cast your vote": "Dìbò",
   "Review outstanding dues": "Wo owó ọmọ ẹgbẹ́ tó ṣì kù",

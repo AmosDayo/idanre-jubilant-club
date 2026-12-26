@@ -9,6 +9,7 @@ import MeetingRecorder from "@/components/MeetingRecorder";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
 import OfficerActivity from "@/components/OfficerActivity";
+import {projectWatch,decisionRecords} from "@/lib/operational-insights.mjs";
 import {
   useCallback,
   useEffect,
@@ -138,7 +139,7 @@ export default function OfficePage({ section }: { section: string }) {
   const createRoleDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=createRoleDialog.current;if(createRoleOpen && dialog && !dialog.open)dialog.showModal();else if(!createRoleOpen && dialog?.open)dialog.close();},[createRoleOpen]);
   const [filter, setFilter] = useState(""),
-    [stage, setStage] = useState("all");
+    [stage, setStage] = useState("all"),[watchOnly,setWatchOnly]=useState(false);
   const [title, kind, description] = sections[section] || [
     "Club office",
     "",
@@ -296,9 +297,13 @@ export default function OfficePage({ section }: { section: string }) {
     return true;
   });
   const permitted = !section || visible.some(([key]) => key === section);
+  const projectIndicators=kind==="Project"?projectWatch(o.cases,today()):[];
+  const decisions=kind==="Meeting"?decisionRecords(o.cases):[];
+  const watched=new Set(kind==="Project"?projectIndicators.filter(p=>p.overdue).map(p=>p.id):decisions.map(d=>d.id));
   const rows = o.cases.filter(
     (c) =>
       c.kind === kind &&
+      (!watchOnly || watched.has(c.id)) &&
       (stage === "all" || c.stage === stage) &&
       [c.detail, c.label, c.response, c.day]
         .join(" ")
@@ -887,6 +892,7 @@ export default function OfficePage({ section }: { section: string }) {
       {permitted && kind && (
         <>
           <div className="pd-section-head scroll-mt-24"><h2>{kind==="Expense"?"Expense approval register":kind==="Meeting"?"Meeting register":kind==="Project"?"Project portfolio":"Activity register"}</h2></div>
+          {(kind==="Meeting"||kind==="Project")&&<section className="panel p-4 my-3"><h3 className="font-semibold">{kind==="Meeting"?"Published decisions register":"Project deadline watch"}</h3><p>{kind==="Meeting"?decisions.length+" closed meeting records with recorded outcomes. Search the original minutes and resolutions below.":projectIndicators.filter(p=>p.overdue).length+" open projects past their recorded target date; "+projectIndicators.filter(p=>!p.closed&&!p.target).length+" open projects without a recorded target."}</p><label className="flex gap-2 items-center mt-2"><input type="checkbox" checked={watchOnly} onChange={e=>{setWatchOnly(e.target.checked);setStage("all");}}/>{kind==="Meeting"?"Show only closed meetings with outcomes":"Show only overdue projects"}</label></section>}
           <div className="portal-filterbar office-record-toolbar">
             <div className="portal-search-field"><Search size={18} aria-hidden="true"/><input
               type="search"
@@ -911,7 +917,7 @@ export default function OfficePage({ section }: { section: string }) {
                 <option key={v}>{v}</option>
               ))}
             </select>
-            <button type="button" className="portal-clear-filter" onClick={() => {setFilter("");setStage("all");}}>Reset</button>
+            <button type="button" className="portal-clear-filter" onClick={() => {setFilter("");setStage("all");setWatchOnly(false);}}>Reset</button>
             <span className="portal-result-count" aria-live="polite">{rows.length} records</span>
           </div>
           {kind === "Meeting" && (
@@ -926,6 +932,7 @@ export default function OfficePage({ section }: { section: string }) {
               <div className="record-meta"><span>{c.kind} · {c.day} · {c.label}</span><span className="record-status" data-stage={c.stage}>{c.kind==="Expense"?({Open:"Awaiting verification",Verified:"Awaiting approval",Approved:"Ready to post",Posted:"Posted",Rejected:"Rejected"} as Record<string,string>)[c.stage]||c.stage:c.stage}</span></div>
               <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
               {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
+              {c.kind==="Project"&&projectIndicators.find(p=>p.id===c.id)?.overdue&&<p className="font-semibold text-red-700">Target date overdue</p>}
               {c.amount != null && <div className="record-amount"><span>{c.kind === "Project" ? "Approved budget" : "Amount"}</span><strong>{money(Math.round(c.amount * 100))}</strong></div>}
               {c.response && (
                 <div>

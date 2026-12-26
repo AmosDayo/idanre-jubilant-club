@@ -88,6 +88,10 @@ export default async function DashboardPage() {
       ? supabase.from("event_rsvps").select("event_id").eq("user_id", user.id).in("event_id", events.map(event => event.id))
       : null,
   ]) : [null, null, null, null];
+  const [meetingPending, meetingOverdue] = active ? await Promise.all([
+    supabase.from("club_meeting_actions").select("id", {count:"exact",head:true}).eq("assignee",user.id).eq("status","Pending"),
+    supabase.from("club_meeting_actions").select("id", {count:"exact",head:true}).eq("assignee",user.id).eq("status","Pending").lt("due_date",today()),
+  ]) : [null,null];
   const model = finance?.data ? ledger(finance.data) : null;
   const mine = personalFinance?.data?.mode==="personal" ? ledger(personalFinance.data).bills.filter(b=>b.id===user.id) : [];
   const [{ data: news }, { count: unread }, { data: office, error: officeError }] = active
@@ -179,7 +183,9 @@ export default async function DashboardPage() {
               event={nextEvent}
               election={ballot}
               welfare={hasWelfareRequest}
-              partial={Boolean(personalFinance?.error || elections?.error || responses?.error || officeError)}
+              meetingTasks={meetingPending?.error ? undefined : meetingPending?.count ?? undefined}
+              overdueMeetingTasks={meetingOverdue?.error ? undefined : meetingOverdue?.count ?? undefined}
+              partial={Boolean(personalFinance?.error || elections?.error || responses?.error || officeError || meetingPending?.error || meetingOverdue?.error)}
             />}
             <section
               aria-label="Membership summary"
@@ -199,9 +205,9 @@ export default async function DashboardPage() {
               />
               <Stat
                 title="Open action items"
-                value={String(openActionCount || 0)}
+                value={meetingPending?.error ? "—" : String((openActionCount ?? 0) + (meetingPending?.count ?? 0))}
                 icon={<CalendarDays />}
-                note="Tasks assigned to you"
+                note="Assigned tasks and meeting actions"
               />
               <Link href="/dashboard/notifications">
                 <Stat

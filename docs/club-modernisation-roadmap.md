@@ -16,3 +16,10 @@
 - PWA: verify installation on target browsers, add appropriate icon assets, evaluate push permission and notification preferences; no offline private records.
 ## Deployment acceptance
 Typecheck, existing and new regression tests, successful preview, authenticated visual and workflow checks on mobile and desktop, then production verification. No bypass of existing database policies or financial approvals.
+
+## December 26 follow-up
+- Current member meeting-action counts and deadline filters; executive action counters and a current-record briefing export.
+- Three-full-month operating cash scenarios with explicit assumptions and insufficient-history guard; no changes to the ledger or payment approvals.
+- Closed meeting outcome filter and project target-date watch in existing authorised office views.
+- Remaining: scheduled briefing distribution, AI proactive delivery, payment-provider setup and verified webhooks, push infrastructure, binding quorum rules and attendance mapping, source-linked cross-record AI retrieval and physical-device/restore testing. Do not represent read-only scenarios or registers as completion of these items.
+- This release branch is excluded from Vercel preview deployment; run GitHub regression checks before production merge.

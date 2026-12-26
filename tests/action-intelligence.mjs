@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(p,"utf8");
+const dashboard=read("src/app/dashboard/page.tsx");
+assert.match(dashboard,/from\("club_meeting_actions"\)\.select\("id", \{count:"exact",head:true\}\)\.eq\("assignee",user.id\)\.eq\("status","Pending"\)/);
+assert.match(dashboard,/\.lt\("due_date",today\(\)\)/);
+assert.match(dashboard,/meetingPending\?\.error \? "—"/);
+assert.match(read("src/components/MemberNextActions.tsx"),/\/dashboard#meeting-actions/);
+const tracker=read("src/components/MeetingActions.tsx");
+assert.match(tracker,/filter==="Overdue"&&t.status==="Pending"/);
+assert.match(tracker,/order\("due_date",\{ascending:true,nullsFirst:false\}\)/);
+assert.match(tracker,/Due today/);
+assert.match(read("src/app/admin/page.tsx"),/meetingOverdue=\{meetingOverdue.error\?null:meetingOverdue.count\}/);
+assert.equal(JSON.parse(read("vercel.json")).git.deploymentEnabled["upgrade-action-intelligence-20261226"],false);
+console.log("Action intelligence contracts passed");

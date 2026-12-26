@@ -4,9 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import Office from "./Office";
 
 export default async function OfficePage({
-  section = "",
+  section = "",meetingId,
 }: {
-  section?: string;
+  section?: string;meetingId?:string;
 }) {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -48,7 +48,7 @@ export default async function OfficePage({
         </p>
       )}
       <RoleNavigation role={data.role} userId={user.id} />
-      <Office key={section} section={section} />
+      <Office key={section+":"+(meetingId||"")} section={section} meetingId={meetingId} />
     </>
   );
 }

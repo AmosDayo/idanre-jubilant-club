@@ -24,7 +24,7 @@ export async function POST(request:Request){
   if(row.status==="complete")return NextResponse.json({seq,transcript:row.transcript,translation:row.translation,translationPending:row.translation===null&&!!row.transcript});
   // Only request-local memory contains audio. Never upload audio or place it in a durable queue.
   let transcript:string;
-  try{transcript=await liveTranscribe(audio,source,offset);}catch{
+  try{transcript=await liveTranscribe(audio,source,offset,form.get("diarize")==="true",seq,duration);}catch{
    await service.from("club_meeting_live_sections").update({status:"failed"}).eq("id",row.id).eq("status","processing");
    return NextResponse.json({error:"Speech service unavailable"},{status:503});
   }

@@ -13,7 +13,7 @@ export function labelSpeaker(transcript,index,label){
  const name=label.trim();if(!name||name.length>50||/[:\r\n\[\]<>]/.test(name))return null;
  const lines=transcript.split("\n");if(!Number.isSafeInteger(index)||index<0||index>=lines.length)return null;
  const line=lines[index],m=line.match(/^(\[(?:\d+:)?\d+:[0-5]\d\]\s+)(.*)$/);if(!m||!m[2].trim()||m[2].startsWith("["))return null;
- const words=m[2].replace(/^(?:Speaker \d+ \(unconfirmed\)|[^:\r\n]{1,50} \(officer-confirmed\)):\s+/,"");
+ const words=m[2].replace(/^(?:Speaker \d+ \(unconfirmed(?:, section \d+)?\)|[^:\r\n]{1,50} \(officer-confirmed\)):\s+/,"");
  lines[index]=m[1]+name+" (officer-confirmed): "+words;
  return lines.join("\n");
 }

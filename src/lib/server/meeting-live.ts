@@ -1,7 +1,9 @@
 import "server-only";
+import {formatSectionSpeakers} from "@/lib/meeting-diarization.mjs";
 import {meetingLanguages,translationGuidance,translationPreservesEvidence,meetingTime} from "@/lib/meeting-studio.mjs";
 function providers(){return [...(process.env.GROQ_API_KEY?[{key:process.env.GROQ_API_KEY,base:"https://api.groq.com/openai/v1",backup:false}]:[]),...(process.env.OPENAI_API_KEY?[{key:process.env.OPENAI_API_KEY,base:"https://api.openai.com/v1",backup:true}]:[])];}
-export async function liveTranscribe(audio:Blob,language:string,offset:number){
+export async function liveTranscribe(audio:Blob,language:string,offset:number,diarize=false,section=0,duration=10){
+ if(diarize&&language==="en"&&process.env.DEEPGRAM_API_KEY){try{const r=await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=en&utterances=true&diarize_model=latest&smart_format=true",{method:"POST",headers:{Authorization:"Token "+process.env.DEEPGRAM_API_KEY,"Content-Type":"audio/wav"},body:audio,signal:AbortSignal.timeout(8000)});if(r.ok){const transcript=formatSectionSpeakers(await r.json(),offset,duration,section);if(transcript)return transcript;}}catch{/* retain existing language-aware fallback */}}
  const choices=providers();for(const p of choices){try{
   const form=new FormData();form.append("file",audio,"live-section.wav");
   form.append("model",p.backup?"gpt-4o-transcribe":"whisper-large-v3-turbo");

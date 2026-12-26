@@ -16,7 +16,7 @@ type Recognition={lang:string;interimResults:boolean;onresult:((event:SpeechResu
 type SpeechWindow=Window&{SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
 const empty=()=>({club:[],general:[]}) as Record<Mode,Turn[]>;
 
-export default function AnswerBox({embedded=false,guest=false,roleName=""}:{embedded?:boolean;guest?:boolean;roleName?:string}){
+export default function AnswerBox({embedded=false,guest=false,roleName="",briefing=[]}:{embedded?:boolean;guest?:boolean;roleName?:string;briefing?:{label:string;count:number|null;href:string}[]}){
  const db=useMemo(()=>createClient(),[]);
  const externalConsent=useRef(false);
  const [showInfo,setShowInfo]=useState(false);
@@ -155,7 +155,7 @@ export default function AnswerBox({embedded=false,guest=false,roleName=""}:{embe
   </header>
   {showInfo&&<section className="jai-info-popover" role="region" aria-label="Assistant information"><div><strong>About Ask Jubilant</strong><button type="button" aria-label="Close information" onClick={()=>setShowInfo(false)}><X size={18}/></button></div><p>Club records use your existing permissions. General assistance uses an external AI service. Do not share confidential records. Verify important information. Saved club chats retain questions, not answers.</p>{club&&!guest&&roleName==="Admin"&&<Link href="/admin/knowledge">Knowledge Centre</Link>}</section>}
   <div ref={scroll} className="j-stream" role="log" aria-label="Conversation" inert={modal}>
-   {!turns.length?<div className="j-welcome"><div className="jai-welcome-mark"><ClubMark size={66}/></div><h2>{name?"How can I help, "+name+"?":"How can I help you?"}</h2>
+   {!turns.length?<div className="j-welcome"><div className="jai-welcome-mark"><ClubMark size={66}/></div><h2>{name?"How can I help, "+name+"?":"How can I help you?"}</h2>{club&&!guest&&briefing.length>0&&<section className="panel p-4 mt-4 text-left" aria-label="Your current club briefing"><h3 className="font-semibold">Your club briefing</h3><p className="text-sm">Current authorised records, not generated estimates.</p>{briefing.map(item=><Link className="block py-2 underline" key={item.href} href={item.href}>{item.label}: {item.count??"Unavailable"}</Link>)}<button type="button" className="btn btn-outline mt-2" disabled={busy||saving} onClick={()=>void send("Show project progress")}>Ask about club projects</button></section>}
    </div>:(
           turns.map((t, i) => {
             const key = (threadIds.current[mode] || mode) + i + t.question;

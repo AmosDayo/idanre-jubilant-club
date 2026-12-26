@@ -96,6 +96,7 @@ begin
     'officers', coalesce((select jsonb_object_agg(office, person) from club_ops.officers), '{}'::jsonb),
     'cases', coalesce((
       select jsonb_agg(to_jsonb(c) || jsonb_build_object(
+        'confidential',coalesce((select s.confidential from club_ops.meeting_schedule s where s.meeting_id=c.id),false),
         'voted', exists(select from club_ops.ballots where issue = c.id and voter = auth.uid()),
         'yes', case when stage = 'Closed' then (select count(*) from club_ops.ballots where issue = c.id and choice) end,
         'no', case when stage = 'Closed' then (select count(*) from club_ops.ballots where issue = c.id and not choice) end

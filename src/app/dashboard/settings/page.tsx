@@ -1,6 +1,7 @@
 import { SiteText } from "@/components/SiteLanguage";
 import WhatsAppPreferences from "@/components/WhatsAppPreferences";
 import PushPreferences from "@/components/PushPreferences";
+import MeetingWhatsAppPreferences from "@/components/MeetingWhatsAppPreferences";
 import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
 import { Settings as PageIcon } from "lucide-react";
@@ -116,6 +117,7 @@ export default async function MemberSettingsPage() {
             />
           </section>
           <WhatsAppPreferences/>
+          <MeetingWhatsAppPreferences/>
           <PushPreferences/>
         </div>
       </main>

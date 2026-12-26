@@ -42,7 +42,7 @@ const notificationFields: Array<{
     key: "email_notifications_enabled",
     label: "Email me club updates",
     description:
-      "Receive event and announcement emails. In-app notifications stay on.",
+      "Receive event, announcement, meeting and generic financial update emails at your verified account address. In-app notifications stay on.",
   },
 ];
 

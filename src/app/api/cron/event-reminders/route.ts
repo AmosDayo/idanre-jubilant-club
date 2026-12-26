@@ -1,10 +1,12 @@
 import {sendClubPush} from "@/lib/server/club-push";
+import {sendOperationalNotices} from "@/lib/server/notice-delivery";
 import {sendFinanceWhatsApp} from "@/lib/server/finance-whatsapp";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {runMeetingJob} from "@/lib/server/meeting-worker";
 import { broadcastClubUpdate } from "@/lib/server/broadcast";
 export const dynamic="force-dynamic";
+export const maxDuration=60;
 export async function GET(request:Request){
  const secret=process.env.CRON_SECRET;
  if(!secret)return NextResponse.json({error:"Scheduler not configured"},{status:500});
@@ -42,6 +44,7 @@ export async function GET(request:Request){
   }
  }catch{failures.push("Unexpected automation failure");}
  try{await runMeetingJob(db);}catch{console.error("Meeting queue processing failed");failures.push("Meeting processing could not be completed");}
+ try{const sent=await sendOperationalNotices(db);emailSent+=sent.emailAccepted;if(sent.failed)failures.push("Some operational notices were not accepted");console.info("Operational notice delivery",{emailAccepted:sent.emailAccepted,whatsappAccepted:sent.whatsappAccepted,failed:sent.failed,configured:sent.configured});}catch{failures.push("Operational notice delivery processing failed");}
  try{await sendFinanceWhatsApp(db);}catch{failures.push("WhatsApp delivery processing failed");}
  try{const push=await sendClubPush(db);if(push.failed)failures.push("Some device alerts were not delivered");console.info("Device alert attempts",{sent:push.sent,failed:push.failed});}catch{failures.push("Device alert processing failed");}
  const status=failures.length?"Failed":"Success";

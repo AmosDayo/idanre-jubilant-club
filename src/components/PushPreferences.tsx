@@ -16,7 +16,7 @@ export default function PushPreferences(){
  const v=await request({action:"enable",...sub.toJSON()});if(v.registered!==true)throw Error();setRegistered(true);setNotice("Device notification subscription saved.");void reg;
  }catch{if(created)await created.unsubscribe().catch(()=>{});setNotice("Device notification settings could not be changed.");}finally{setBusy(false);}
  }
- return <section className="panel mt-6 p-6"><h2 className="serif text-2xl">Device push notifications</h2><p className="text-sm mt-2">Optional generic alerts when new unread club notices are available. No personal, financial or meeting details appear on the lock screen. Alerts can arrive after sign-out; disable them on shared devices.</p>
+ return <section className="panel mt-6 p-6"><h2 className="serif text-2xl">Device push notifications</h2><p className="text-sm mt-2">Optional generic alerts when new unread club notices are available. Background delivery uses the daily club scheduler, not instant delivery. No personal, financial or meeting details appear on the lock screen. Alerts can arrive after sign-out; disable them on shared devices.</p>
  {!supported?<p>Push is not supported on this browser. On supported iPhones, install the club web app first.</p>:!enabled&&!registered?<p>Background push delivery is not currently configured.</p>:<button type="button" className="btn btn-outline mt-3" disabled={busy} onClick={()=>void toggle()}>{registered?"Disable on this device":"Enable on this device"}</button>}
  {notice&&<p role="status" className="mt-2">{notice}</p>}</section>;
 }

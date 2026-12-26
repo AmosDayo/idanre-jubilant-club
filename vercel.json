@@ -10,7 +10,8 @@
       "internal-public-header-regression": false,
       "upgrade-action-intelligence-20261226": false,
       "upgrade-governance-notices-20261226": false,
-      "upgrade-delivery-gateway-20261226": false
+      "upgrade-delivery-gateway-20261226": false,
+      "upgrade-meeting-centre-20261226": false
     }
   }
 }

@@ -6,6 +6,7 @@ import Finance from "../finance/Finance";
 import WelfareRequests from "./WelfareRequests";
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
 import MeetingRecorder from "@/components/MeetingRecorder";
+import MeetingCentre from "@/components/MeetingCentre";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
 import OfficerActivity from "@/components/OfficerActivity";
@@ -127,7 +128,7 @@ const sections: Record<string, [string, string, string]> = {
     "Review recorded office decisions and authorised officer actions.",
   ],
 };
-export default function OfficePage({ section }: { section: string }) {
+export default function OfficePage({ section,meetingId }: { section: string;meetingId?:string }) {
   const [roleTab,setRoleTab]=useState("Appointments");
   const [roleQuery,setRoleQuery]=useState("");
   const [roleStatus,setRoleStatus]=useState("all");
@@ -505,7 +506,7 @@ export default function OfficePage({ section }: { section: string }) {
   return (
     <main
       className={`office pd-office mx-auto px-5 py-8 ${
-        section === "roles"
+        section === "meetings" ? "max-w-7xl space-y-5" : section === "roles"
           ? "max-w-7xl space-y-6 role-page"
           : section === "approvals" ? "max-w-7xl space-y-5 expense-workspace finance-task-workspace" : section === "polls" ? "max-w-6xl space-y-5 polls-workspace" : section === "billing" ? "max-w-6xl space-y-5 finance-task-workspace" : "max-w-5xl space-y-5"
       }`}
@@ -805,8 +806,9 @@ export default function OfficePage({ section }: { section: string }) {
         </>
       )}
       {permitted && kind==="Expense" && <section className="ea-summary" aria-label="Expense approval pipeline"><div className="ea-intro"><div><h2>Approval pipeline</h2><p>Select a stage to review its records. Expenses enter the ledger after final posting.</p></div></div><div className="ea-stages">{[["Open","Awaiting verification","Treasurer"],["Verified","Awaiting approval","President"],["Approved","Ready to post","Financial Secretary"],["Posted","Posted to ledger","Completed"]].map(([value,label,owner],i)=>{const entries=o.cases.filter(c=>c.kind==="Expense"&&c.stage===value);return <button type="button" key={value} className="ea-stage" aria-pressed={stage===value} onClick={()=>setStage(stage===value?"all":value)}><span className="ea-step">{i+1}</span><small>{owner}</small><strong>{entries.length}</strong><span>{label}</span><b>{money(entries.reduce((sum,c)=>sum+Math.round(Number(c.amount||0)*100),0))}</b></button>})}</div></section>}
-      {permitted && kind && kind!=="Expense" && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
-      {permitted && options.includes(kind) && (
+      {permitted && kind==="Meeting"&&<MeetingCentre meetings={o.cases.filter(c=>c.kind==="Meeting")} selectedId={meetingId} canManage={o.verified&&publish} blocked={busy||!!refreshError} onRefresh={load} onPublish={id=>submit("Resolve",{id})}/>}
+      {permitted && kind && kind!=="Expense" && kind!=="Meeting" && <section className="pd-kpis" aria-label="Workspace summary">{[["Total records",o.cases.filter(c=>c.kind===kind).length],["Open",o.cases.filter(c=>c.kind===kind&&c.stage==="Open").length],["In review / approved",o.cases.filter(c=>c.kind===kind&&["Verified","Approved"].includes(c.stage)).length],["Closed / posted",o.cases.filter(c=>c.kind===kind&&["Closed","Posted"].includes(c.stage)).length]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>}
+      {permitted && kind!=="Meeting" && options.includes(kind) && (
         <details className={kind==="Expense"?"office-create-panel ea-create":"office-create-panel"} open={kind==="Dispute"}>
           <summary>
             {kind === "Expense"
@@ -889,7 +891,7 @@ export default function OfficePage({ section }: { section: string }) {
           </form>
         </details>
       )}
-      {permitted && kind && (
+      {permitted && kind && kind!=="Meeting" && (
         <>
           <div className="pd-section-head scroll-mt-24"><h2>{kind==="Expense"?"Expense approval register":kind==="Meeting"?"Meeting register":kind==="Project"?"Project portfolio":"Activity register"}</h2></div>
           {(kind==="Meeting"||kind==="Project")&&<section className="panel p-4 my-3"><h3 className="font-semibold">{kind==="Meeting"?"Published decisions register":"Project deadline watch"}</h3><p>{kind==="Meeting"?decisions.length+" closed meeting records with recorded outcomes. Search the original minutes and resolutions below.":projectIndicators.filter(p=>p.overdue).length+" open projects past their recorded target date; "+projectIndicators.filter(p=>!p.closed&&!p.target).length+" open projects without a recorded target."}</p><label className="flex gap-2 items-center mt-2"><input type="checkbox" checked={watchOnly} onChange={e=>{setWatchOnly(e.target.checked);setStage("all");}}/>{kind==="Meeting"?"Show only closed meetings with outcomes":"Show only overdue projects"}</label></section>}

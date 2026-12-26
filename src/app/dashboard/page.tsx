@@ -1,4 +1,5 @@
 import MemberNextActions from "@/components/MemberNextActions";
+import {UpcomingClubMeeting} from "@/components/MeetingCentre";
 import MemberWelcomeGuide from "@/components/MemberWelcomeGuide";
 import MemberWorkspace from "@/components/MemberWorkspace";
 import MyResponsibilities from "@/components/MyResponsibilities";
@@ -177,6 +178,7 @@ export default async function DashboardPage() {
                 <Link className="mt-3 inline-block font-semibold underline" href="/club/contact">Contact the club</Link>
               </aside>
             )}
+            {active && <UpcomingClubMeeting/>}
             {active && <MemberNextActions
               profileHref={!profileComplete ? `/members/${user.id}` : undefined}
               balance={balance > 0 ? money(balance) : undefined}

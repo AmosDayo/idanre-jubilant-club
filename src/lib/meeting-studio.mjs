@@ -49,3 +49,18 @@ export function audioSources(result){
 export function sourceForTime(items,seconds){
  return items.slice().reverse().find(p=>seconds>=p.offset&&(!p.duration||seconds<p.offset+p.duration))||null;
 }
+
+export function confirmedActionCandidates(text,people){
+ const normal=s=>String(s||"").split(" · ")[0].normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
+ const out=[];
+ for(const line of String(text||"").split(/\r?\n/)){
+  const m=line.trim().replace(/^[-*•]\s*/,"").match(/^Task:\s*(.+?)\s*\|\s*Owner:\s*(.+?)\s*\|\s*Deadline:\s*(.+?)\s*$/i);
+  if(!m)continue;
+  const task=m[1].trim(),owner=m[2].trim(),raw=m[3].trim(),matches=people.filter(p=>normal(p.name)===normal(owner));
+  const due=/^\d{4}-\d{2}-\d{2}$/.test(raw)&&!Number.isNaN(Date.parse(raw))&&new Date(raw).toISOString().slice(0,10)===raw?raw:null;
+  if(matches.length!==1||task.length<3||task.length>1000||(!due&&!/^not recorded$/i.test(raw)))continue;
+  const item={task,assignee:matches[0].id,name:matches[0].name,due_date:due};
+  if(!out.some(x=>x.assignee===item.assignee&&x.task===item.task))out.push(item);
+ }
+ return out.slice(0,30);
+}

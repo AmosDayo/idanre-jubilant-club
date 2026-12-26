@@ -1,13 +1,13 @@
-export type RecordingPart={path:string;offset:number;duration:number};
+export type RecordingPart={path:string;offset:number;duration:number;expected?:number};
 const SEGMENT_SECONDS=480, RATE=16000, MAX_BYTES=100*1024*1024;
 export function recordingGroup(parts:RecordingPart[],path:string){
  const name=path.split("/").at(-1)||"";
- const match=name.match(/^(studio-[a-f0-9-]{36})-\d{6}-\d{3}\.wav$/);
+ const match=name.match(/^(studio-[a-f0-9-]{36})-\d{6}-\d{3}-\d{2}\.wav$/);
  if(!match)return [];
  return parts.filter(p=>p.path.split("/").at(-1)?.startsWith(match[1]+"-")).sort((a,b)=>a.offset-b.offset);
 }
 export function archivedParts(meetingId:string,names:string[]):RecordingPart[]{
- return names.flatMap(name=>{const match=name.match(/^studio-[a-f0-9-]{36}-(\d{6})-(\d{3})\.wav$/);return match?[{path:meetingId+"/"+name,offset:Number(match[1]),duration:Number(match[2])}]:[];});
+ return names.flatMap(name=>{const match=name.match(/^studio-[a-f0-9-]{36}-(\d{6})-(\d{3})-(\d{2})\.wav$/);return match?[{path:meetingId+"/"+name,offset:Number(match[1]),duration:Number(match[2]),expected:Number(match[3])}]:[];});
 }
 function wav(samples:Float32Array){
  const bytes=new ArrayBuffer(44+samples.length*2),view=new DataView(bytes);

@@ -46,7 +46,7 @@ export async function POST(req:Request){
  }
  if(body.action==="transcribe_batch"){
   const parts=body.parts;
-  if(!Array.isArray(parts)||parts.length<2||parts.length>20||parts.some((p,i)=>!p||!pathAllowed(p.path)||!Number.isInteger(p.offset)||p.offset!==i*480||!Number.isInteger(p.duration)||p.duration<1||p.duration>480||(i<parts.length-1&&p.duration!==480))||new Set(parts.map(p=>p.path)).size!==parts.length)return NextResponse.json({error:"Invalid recording segments."},{status:400});
+  if(!Array.isArray(parts)||parts.length<2||parts.length>20||parts.some((p,i)=>!p||!pathAllowed(p.path)||!Number.isInteger(p.offset)||p.offset!==i*480||(p.expected!==undefined&&p.expected!==parts.length)||!Number.isInteger(p.duration)||p.duration<1||p.duration>480||(i<parts.length-1&&p.duration!==480))||new Set(parts.map(p=>p.path)).size!==parts.length)return NextResponse.json({error:"Invalid recording segments."},{status:400});
   batch={kind:"transcribe",parts:parts.map(p=>({path:p.path,offset:p.offset,duration:p.duration,language:Object.hasOwn(meetingLanguages,language)?language:"auto"})),options:{auto_minutes:body.autoMinutes===true,auto_publish:autoPublish}};
  }
  if(batch){

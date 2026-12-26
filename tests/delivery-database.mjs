@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {PGlite} from "@electric-sql/pglite";
+const db=new PGlite();
+try{await db.exec(`create schema auth;create schema club_ops;create role anon;create role authenticated;create role service_role;
+create table auth.users(id uuid primary key,deleted_at timestamptz,banned_until timestamptz);
+create table public.profiles(id uuid primary key,membership_status text);
+create table club_ops.test_accounts(member uuid);
+create table public.notifications(user_id uuid,read_at timestamptz,created_at timestamptz);
+insert into auth.users(id) select ('00000000-0000-0000-0000-00000000000'||i)::uuid from generate_series(1,3) i;
+insert into public.profiles select id,case when right(id::text,1)='3' then 'Suspended' else 'Active' end from auth.users;
+insert into club_ops.test_accounts select id from auth.users where right(id::text,1)='2';`);
+await db.exec(readFileSync("supabase/delivery_integrations.sql","utf8"));
+await db.exec(`insert into public.club_push_subscriptions(endpoint,member,p256dh,auth_key,last_notified_at) select 'https://fcm.googleapis.com/x/'||id,id,'key','auth',now()-interval '2 days' from auth.users;
+insert into public.notifications select id,null,now()-interval '1 hour' from auth.users;`);
+assert.equal((await db.query("select * from public.club_claim_push_notices()")).rows.length,1);
+assert.equal((await db.query("select * from public.club_claim_push_notices()")).rows.length,0);
+assert.equal((await db.query("select has_table_privilege('authenticated','public.club_gateway_payments','SELECT') ok")).rows[0].ok,false);
+assert.equal((await db.query("select has_function_privilege('anon','public.club_claim_push_notices()','EXECUTE') ok")).rows[0].ok,false);
+assert.equal((await db.query("select has_function_privilege('service_role','public.club_claim_push_notices()','EXECUTE') ok")).rows[0].ok,true);
+await db.exec(`insert into public.club_gateway_payments(id,member,reference,obligation_seq,period,amount_kobo) values('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','ijc-00000000-0000-0000-0000-000000000011',1,current_date,1000)`);
+await assert.rejects(db.exec(`insert into public.club_gateway_payments(id,member,reference,obligation_seq,period,amount_kobo) values('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','ijc-00000000-0000-0000-0000-000000000012',1,current_date,1000)`));
+console.log("Delivery database eligibility, RLS grants, deduplication and open checkout uniqueness passed");
+}finally{await db.close();}

@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
+import {gatewayReference,checkoutUrl,verifiedPayment,verifyGatewaySignature,pushEndpoint,pushKey} from "../src/lib/delivery-contracts.mjs";
+import {formatSectionSpeakers} from "../src/lib/meeting-diarization.mjs";
+import {labelSpeaker} from "../src/lib/meeting-governance.mjs";
+const reference="ijc-00000000-0000-0000-0000-000000000001",intent={reference,amount_kobo:50000},now=Date.parse("2026-12-26T18:00:00Z"),result={reference,amount:50000,currency:"NGN",status:"success",domain:"live",paid_at:"2026-12-26T17:00:00Z"};
+assert.equal(gatewayReference(reference),true);assert.equal(gatewayReference("other"),false);
+assert.equal(checkoutUrl("https://checkout.paystack.com/a"),"https://checkout.paystack.com/a");assert.equal(checkoutUrl("https://checkout.paystack.com.evil.example/a"),null);assert.equal(checkoutUrl("https://user@checkout.paystack.com/a"),null);
+assert.equal(verifiedPayment(result,intent,"live",now).paidOn,"2026-12-26");
+for(const changed of [{amount:50001},{currency:"USD"},{domain:"test"},{status:"pending"},{reference:"other"},{paid_at:"2027-01-01"}])assert.equal(verifiedPayment({...result,...changed},intent,"live",now),null);
+const raw=Buffer.from('{"event":"charge.success"}'),secret="whsec_fictional_test",t=1760000000,hex=createHmac("sha512",secret).update(t+".").update(raw).digest("hex"),header="t="+t+",v1=whk_test:"+hex;
+assert.equal(verifyGatewaySignature(raw,header,secret,t),true);assert.equal(verifyGatewaySignature(raw,header,secret,t+301),false);assert.equal(verifyGatewaySignature(Buffer.from("{}"),header,secret,t),false);
+assert.equal(pushEndpoint("https://fcm.googleapis.com/fcm/send/x"),"https://fcm.googleapis.com/fcm/send/x");for(const url of ["http://fcm.googleapis.com/x","https://fcm.googleapis.com.evil.example/x","https://127.0.0.1/x","https://user@fcm.googleapis.com/x","https://fcm.googleapis.com:81/x"])assert.equal(pushEndpoint(url),null);
+assert.equal(pushKey(Buffer.alloc(16).toString("base64url"),16),true);assert.equal(pushKey("a",16),false);
+const diarized=formatSectionSpeakers({results:{utterances:[{start:0.2,speaker:0,transcript:"Hello"},{start:4.4,speaker:1,transcript:"Thank you"}]}},20,10,2);
+assert.equal(diarized,"[00:00:20] Speaker 1 (unconfirmed, section 3): Hello\n[00:00:24] Speaker 2 (unconfirmed, section 3): Thank you");assert.match(labelSpeaker(diarized,0,"Chair"),/Chair \(officer-confirmed\): Hello/);
+assert.equal(formatSectionSpeakers({results:{utterances:[{start:11,speaker:0,transcript:"Bad"}]}},20,10,2),null);
+console.log("Gateway verification, signature checks, push endpoint allowlist and diarization contracts passed");

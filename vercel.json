@@ -7,7 +7,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "internal-public-header-regression": false
+      "internal-public-header-regression": false,
+      "upgrade-action-intelligence-20261226": false
     }
   }
 }

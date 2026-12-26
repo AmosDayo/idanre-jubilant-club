@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, HeartHandshake, UserRound, Vote, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, HeartHandshake, ClipboardCheck, UserRound, Vote, Wallet } from "lucide-react";
 import { SiteText } from "./SiteLanguage";
 
 type Item = { id: string; title: string };
@@ -9,11 +9,14 @@ type Props = {
   event?: Item;
   election?: Item;
   welfare?: boolean;
+  meetingTasks?: number;
+  overdueMeetingTasks?: number;
   partial: boolean;
 };
 
-export default function MemberNextActions({ profileHref, balance, event, election, welfare, partial }: Props) {
+export default function MemberNextActions({ profileHref, balance, event, election, welfare, meetingTasks, overdueMeetingTasks, partial }: Props) {
   const actions = [
+    (meetingTasks ?? 0) > 0 ? { label: (overdueMeetingTasks ?? 0) > 0 ? "Review overdue meeting actions" : "Review meeting actions", href: "/dashboard#meeting-actions", detail: String((overdueMeetingTasks ?? 0) > 0 ? overdueMeetingTasks : meetingTasks), Icon: ClipboardCheck } : undefined,
     profileHref && { label: "Complete your profile", href: profileHref, Icon: UserRound },
     election && { label: "Cast your vote", href: "/dashboard/elections#contest-" + election.id, detail: election.title, Icon: Vote },
     balance && { label: "Review outstanding dues", href: "/dashboard/ledger", detail: balance, Icon: Wallet },

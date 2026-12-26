@@ -1,5 +1,7 @@
 // Transcript display and exports preserve the original words and timestamp evidence.
-export const meetingLanguages={en:"English",yo:"Yoruba",pcm:"Nigerian Pidgin",ha:"Hausa",ig:"Igbo",fr:"French",es:"Spanish",ar:"Arabic",pt:"Portuguese",sw:"Swahili"};
+export const meetingLanguages={en:"English",yo:"Yoruba",pcm:"Nigerian Pidgin",ha:"Hausa",ig:"Igbo",edo:"Edo (Bini)",efi:"Efik",ibb:"Ibibio",fuv:"Fulfulde",tiv:"Tiv",ijc:"Izon (Ijaw)",kr:"Kanuri",nupe:"Nupe",sw:"Swahili",am:"Amharic",so:"Somali",zu:"Zulu",xh:"Xhosa",af:"Afrikaans",tw:"Twi (Akan)",ee:"Ewe",wo:"Wolof",ln:"Lingala",rw:"Kinyarwanda",fr:"French",es:"Spanish",ar:"Arabic",pt:"Portuguese",de:"German",it:"Italian",nl:"Dutch",ru:"Russian",tr:"Turkish",hi:"Hindi",ur:"Urdu",bn:"Bengali",zh:"Chinese (Simplified)",ja:"Japanese",ko:"Korean",id:"Indonesian",ms:"Malay",vi:"Vietnamese",tl:"Filipino",el:"Greek",he:"Hebrew",pl:"Polish",uk:"Ukrainian",fa:"Persian",th:"Thai"};
+export const MAX_MEETING_TEXT=200000;
+export const TRANSLATION_CHUNK=4500;
 export function transcriptBlocks(value){
  const lines=String(value||"").replace(/\r\n?/g,"\n").split("\n"),blocks=[];
  for(const line of lines){const text=line.trim();if(!text)continue;
@@ -22,3 +24,28 @@ export function approximateSrt(value){
  return rows.map((b,i)=>[String(i+1),stamp(b.time)+" --> "+stamp(Math.max(b.time+1,rows[i+1]?.time??b.time+3)),(b.speaker?b.speaker+": ":"")+b.text].join("\n")).join("\n\n");
 }
 export function publishedStatus(value){return {published:"Automatically published to club members",minutes_queued:"Minutes generation queued",meeting_closed:"Meeting already closed; draft not published",manual_review_required:"Manual review required",authorisation_changed:"Officer authorisation changed"}[value]||"";}
+
+export function splitMeetingText(value,limit=TRANSLATION_CHUNK){
+ if(!Number.isInteger(limit)||limit<2)throw Error("Invalid chunk size");
+ const source=String(value||"");if(source.length>MAX_MEETING_TEXT)throw Error("Text exceeds 200,000 characters");
+ const parts=[];let at=0;
+ while(at<source.length){let end=Math.min(source.length,at+limit);
+  if(end<source.length){const cut=source.slice(at,end);const floor=Math.floor(limit*.55);const boundary=Math.max(cut.lastIndexOf("\n\n"),cut.lastIndexOf("\n"),cut.lastIndexOf(" "));if(boundary>=floor)end=at+boundary+1;
+   if(/[\uD800-\uDBFF]/.test(source[end-1]||""))end--;
+  }
+  const part=source.slice(at,end);if(part.trim())parts.push(part);at=end;
+ }
+ return parts;
+}
+export function shiftTranscript(value,offset){
+ return transcriptBlocks(value).map(b=>(b.time===null?"":"["+meetingTime(b.time+Math.max(0,offset||0))+"] ")+(b.speaker?b.speaker+": ":"")+b.text).join("\n\n");
+}
+export function audioSources(result){
+ try{
+  const items=result?.audio_parts?JSON.parse(result.audio_parts):result?.audio_path?[{path:result.audio_path,offset:Number(result.audio_offset||0),duration:Number(result.audio_duration||0)}]:[];
+  return Array.isArray(items)?items.filter(x=>typeof x?.path==="string"&&Number.isFinite(x.offset)&&x.offset>=0&&Number.isFinite(x.duration)&&x.duration>=0).sort((a,b)=>a.offset-b.offset):[];
+ }catch{return [];}
+}
+export function sourceForTime(items,seconds){
+ return items.slice().reverse().find(p=>seconds>=p.offset&&(!p.duration||seconds<p.offset+p.duration))||null;
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState, useRef } from "react";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {renewalPath,isExpiredConfirmation} from "@/lib/confirmation-renewal.mjs";
 
 export default function ResetPasswordPage() {
   const [invitation, setInvitation] = useState(false);
@@ -19,14 +20,23 @@ export default function ResetPasswordPage() {
 
   useEffect(() => {
     let active = true;
-    const supabase = createClient();
+    const query=new URLSearchParams(window.location.search);
     const params = new URLSearchParams(window.location.hash.slice(1));
-    setInvitation(new URLSearchParams(window.location.search).get("invite") === "1" || params.get("type") === "invite");
+    const isInvitation=query.get("invite")==="1"||["invite","signup","email"].includes(params.get("type")||"");
+    setInvitation(isInvitation);
+    // An expired implicit link must never fall through to an existing session.
+    if(params.has("error")||params.has("error_code")||query.has("error")||query.has("error_code")){
+      const expired=isExpiredConfirmation(params)||isExpiredConfirmation(query);
+      window.location.replace(isInvitation?renewalPath(query.get("renewal"),expired):"/forgot-password?error=expired");
+      return;
+    }
+    const supabase = createClient();
     async function checkLink(){
       const access_token=params.get("access_token"),refresh_token=params.get("refresh_token");
-      if(access_token&&refresh_token&&["invite","recovery"].includes(params.get("type")||"")){
+      if(access_token&&refresh_token&&["invite","signup","email","recovery"].includes(params.get("type")||"")){
         const {error}=await supabase.auth.setSession({access_token,refresh_token});
-        window.history.replaceState(null,"",window.location.pathname+window.location.search);
+        query.delete("renewal");
+        window.history.replaceState(null,"",window.location.pathname+(query.size?"?"+query.toString():""));
         if(error)throw error;
       }
       return supabase.auth.getUser();
@@ -87,7 +97,7 @@ export default function ResetPasswordPage() {
         </div>
         : !hasSession ? <div className="mt-5 space-y-5">
           <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-950">This link is invalid or has expired. Request a new link to continue.</p>
-          <Link href="/forgot-password" className="btn btn-primary w-full">Request a new reset link</Link>
+          <Link href={invitation?"/confirmation-renewal":"/forgot-password"} className="btn btn-primary w-full">{invitation?"Renew confirmation link":"Request a new reset link"}</Link>
         </div>
         : <form onSubmit={submit} className="mt-6 space-y-5" aria-busy={saving}>
           <p className="text-sm leading-6 text-slate-600">Choose a password with at least 8 characters.</p>

@@ -57,7 +57,7 @@ export default function LoginPage() {
       setNotice("Your session expired after inactivity. Sign in to continue.");
     if (params.get("error") === "invitation") {
       setError(
-        "That invitation or confirmation link could not be verified. Ask a club administrator for a new invitation, or try signing in again.",
+        "That invitation or confirmation link could not be verified. Use the confirmation renewal page or try signing in again.",
       );
     }
     if (params.get("password") === "updated") {
@@ -145,18 +145,11 @@ export default function LoginPage() {
     setNotice("");
     setResending(true);
     try {
-      const confirmationUrl = new URL("/auth/callback", window.location.origin);
-      confirmationUrl.searchParams.set("next", "/dashboard");
-      const supabase = createClient();
-      const { error: resendError } = await supabase.auth.resend({
-        type: "signup",
-        email: email.trim(),
-        options: { emailRedirectTo: confirmationUrl.toString() },
-      });
-      if (resendError) throw resendError;
+      const response=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"renew",email:email.trim()})});
+      if(!response.ok)throw new Error("Unable to request a confirmation link");
       setCanResendConfirmation(false);
       setNotice(
-        "If this address has a pending confirmation, a new link has been sent. Check your inbox and spam folder.",
+        "If this address is eligible, a new link will be sent. If you recently requested one, check your inbox and spam folder.",
       );
     } catch (failure) {
       console.error("Unable to resend the email confirmation.", failure);
@@ -217,6 +210,7 @@ export default function LoginPage() {
             {error}
           </p>
         )}
+        <Link href="/confirmation-renewal" className="text-sm font-semibold text-[#075e4b] underline underline-offset-2">Renew an expired confirmation link</Link>
         {canResendConfirmation && (
           <button
             type="button"

@@ -1,6 +1,7 @@
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminAal2 } from "@/lib/server/admin-auth";
+import {sealConfirmationReference} from "@/lib/server/confirmation-reference.mjs";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
   const invitationRedirect = new URL("/auth/callback", siteUrl);
   invitationRedirect.searchParams.set("next", "/reset-password");
   invitationRedirect.searchParams.set("invite", "1");
+  invitationRedirect.searchParams.set("renewal",sealConfirmationReference(email,process.env.CONFIRMATION_RENEWAL_SECRET||serviceRoleKey));
   const metadata: { full_name: string; phone: string; jubilant_test_invitation?: string } = { full_name: fullName, phone };
   if (accountType === "test") {
     const { data: nonce, error: reservationError } = await adminClient.rpc("club_prepare_test_invitation", {

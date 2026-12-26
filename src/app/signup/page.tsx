@@ -56,6 +56,11 @@ export default function SignupPage() {
     try {
       const confirmationUrl = new URL("/auth/callback", window.location.origin);
       confirmationUrl.searchParams.set("next", "/dashboard");
+      const prepared=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"prepare",email:email.trim()})});
+      if(prepared.ok){
+        const {reference}=await prepared.json();
+        if(typeof reference==="string")confirmationUrl.searchParams.set("renewal",reference);
+      }
       const supabase = createClient();
       const { error: signupError } = await supabase.auth.signUp({
         email: email.trim(),

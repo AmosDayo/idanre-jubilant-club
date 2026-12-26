@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {quorumStatus,reviewableSpeakerLines,labelSpeaker} from "../src/lib/meeting-governance.mjs";
+assert.deepEqual(quorumStatus(20,10,11),{met:false,shortfall:1});
+assert.deepEqual(quorumStatus(20,11,11),{met:true,shortfall:0});
+assert.equal(quorumStatus(20,21,11),null);assert.equal(quorumStatus(20,10,0),null);assert.equal(quorumStatus(20,10.5,11),null);
+const raw="[00:00:03] Speaker 1 (unconfirmed): We approved ₦5,000.\n[00:00:09] [Speech not captured — review required]\n[00:00:15] Note: retain exact text.";
+assert.deepEqual(reviewableSpeakerLines(raw).map(r=>r.index),[0,2]);
+assert.equal(labelSpeaker(raw,1,"Chair"),null);
+assert.equal(labelSpeaker(raw,0,"A: B"),null);
+const changed=labelSpeaker(raw,0,"Chair");assert.equal(changed,"[00:00:03] Chair (officer-confirmed): We approved ₦5,000.\n[00:00:09] [Speech not captured — review required]\n[00:00:15] Note: retain exact text.");
+assert.match(labelSpeaker(changed,0,"Secretary"),/Secretary \(officer-confirmed\): We approved ₦5,000\./);
+assert.match(labelSpeaker(raw,2,"Chair"),/Chair \(officer-confirmed\): Note: retain exact text\./);
+console.log("Meeting governance and evidence-preserving speaker review passed");

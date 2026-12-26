@@ -21,6 +21,7 @@ export async function GET(request:Request){
   const billing=await db.rpc("club_daily_monitored");
   if(billing.error){failures.push("Billing could not be completed");}else{dues=Number(billing.data?.dues_created||0);notifications=Number(billing.data?.notifications_created||0);}
   const personal=await db.rpc("club_personal_notices");if(personal.error){console.error("Personal notice routine failed",personal.error.code);failures.push("Member reminders could not be completed");}else if(notifications!==null)notifications+=Number(personal.data||0);
+  const operational=await db.rpc("club_operational_notices");if(operational.error){console.error("Operational notices failed",operational.error.code);failures.push("Operational reminders could not be completed");}else if(notifications!==null)notifications+=Number(operational.data||0);
   const now=new Date(),end=new Date(now.getTime()+86400000);
   const events=await db.from("events").select("id").is("cancelled_at",null).gt("event_date",now.toISOString()).lte("event_date",end.toISOString()).is("reminder_sent_at",null);
   if(events.error)failures.push("Upcoming events could not be checked");

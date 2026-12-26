@@ -71,3 +71,5 @@ body:has(.ijc-nav.night) main :is(.view-switch,[role=tablist]) :is(button,[role=
 
 .ijc-nav .ijc-brand .ijc-monogram{width:40px;height:40px;padding:0;background:#102b3f;border:1px solid #d8bd7655;border-radius:11px;overflow:hidden;flex:none}
 .ijc-nav .ijc-monogram .club-digital-mark{width:100%;height:100%;object-fit:contain}
+
+.ijc-nav .ijc-brand .ijc-monogram{border:0;border-radius:50%;background:transparent;box-shadow:none}

@@ -7,7 +7,7 @@
     "build": "npm run brand:icons && next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run brand:icons && tsc --noEmit",
     "check": "npm run typecheck && npm run lint",
     "test": "for test in tests/*.mjs; do node \"$test\" || exit $?; done && node tests/meeting-speakers.mjs",
     "brand:icons": "node scripts/generate-brand-icons.mjs"

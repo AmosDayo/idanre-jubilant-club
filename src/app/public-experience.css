@@ -272,3 +272,8 @@ body[data-public-navigation-open="true"] :is(.chat-launch,.chat-window){display:
 .public-account-menu .public-account-workspace:hover{background:#183c50;color:#fff;border-color:#d6bd7a}
 .public-account-menu .public-account-workspace:focus-visible{outline:2px solid #947123;outline-offset:2px}
 .public-account-menu .public-account-signout-footer{margin-top:8px}
+
+/* The master mark is already circular; do not add an enclosing border or square backing. */
+.club-digital-mark{border-radius:50%;border:0}
+.public-site .public-premium-header .public-brand>.club-brand-frame{border:0;border-radius:50%;background:transparent;box-shadow:none}
+.public-footer-wordmark .club-digital-mark,.public-mobile-wordmark .club-digital-mark{border:0;border-radius:50%}

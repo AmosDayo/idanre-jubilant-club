@@ -12,3 +12,11 @@ build/
 /public/brand/jubilant-icon-*-v3.png
 /public/brand/jubilant-maskable-v3.png
 /public/brand/jubilant-maskable-v4.png
+
+# Derived, content-addressed brand files; the master SVG is the only editable source.
+/src/lib/brand-assets.generated.ts
+/public/brand/jubilant-icon-180-*.png
+/public/brand/jubilant-icon-192-*.png
+/public/brand/jubilant-icon-512-*.png
+/public/brand/jubilant-maskable-*.png
+/public/brand/jubilant-mark-????????????????.svg

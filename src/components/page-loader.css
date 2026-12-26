@@ -12,3 +12,5 @@ body:has(.ijc-nav.night) .ijc-page-loader{--loader-bg:rgba(16,33,46,.45);--loade
 
 /* Keep the loading card sharp; blur only the content behind the overlay. */
 @supports not ((backdrop-filter:blur(9px)) or (-webkit-backdrop-filter:blur(9px))){.ijc-page-loader{background:rgba(243,247,244,.90)}body:has(.ijc-nav.night) .ijc-page-loader{background:rgba(16,33,46,.92)}}
+
+.ijc-loader-emblem img{border-radius:50%}

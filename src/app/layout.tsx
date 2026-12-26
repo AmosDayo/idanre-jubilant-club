@@ -3,6 +3,7 @@ import AutomaticPageRefresh from "@/components/AutomaticPageRefresh";
 import Assistant from "@/components/Assistant";
 import PortalSession from "@/components/PortalSession";
 import type { Metadata } from "next";
+import {brandAssets} from "@/lib/brand-assets.generated";
 import { Inter, Playfair_Display } from "next/font/google";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-club-sans"});
 const playfair=Playfair_Display({subsets:["latin"],display:"swap",variable:"--font-club-display"});
@@ -22,9 +23,9 @@ export const metadata: Metadata = {
   manifest:"/manifest.webmanifest",
   appleWebApp:{capable:true,title:"Jubilant",statusBarStyle:"default"},
   icons: {
-    icon: [{ url: "/brand/jubilant-mark-v3.svg", type: "image/svg+xml" }, {url:"/brand/jubilant-icon-192-v3.png", sizes:"192x192",type:"image/png"}],
-    shortcut: "/brand/jubilant-mark-v3.svg",
-    apple: [{url:"/brand/jubilant-icon-180-v3.png",sizes:"180x180",type:"image/png"}],
+    icon: [{ url: brandAssets.mark, type: "image/svg+xml" }, {url:brandAssets.icon192, sizes:"192x192",type:"image/png"}],
+    shortcut: brandAssets.mark,
+    apple: [{url:brandAssets.apple,sizes:"180x180",type:"image/png"}],
   },
   ...(process.env.NEXT_PUBLIC_SITE_URL
     ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) }

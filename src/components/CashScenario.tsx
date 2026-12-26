@@ -9,7 +9,7 @@ export default function CashScenario({data}:{data:Snapshot}){
  {!forecast?<p>Insufficient ledger history for a three-month projection.</p>:<>
  <p className="my-2">Starting recorded cash: <strong>{money(p.cashBalance)}</strong> · Average monthly income: {money(forecast.income)} · Average expenditure: {money(forecast.expense)}</p>
  <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th scope="col" className="text-left p-2">Month</th><th scope="col" className="text-right p-2">Base scenario</th><th scope="col" className="text-right p-2">Downside scenario</th></tr></thead><tbody>{forecast.rows.map(r=><tr key={r.month}><th scope="row" className="text-left p-2">{r.month}</th><td className="text-right p-2">{money(r.base)}</td><td className="text-right p-2">{money(r.downside)}</td></tr>)}</tbody></table></div>
- <p className="fo-sub">Downside assumes 20% less operating income and 10% more expenses. Both scenarios start from today's cash and omit remaining current-month movements, future investment principal transfers, unposted obligations and exceptional items.</p>
+ <p className="fo-sub">Downside assumes 20% less operating income and 10% more expenses. Both scenarios start from today’s cash and omit remaining current-month movements, future investment principal transfers, unposted obligations and exceptional items.</p>
  </>}
  </section>;
 }

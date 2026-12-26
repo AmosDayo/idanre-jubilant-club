@@ -19,14 +19,15 @@ revoke all on public.club_meeting_live_sections from public,anon,authenticated;
 grant select on public.club_meeting_live_sections to authenticated;
 grant select,insert,update on public.club_meeting_live_sections to service_role;
 create policy meeting_live_text_read on public.club_meeting_live_sections for select to authenticated using(public.club_meeting_document_allowed(meeting_id));
-create function public.club_reserve_live_section(p_meeting uuid,p_user uuid,p_session uuid,p_seq integer,p_offset integer,p_duration integer,p_source text,p_target text) returns setof public.club_meeting_live_sections language plpgsql security invoker set search_path='' as $$
+create function public.club_reserve_live_section(p_meeting uuid,p_user uuid,p_session uuid,p_seq integer,p_offset integer,p_duration integer,p_source text,p_target text) returns setof public.club_meeting_live_sections language plpgsql security definer set search_path='' as $$
 declare existing public.club_meeting_live_sections;
 begin
  perform pg_advisory_xact_lock(hashtextextended(p_user::text,8372));
+ if not exists(select 1 from public.profiles p join auth.users u on u.id=p.id where p.id=p_user and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and (p.role='admin' or (p.membership_status in ('Active','Dues Paid') and public.club_meeting_worker_allowed(p.id)))) then return;end if;
  if not exists(select 1 from club_ops.cases where id=p_meeting and kind='Meeting' and stage='Open') then return;end if;
  select * into existing from public.club_meeting_live_sections where meeting_id=p_meeting and requested_by=p_user and session_id=p_session and seq=p_seq;
  if found then
-  if existing.status='complete' then return next existing;end if;
+  if existing.status='complete' and existing.offset_seconds=p_offset and existing.duration_seconds=p_duration and existing.source_language=p_source and existing.target_language=p_target then return next existing;end if;
   return;
  end if;
  if (select count(*) from public.club_meeting_live_sections where requested_by=p_user and created_at>now()-interval '1 minute')>=12 then return;end if;

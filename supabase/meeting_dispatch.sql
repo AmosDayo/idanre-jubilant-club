@@ -18,12 +18,12 @@ insert into club_ops.meeting_dispatch_control(singleton,enabled) values(true,fal
 alter table club_ops.meeting_dispatch_control enable row level security;
 revoke all on club_ops.meeting_dispatch_control from public,anon,authenticated,service_role;
 create function public.club_consume_meeting_dispatch() returns table(job_id uuid)
-language sql security definer set search_path='' as $
+language sql security definer set search_path='' as $$
  delete from club_ops.meeting_dispatch_ticket t
  where t.token=(select q.token from club_ops.meeting_dispatch_ticket q
  where q.expires_at>now() and (q.job_id is null or exists(select 1 from club_ops.meeting_dispatch_control where singleton and enabled))
  order by q.expires_at limit 1 for update skip locked) returning t.job_id
-$;
+$$;
 revoke all on function public.club_consume_meeting_dispatch() from public,anon,authenticated;
 grant execute on function public.club_consume_meeting_dispatch() to service_role;
 create function club_ops.dispatch_due_meeting() returns bigint

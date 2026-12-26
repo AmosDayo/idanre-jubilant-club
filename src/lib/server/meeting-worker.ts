@@ -5,9 +5,9 @@ export function meetingService(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,
 type Job={id:string;meeting_id:string;requested_by:string;action:string;payload:{path?:string;transcript?:string;language?:string;auto_publish?:boolean;offset?:number;duration?:number;partial?:boolean;synthesis?:boolean};lease_token:string};
 class Permanent extends Error{}
 async function processJob(db:SupabaseClient,j:Job):Promise<Record<string,string>>{
- const primary=process.env.GROQ_API_KEY,backup=process.env.OPENAI_API_KEY,deepgram=process.env.DEEPGRAM_API_KEY;
+ const primary=process.env.GROQ_API_KEY,backup=process.env.OPENAI_API_KEY;
  if(j.action==="transcribe")throw new Permanent();
- if(!primary&&!backup&&!(deepgram&&j.action==="transcribe"))throw Error("Processing unavailable");
+ if(!primary&&!backup)throw Error("Processing unavailable");
  const configured=[...(primary?[{key:primary,base:"https://api.groq.com/openai/v1",backup:false}]:[]),...(backup?[{key:backup,base:"https://api.openai.com/v1",backup:true}]:[])];
  const deadline=Date.now()+43000,options=configured;
  for(const o of options){try{

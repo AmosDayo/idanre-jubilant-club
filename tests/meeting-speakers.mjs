@@ -6,4 +6,4 @@ assert.equal(formatSpeakerTranscript({results:{utterances:[{start:3,speaker:0,tr
 assert.equal(formatSpeakerTranscript({results:{utterances:[{start:0,transcript:"No label"}]}}),"[0:00] No label");
 assert.equal(formatSpeakerTranscript({results:{channels:[{alternatives:[{transcript:"Fallback transcript"}]}]}}),"Fallback transcript");
 assert.equal(formatSpeakerTranscript({}),"");
-const worker=readFileSync("src/lib/server/meeting-worker.ts","utf8");assert.match(worker,/DEEPGRAM_API_KEY/);assert.match(worker,/diarize=true/);assert.match(worker,/configured\]\.reverse\(\)/);assert.match(worker,/deadline-Date.now/);console.log("Speaker separation contracts passed");
+const worker=readFileSync("src/lib/server/meeting-worker.ts","utf8"),live=readFileSync("src/lib/server/meeting-live.ts","utf8");assert.doesNotMatch(worker,/storage\.from\("meeting-recordings"\)/);assert.match(live,/audio\/transcriptions/);assert.match(worker,/deadline-Date.now/);console.log("Speaker separation contracts passed");

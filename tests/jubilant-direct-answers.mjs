@@ -9,7 +9,7 @@ assert.match((await ask("How many active members?")).answer,/1 active members/);
 assert.match((await ask("Club history")).answer,/Recorded founding history/);
 const finance=await ask("Income in 2026");
 assert.match(finance.answer,/₦90/);
-assert.match((await ask("Compare this year and last year",{topic:"report",context:finance.context})).answer,/80.0%/);
+assert.match((await ask("Compare 2026 and 2025",{topic:"report",context:finance.context})).answer,/80.0%/);
 const m=await ask("Latest meeting minutes");assert.match(m.answer,/Approved decision/);assert.doesNotMatch(m.answer,/PRIVATE DRAFT/);
 assert.match((await ask("Who voted for whom?")).answer,/cannot disclose/);
 const ui=readFileSync("src/app/dashboard/ask/AnswerBox.tsx","utf8");

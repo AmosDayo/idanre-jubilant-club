@@ -99,7 +99,7 @@ export default function AnswerBox({embedded=false,guest=false,roleName=""}:{embe
   finally{persisting.current=false;setSaving(false);}
  }
  function save(){void persist(turns,mode);}
- function openHistory(){if(drawer){closeHistory();return;}toggle(true);void loadHistory();}
+ function openHistory(){setShowInfo(false);if(drawer){closeHistory();return;}toggle(true);void loadHistory();}
  function switchMode(value:Mode){if(sending.current||saving)return;select(value);type("");say("");if(!wide)toggle(false);}
  function newConversation(){if(sending.current||saving)return;if(turns.length&&!threadIds.current[mode]&&!window.confirm("Start a new conversation? Unsaved messages will be cleared."))return;delete threadIds.current[mode];set(prev=>({...prev,[mode]:[]}));type("");say("");rate({});if(!wide)closeHistory();requestAnimationFrame(()=>input.current?.focus());}
  function reopen(row:Saved){if(busy||saving)return;select(row.mode);threadIds.current[row.mode]=row.thread;set(prev=>({...prev,[row.mode]:row.mode==="club"?row.turns.map(t=>({question:t.question,topic:t.topic,context:t.context,answer:"",stale:true})):row.turns}));type("");say(row.mode==="club"?"Saved questions restored. Refresh any question for current records.":"Conversation restored.");rate({});if(!wide)closeHistory();}

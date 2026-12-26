@@ -242,7 +242,7 @@ export function financialAnswer(snapshot, topic, year) {
       "Current recorded cash: " +
       currency(
         sum(rows, [...income, "Opening", "Redemption"]) -
-          sum(rows, ["Expense", "Investment"]),
+          sum(rows, ["Expense", "Investment", "Refund"]),
       ) +
       ". This is the posted ledger balance, not a reconciled bank statement."
     );
@@ -780,7 +780,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
       answer: "I cannot disclose confidential information or ballot choices.",
     };
   if (
-    /how (do|can) i (find|open|see|view|download)|where (do|can|is)/.test(s)
+    /how (do|can) i (find|open|download)|where (do|can|is)/.test(s) && /\b(page|portal|menu|download|open|form|settings|link)\b/.test(s)
   ) {
     const route = [
       [
@@ -829,7 +829,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
       const report = await post("accountability", {
         report_year: year ? Number(year) : null,
       });
-      const members = report.members;
+      const members = report.members.filter(m=>["Active","Dues Paid"].includes(m.status));
       let names = members;
       if (/joined/.test(s))
         names = members.filter((m) =>
@@ -1027,8 +1027,8 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
               "Income",
               "Interest",
               "Redemption",
-            ]) - sum(rows, ["Expense", "Investment"]),
-          left = sum(rows, ["Dues", "Levy"]) - sum(rows, ["Payment"]);
+            ]) - sum(rows, ["Expense", "Investment", "Refund"]),
+          left = sum(rows, ["Dues", "Levy"]) - sum(rows, ["Payment"]) + sum(rows, ["Refund"]);
         return result(
           "Current ledger cash " +
             currency(cash) +
@@ -1100,22 +1100,23 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
           m.id ===
           (self ? user.id : matches[0]?.id || (follow ? prev.person : null)),
       );
-      if (person) {
-        const snap = await rpc("finance_read"),
+      if (person || self) {
+        const selectedPerson=person||{id:user.id,name:"Your account"};
+        const snap = await rpc(self?"finance_read_personal":"finance_read"),
           skip = new Set(
             snap.events
               .filter((e) => e.kind === "Reverse")
               .map((e) => e.target),
           );
         const rows = snap.events.filter(
-          (e) => e.member === person.id && !skip.has(e.seq) && e.period,
+          (e) => e.member === selectedPerson.id && !skip.has(e.seq) && e.period,
         );
-        const context = { person: person.id };
+        const context = { person: selectedPerson.id };
         const extra = {
-          href: finance + "/members?member=" + person.id,
+          href: self?"/dashboard/ledger":finance + "/members?member=" + selectedPerson.id,
           title: "View statement",
         };
-        const who = person.name.split(" · ")[0];
+        const who = selectedPerson.name.split(" · ")[0];
         if (/last pay|last.*paid|when.*pay|most recent pay/.test(s)) {
           const last = rows
             .filter((e) => e.kind === "Payment" && e.day.startsWith(year))
@@ -1225,7 +1226,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
           excerpt: h.content,
         }));
       return {
-        answer: say("The approved club record states:", "Àkọsílẹ̀ tí a fọwọ́ sí sọ pé:", "Na wetin approved record talk:") + "\n\n" + safeText(hit.content),
+        answer: say("The approved club record states:", "Àkọsílẹ̀ tí a fọwọ́ sí sọ pé:", "Na wetin approved record talk:") + "\n\n" + String(hit.content||"").split(/\r?\n/).map(safeText).join("\n"),
         topic: "documents",
         refs,
         context: { source: hit.id },
@@ -1292,7 +1293,7 @@ export async function directClubAnswer(q,body,user,guest,rpc,read){
   const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Meeting"&&c.stage==="Closed"&&c.response&&(!year||c.day?.startsWith(year))).sort((a,b)=>String(b.day).localeCompare(String(a.day)));
   const terms=s.split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(meeting|minutes|resolution|resolutions|decision|decisions|what|were|about|latest|last|general|approved|show|tell|summarise|summarize|year|this|that|compare|previous|agreed|agree|from|read)$/.test(w)&&!/^20\d\d$/.test(w));
   const matched=terms.length?rows.filter(c=>terms.some(w=>String(c.label+" "+c.detail+" "+c.response).toLowerCase().includes(w))):rows;
-  if(matched.length)return result("## Published meeting records\n\n"+matched.slice(0,/last|latest/.test(s)?1:3).map(c=>"**"+val(c.detail||c.label,180)+" · "+c.day+"**\n\n"+val(c.response,24500)).join("\n\n"),"meetings");
+  if(matched.length)return result("## Published meeting records\n\n"+matched.slice(0,/last|latest/.test(s)?1:3).map(c=>"**"+val(c.detail||c.label,180)+" · "+c.day+"**\n\n"+String(c.response).slice(0,24500).split(/\r?\n/).map(safeText).join("\n")).join("\n\n"),"meetings");
   return null;
  }
  if(!guest&&!policy&&/\b(election|elections|candidate|nominee|ballot|voting)\b/.test(s)){
@@ -1308,9 +1309,9 @@ export async function directClubAnswer(q,body,user,guest,rpc,read){
   const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Welfare"&&c.author===user.id);
   return rows.length?result("## Your welfare requests\n\n"+rows.map(c=>"- "+val(c.label,150)+" · "+val(c.stage,50)+" · "+c.day).join("\n"),"welfare"):gap("welfare","No welfare requests are recorded for your account.");
  }
- if(!guest&&!policy&&(/\b(income|revenue|generated|expenses?|expenditure|spent|financial performance|collections|collection rate|financial trends)\b/.test(s)||follow&&body.topic==="report")&&!/my |\\b(i|me)\\b.*pay|invest.*interest/.test(s)){
+ if(!guest&&!policy&&(/\b(income|revenue|generated|expenses?|expenditure|spent|financial performance|collections|collection rate|financial trends)\b/.test(s)||follow&&body.topic==="report")&&!/my |\b(i|me)\b.*pay|invest.*interest/.test(s)){
   const snap=await rpc("finance_read"),events=arr(snap.events),reversed=new Set(events.filter(e=>e.kind==="Reverse").map(e=>e.target)),rows=events.filter(e=>!reversed.has(e.seq)&&e.kind!=="Reverse");
-  const ys=yrs.length>1?yrs:/compare|versus|\bvs\b/.test(s)?[year||String(now),String(Number(year||now)-1)]:[year||String(now)];
+  const anchor=/this year/.test(s)?String(now):/^20\d\d$/.test(prev.year)?prev.year:String(now);const target=yrs[0]||(/last year|previous year/.test(s)?String(now-1):String(Number(anchor)-1));const ys=yrs.length>1?yrs:/compare|versus|\bvs\b/.test(s)?[anchor,target===anchor?String(Number(anchor)-1):target]:[year||String(now)];
   const sum=(list,kinds)=>list.reduce((total,e)=>total+(kinds.includes(e.kind)?Math.round(Number(e.amount||0)*100):0),0);
   const data=ys.map(y=>{const days=rows.filter(e=>e.day?.startsWith(y)),period=rows.filter(e=>e.period?.startsWith(y));return {year:y,income:sum(days,["Payment","Income","Interest"])-sum(days,["Refund"]),expenses:sum(days,["Expense"]),billed:sum(period,["Dues","Levy"]),paid:sum(period,["Payment"])-sum(period,["Refund"]),count:days.length};});
   const comparison=data.length>1&&data[1].income!==0?"\n\nIncome change: **"+((data[0].income-data[1].income)/Math.abs(data[1].income)*100).toFixed(1)+"%** ("+data[0].year+" versus "+data[1].year+").":"";

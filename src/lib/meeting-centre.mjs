@@ -5,11 +5,11 @@ export function meetingUrl(value,provider){
  const allowed=provider==="Teams"?["teams.microsoft.com","teams.live.com"].includes(host):provider==="Zoom"?host==="zoom.us"||/^[a-z0-9-]+\.zoom\.us$/.test(host):provider==="Google Meet"?host==="meet.google.com":provider==="WhatsApp"?host==="call.whatsapp.com":provider==="Other";
  return allowed?u.href:null;}catch{return null;}
 }
-/** @param {{start_at:string,duration_minutes:number,started_at:string|null,ended_at:string|null}|null|undefined} schedule @param {string} stage @param {number} now */
+/** @param {{start_at:string,duration_minutes:number,started_at:string|null,ended_at:string|null,archived_at?:string|null,review_pending?:boolean}|null|undefined} schedule @param {string} stage @param {number} now */
 export function meetingStatus(schedule,stage,now=Date.now()){
- if(stage==="Closed")return "Published";
+ if(stage==="Closed")return schedule?.archived_at?"Archived":"Published";
  if(!schedule)return "Legacy record";
- if(schedule.ended_at)return "Minutes pending";
+ if(schedule.ended_at)return schedule.review_pending?"Minutes under review":"Minutes pending";
  if(schedule.started_at)return "In progress";
  const start=Date.parse(schedule.start_at);if(start>now)return "Scheduled";
  return start+schedule.duration_minutes*60000>now?"Due now":"Awaiting update";

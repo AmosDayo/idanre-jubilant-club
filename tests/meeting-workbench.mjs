@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {PGlite} from "@electric-sql/pglite";import {meetingMemberId,meetingCountdown} from "../src/lib/meeting-centre.mjs";
+const officer="00000000-0000-0000-0000-000000000001",member="00000000-0000-0000-0000-000000000002",other="00000000-0000-0000-0000-000000000003",test="00000000-0000-0000-0000-000000000004";
+assert.equal(meetingMemberId("https://club.example/members/"+member,"https://club.example"),member);assert.equal(meetingMemberId("https://evil.example/members/"+member,"https://club.example"),null);assert.equal(meetingMemberId(member,"https://club.example"),member);assert.equal(meetingCountdown("2027-01-01T12:00:00Z",Date.parse("2027-01-01T10:30:00Z")),"Starts in 1h 30m");
+const db=new PGlite();try{
+await db.exec(`create schema auth;create schema club_ops;create role anon;create role authenticated;create role service_role;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.actor',true),'')::uuid$$;
+create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('aal',current_setting('test.aal',true))$$;
+create table auth.users(id uuid primary key,deleted_at timestamptz,banned_until timestamptz);
+create table public.profiles(id uuid primary key,full_name text,membership_status text,role text);
+create table club_ops.test_accounts(member uuid);create table club_ops.officers(office text,person uuid);create table club_ops.role_catalog(name text,permission_key text);
+create table public.finance_control(singleton boolean,revision int);insert into public.finance_control values(true,0);
+create table club_ops.cases(id uuid primary key default gen_random_uuid(),kind text,author uuid,label text,detail text,day date,stage text default 'Open');
+create table club_ops.history(actor uuid,action text,subject text);
+create table public.notifications(user_id uuid,type text,related_id uuid,title text,body text,href text,unique(user_id,type,related_id));
+create function public.finance_allowed() returns boolean language sql stable as $$select exists(select 1 from public.profiles where id=auth.uid() and membership_status='Active')$$;
+create function public.is_admin() returns boolean language sql stable as $$select false$$;
+create function club_ops.permission_key() returns text language sql stable as $$select case when auth.uid()='${officer}'::uuid then 'secretary' else 'member' end$$;
+create function public.club_meeting_document_allowed(p_meeting uuid) returns boolean language sql stable as $$select auth.uid()='${officer}'::uuid and auth.jwt()->>'aal'='aal2' and exists(select from club_ops.cases where id=p_meeting and kind='Meeting')$$;
+insert into auth.users values('${officer}',null,null),('${member}',null,null),('${other}',null,null),('${test}',null,null);
+insert into public.profiles values('${officer}','Officer','Active','member'),('${member}','Member','Active','member'),('${other}','Other','Active','member'),('${test}','Test','Active','member');
+insert into club_ops.officers values('Secretary','${officer}');insert into club_ops.role_catalog values('Secretary','secretary');insert into club_ops.test_accounts values('${test}');`);
+await db.exec(readFileSync("supabase/meeting_centre.sql","utf8"));await db.exec(readFileSync("supabase/meeting_workbench.sql","utf8"));
+const actor=async(id,aal)=>db.query("select set_config('test.actor',$1,false),set_config('test.aal',$2,false)",[id,aal]);await actor(officer,"aal2");
+const payload={title:"Selected meeting",agenda:"Review decisions",category:"Committee",day:"2099-01-10",time:"16:00",duration:90,format:"Hybrid",venue:"Idanre",provider:"Google Meet",join_url:"https://meet.google.com/secret",link_access:"Selected",invitees:[member],rsvp:true,notify:true,reminders:true};
+const create=async(p)=>(await db.query("select public.club_meeting_schedule_create($1::jsonb) id",[JSON.stringify(p)])).rows[0].id;
+await assert.rejects(create({...payload,invitees:[test]}));const id=await create(payload);assert.equal((await db.query("select count(*)::int n from public.notifications")).rows[0].n,2);
+const list=async()=>(await db.query("select public.club_meeting_schedule_list() rows")).rows[0].rows;
+await actor(other,"aal1");assert.equal((await list())[0].join_url,null);assert.equal((await list())[0].can_participate,false);await assert.rejects(db.query("select public.club_meeting_rsvp($1,'Attending')",[id]));
+await actor(member,"aal1");assert.equal((await list())[0].join_url,payload.join_url);await db.query("select public.club_meeting_rsvp($1,'Attending')",[id]);await assert.rejects(db.query("select public.club_meeting_workbench($1)",[id]));await assert.rejects(db.query("select public.club_meeting_checkin($1,$2,'QR',true)",[id,member]));
+await actor(officer,"aal2");await assert.rejects(db.query("select public.club_meeting_checkin($1,$2,'QR',true)",[id,other]));await db.query("select public.club_meeting_checkin($1,$2,'QR',true)",[id,member]);await db.query("select public.club_meeting_checkin($1,$2,'QR',true)",[id,member]);
+let work=(await db.query("select public.club_meeting_workbench($1) w",[id])).rows[0].w;assert.equal(work.eligible.length,2);assert.equal(work.attendance.filter(a=>a.present).length,1);
+await db.query("select public.club_meeting_checkin($1,$2,'QR',false)",[id,member]);work=(await db.query("select public.club_meeting_workbench($1) w",[id])).rows[0].w;assert.equal(work.attendance[0].present,false);
+const add=async(topic)=>(await db.query("select public.club_meeting_agenda_add($1,$2,'Secretary',10) id",[id,topic])).rows[0].id;
+const a=await add("Review budget"),b=await add("Discuss projects");
+await db.query("select public.club_meeting_agenda_update($1,$2,'start')",[id,a]);await assert.rejects(db.query("select public.club_meeting_agenda_update($1,$2,'start')",[id,b]));await db.query("select public.club_meeting_agenda_update($1,$2,'complete')",[id,a]);await db.query("select public.club_meeting_agenda_update($1,$2,'start')",[id,b]);
+assert.equal((await db.query("select has_table_privilege('authenticated','club_ops.meeting_attendance','select') ok")).rows[0].ok,false);assert.equal((await db.query("select has_function_privilege('anon','public.club_meeting_workbench(uuid)','execute') ok")).rows[0].ok,false);
+console.log("Selected invitations, link authorization, verified attendance, agenda timing and QR identity contracts passed");
+}finally{await db.close();}

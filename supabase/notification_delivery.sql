@@ -85,7 +85,7 @@ revoke all on function club_ops.notice_delivery_allowed(uuid,text,uuid) from pub
 
 -- Each row can be claimed once. Ambiguous provider outcomes require review, not blind resend.
 create or replace function public.club_notice_delivery_claim(p_channel text) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare claimed_rows jsonb;
 begin
  if p_channel not in ('email','meeting_whatsapp') then raise exception 'Invalid delivery channel';end if;
@@ -97,7 +97,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('id',c.notification_id,'category',c.category,'recipient',case when p_channel='email' then u.email else w.phone end)),'[]'::jsonb) into claimed_rows
  from claimed c join public.notifications n on n.id=c.notification_id join auth.users u on u.id=n.user_id left join club_ops.meeting_whatsapp_consent w on w.member=n.user_id;
  return claimed_rows;
-end $;
+end $$;
 revoke all on function public.club_notice_delivery_claim(text) from public,anon,authenticated;
 grant execute on function public.club_notice_delivery_claim(text) to service_role;
 
@@ -116,3 +116,20 @@ create or replace function public.club_notice_delivery_counts() returns jsonb la
 $$;
 revoke all on function public.club_notice_delivery_counts() from public,anon,authenticated;
 grant execute on function public.club_notice_delivery_counts() to service_role;
+
+-- Existing financial WhatsApp queue also requires a top-level data-modifying CTE.
+CREATE OR REPLACE FUNCTION public.club_whatsapp_claim()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare claimed_rows jsonb;
+begin
+ if not exists(select 1 from club_ops.whatsapp_config where singleton and enabled) then return '[]'::jsonb;end if;
+ update club_ops.whatsapp_outbox q set status='cancelled' where status='pending' and (not exists(select 1 from club_ops.whatsapp_consent c join public.profiles p on p.id=c.member where c.member=q.member and c.phone=case when regexp_replace(coalesce(p.phone,''),'[^0-9+]','','g') ~ '^0[0-9]{10}$' then '+234'||substring(regexp_replace(p.phone,'[^0-9+]','','g') from 2) else regexp_replace(coalesce(p.phone,''),'[^0-9+]','','g') end and p.membership_status in ('Active','Dues Paid')) or exists(select 1 from club_ops.test_accounts where member=q.member) or not exists(select 1 from club_ops.official_finance_events where seq=q.seq) or exists(select 1 from public.finance_events where kind='Reverse' and target=q.seq));
+ with picked as (select seq from club_ops.whatsapp_outbox where status='pending' and next_attempt<=now() order by seq limit 10 for update skip locked), claimed as (update club_ops.whatsapp_outbox q set status='sending',attempts=attempts+1 from picked where q.seq=picked.seq returning q.*) select coalesce(jsonb_agg(to_jsonb(c)||jsonb_build_object('phone',p.phone)),'[]') into claimed_rows from claimed c join club_ops.whatsapp_consent p on p.member=c.member;
+ return claimed_rows;
+end $function$;
+revoke all on function public.club_whatsapp_claim() from public,anon,authenticated;
+grant execute on function public.club_whatsapp_claim() to service_role;

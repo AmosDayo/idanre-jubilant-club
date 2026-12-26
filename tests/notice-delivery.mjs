@@ -10,7 +10,11 @@ create function public.club_delivery_eligible(p_member uuid) returns boolean lan
 create table club_ops.cases(id uuid primary key,stage text);
 create table club_ops.meeting_schedule(meeting_id uuid primary key,ended_at timestamptz);
 create function club_ops.meeting_member_eligible(p_meeting uuid,p_member uuid) returns boolean language sql stable as $$select right(p_member::text,1)='1'$$;
-create table public.finance_events(seq bigint primary key);
+create table public.finance_events(seq bigint primary key,kind text,target bigint);
+create view club_ops.official_finance_events as select * from public.finance_events;
+create table club_ops.test_accounts(member uuid);
+create table club_ops.whatsapp_consent(member uuid primary key,phone text);
+create table club_ops.whatsapp_outbox(seq bigint primary key,member uuid,status text default 'pending',attempts integer default 0,next_attempt timestamptz default now());
 create function club_ops.old_notice() returns trigger language plpgsql as $$begin return new;end$$;
 create trigger alert_payment after insert on public.finance_events for each row execute function club_ops.old_notice();
 create trigger club_ledger_notice after insert on public.finance_events for each row execute function club_ops.old_notice();
@@ -37,5 +41,13 @@ await db.query("select public.club_meeting_whatsapp_preferences(false)");assert.
 assert.equal((await db.query("select has_table_privilege('authenticated','club_ops.notice_delivery_outbox','select') ok")).rows[0].ok,false);
 assert.equal((await db.query("select has_function_privilege('anon','public.club_notice_delivery_claim(text)','execute') ok")).rows[0].ok,false);
 assert.equal((await db.query("select has_function_privilege('service_role','public.club_notice_delivery_claim(text)','execute') ok")).rows[0].ok,true);
+await db.query("insert into public.finance_events(seq,kind) values(1,'Payment')");
+await db.query("insert into club_ops.whatsapp_consent values($1,'+2348012345678')",[member]);
+await db.query("insert into club_ops.whatsapp_outbox(seq,member) values(1,$1)",[member]);
+let finance=(await db.query("select public.club_whatsapp_claim() rows")).rows[0].rows;
+assert.equal(finance.length,1);assert.equal(finance[0].status,"sending");assert.equal(finance[0].attempts,1);
+assert.equal((await db.query("select public.club_whatsapp_claim() rows")).rows[0].rows.length,0);
+assert.equal((await db.query("select has_function_privilege('authenticated','public.club_whatsapp_claim()','execute') ok")).rows[0].ok,false);
+assert.equal((await db.query("select has_function_privilege('service_role','public.club_whatsapp_claim()','execute') ok")).rows[0].ok,true);
 console.log("Canonical ledger trigger, no backfill, opt-in delivery, confidentiality, queue deduplication and grants passed");
 }finally{await db.close();}

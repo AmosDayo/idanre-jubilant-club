@@ -1,378 +1,171 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-import { usePathname } from "next/navigation";
-import {
-  Copy,
-  Sparkles,
-  ArrowUp,
-  ArrowUpRight,
-  ShieldCheck,
-  History,
-  ThumbsUp,
-  ThumbsDown,
-  RotateCcw,
-  Trash2,
-  ChevronRight,
-  Bookmark,
-  Globe2,
-  Wallet, Users, CalendarDays, BookOpen, ChartColumn, Briefcase, Download,
-  Library,
-  MessageSquarePlus,
-} from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import {useState,useRef,useEffect,useCallback,useMemo,type KeyboardEvent} from "react";
+import {usePathname} from "next/navigation";
+import Link from "next/link";
+import {Copy,ArrowUp,ArrowUpRight,ShieldCheck,History,ThumbsUp,ThumbsDown,RotateCcw,Trash2,ChevronRight,Bookmark,Wallet,Users,CalendarDays,BookOpen,ChartColumn,Briefcase,Download,MessageSquarePlus,PanelLeftOpen,PanelLeftClose,X,Search,Pin,Pencil,Mic,Volume2,Share2,Paperclip,Square} from "lucide-react";
+import ClubMark from "@/components/ClubMark";
+import {createClient} from "@/lib/supabase/client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import {historyTitle,cleanHistoryTurns,filterHistory,topicPrompts} from "@/lib/jubilant-workspace.mjs";
 import "./jubilant-ai.css";
-type Turn = {
-  question: string;
-  answer: string;
-  topic?: string;
-  href?: string;
-  title?: string;
-  retry?: boolean;
-  context?: Record<string, string>;
-  refs?: { title: string; href: string; excerpt: string }[];
-  gap?: boolean;
-  category?: string;
-  chart?: {year:string;rows:{quarter:string;income:number;expenses:number}[]};
-};
-type Mode = "general" | "club";
-export default function AnswerBox({
-  embedded = false,
-  guest = false,
-  roleName = "",
-}: {
-  embedded?: boolean;
-  guest?: boolean;
-  roleName?: string;
-}) {
-  const path = usePathname();
-  const [copied, copy] = useState("");
+type Turn={question:string;answer:string;topic?:string;href?:string;title?:string;retry?:boolean;stale?:boolean;context?:Record<string,string>;refs?:{title:string;href:string;excerpt:string}[];gap?:boolean;category?:string;chart?:{year:string;rows:{quarter:string;income:number;expenses:number}[]}};
+type Mode="general"|"club";
+type Saved={thread:string;mode:Mode;turns:Turn[];changed:string;title:string|null;pinned:boolean};
+type SpeechResult={results:ArrayLike<ArrayLike<{transcript:string}>>};
+type Recognition={lang:string;interimResults:boolean;onresult:((event:SpeechResult)=>void)|null;onerror:(()=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
+type SpeechWindow=Window&{SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
+const empty=()=>({club:[],general:[]}) as Record<Mode,Turn[]>;
+const icons=[Wallet,Users,BookOpen,CalendarDays,ChartColumn,Briefcase];
 
-  const prompts = guest
-    ? [
-        "How can I join?",
-        "Club history",
-        "Leadership",
-        "Public events",
-        "Published financial summary",
-      ]
-    : path.includes("finance")
-      ? ["How much do I owe?", "Club cash balance", "Investments"]
-      : path.includes("election")
-        ? ["Elections", "Next event"]
-        : path.includes("members") || path.includes("accountability")
-          ? [
-              "My contributions",
-              "Average attendance",
-              "Who has outstanding dues?",
-            ]
-          : [
-              "Next event",
-              "Meeting minutes",
-              "How much do I owe?",
-              ...(roleName === "Admin"
-                ? ["Pending applications", "Audit log"]
-                : roleName === "Financial Secretary"
-                  ? ["Reconciliation"]
-                  : []),
-            ];
-
-  const [mode, select] = useState<Mode>("club"),
-    [threads, set] = useState<Record<Mode, Turn[]>>({ club: [], general: [] }),
-    [draft, type] = useState(""),
-    [busy, wait] = useState(false),
-    [lang, language] = useState("auto"),
-    [saved, history] = useState<
-      { thread: string; turns: Turn[]; changed: string }[]
-    >([]),
-    [drawer, toggle] = useState(false),
-    [name, identify] = useState(""),
-    [ratings, rate] = useState<Record<string, string>>({}),
-    [notice, say] = useState("");
-  const turns = threads[mode],
-    club = mode === "club";
-  const input = useRef<HTMLTextAreaElement>(null),
-    scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (guest) return;
-    const db = createClient();
-    let live = true;
-    void db.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
-      const p = await db
-        .from("profiles")
-        .select("full_name")
-        .eq("id", data.user.id)
-        .single();
-      if (live) identify(p.data?.full_name?.split(" ")[0] || "");
-    });
-    return () => {
-      live = false;
-    };
-  }, [guest]);
-  useEffect(() => {
-    const n = scroll.current;
-    if (n) n.scrollTop = n.scrollHeight;
-  }, [turns, busy]);
-  function metric(subject: string, event_name: string) {
-    void createClient()
-      .rpc("jubilant_metric", { subject, event_name })
-      .then(() => {});
+export default function AnswerBox({embedded=false,guest=false,roleName=""}:{embedded?:boolean;guest?:boolean;roleName?:string}){
+ const path=usePathname(), db=useMemo(()=>createClient(),[]);
+ const [mode,select]=useState<Mode>("club"),[threads,set]=useState<Record<Mode,Turn[]>>(empty),[draft,type]=useState(""),[busy,wait]=useState(false),[saving,setSaving]=useState(false),[lang,language]=useState("auto"),[saved,history]=useState<Saved[]>([]),[drawer,toggle]=useState(false),[wide,setWide]=useState(false),[name,identify]=useState(""),[ratings,rate]=useState<Record<string,string>>({}),[notice,say]=useState(""),[copied,copy]=useState(""),[query,setQuery]=useState(""),[rename,setRename]=useState<Saved|null>(null),[renameText,setRenameText]=useState(""),[autoSave,setAutoSave]=useState(false),[loadingHistory,setLoadingHistory]=useState(false),[canListen,setCanListen]=useState(false),[listening,setListening]=useState(false),[canSpeak,setCanSpeak]=useState(false),[canShare,setCanShare]=useState(false);
+ const turns=threads[mode],club=mode==="club";
+ const input=useRef<HTMLTextAreaElement>(null),scroll=useRef<HTMLDivElement>(null),workspace=useRef<HTMLDivElement>(null),side=useRef<HTMLElement>(null),historyButton=useRef<HTMLButtonElement>(null),fileInput=useRef<HTMLInputElement>(null),recognition=useRef<Recognition|null>(null),threadIds=useRef<Partial<Record<Mode,string>>>({}),owner=useRef(""),sending=useRef(false),persisting=useRef(false),live=useRef(true);
+ const historyOpen=drawer&&!guest,modal=historyOpen&&!wide;
+ const loadHistory=useCallback(async()=>{
+  if(guest)return;
+  setLoadingHistory(true);
+  const r=await db.from("jubilant_history").select("thread,mode,turns,changed,title,pinned").order("pinned",{ascending:false}).order("changed",{ascending:false}).limit(60);
+  if(!live.current)return;
+  setLoadingHistory(false);
+  if(r.error){say("Saved conversations unavailable.");return;}
+  history((r.data||[]) as Saved[]);
+ },[db,guest]);
+ useEffect(()=>{
+  live.current=true;
+  const media=window.matchMedia("(min-width:1200px)");
+  const sync=()=>{const desktop=!embedded&&media.matches;setWide(desktop);toggle(desktop&&!guest);};
+  sync();media.addEventListener("change",sync);
+  const w=window as SpeechWindow;
+  setCanListen(Boolean(w.SpeechRecognition||w.webkitSpeechRecognition));
+  setCanSpeak("speechSynthesis" in window);
+  setCanShare(typeof navigator.share==="function");
+  if(!guest){
+   void db.auth.getUser().then(async({data})=>{if(!data.user||!live.current)return;owner.current=data.user.id;const result=await db.from("profiles").select("full_name").eq("id",data.user.id).maybeSingle();if(live.current)identify(result.data?.full_name?.split(" ")[0]||"");});
+   void loadHistory();
   }
-  async function recall() {
-    const r = await createClient()
-      .from("jubilant_history")
-      .select("thread,turns,changed")
-      .eq("mode", mode)
-      .order("changed", { ascending: false })
-      .limit(40);
-    if (r.error) return say("Saved conversations unavailable.");
-    history(r.data);
-    toggle(true);
-  }
-  async function save() {
-    const clean = turns
-      .filter((t) => !t.retry)
-      .map((t) =>
-        club
-          ? { question: t.question, topic: t.topic, context: t.context }
-          : { question: t.question, answer: t.answer },
-      );
-    if (!clean.length) return;
-    const r = await createClient()
-      .from("jubilant_history")
-      .insert({ thread: crypto.randomUUID(), mode, turns: clean });
-    say(
-      r.error
-        ? "Could not save this conversation."
-        : club
-          ? "Questions saved privately. Reopen for current answers."
-          : "Private conversation saved.",
-    );
-  }
-  async function send(raw: string, replace = false, prior?: Turn) {
-    const question = raw.trim();
-    if (!question || busy) return;
-    const before = replace ? turns.slice(0, -1) : turns;
-    const last = prior || before.at(-1);
-    wait(true);
-    say("");
-    type("");
-    toggle(false);
-    const body = club
-      ? {
-          version: 2,
-          mode,
-          question,
-          topic: last?.topic,
-          context: last?.context,
-          language: lang,
-        }
-      : {
-          mode,
-          question,
-          language: lang,
-          history: before
-            .filter((t) => !t.retry)
-            .slice(-4)
-            .flatMap((t) => [
-              { role: "user", content: t.question },
-              { role: "assistant", content: t.answer.slice(0, 1000) },
-            ]),
-        };
-    const update = (t: Turn) =>
-      set((prev) => ({ ...prev, [mode]: [...before.slice(-29), t] }));
-    const pending = { question, answer: "" };
-    update(pending);
-    try {
-      const { data, error } = await createClient().functions.invoke(
-        guest ? "jubilant-public" : "jubilant-chat",
-        { body: { ...body, guest } },
-      );
-      if (error || typeof data?.answer !== "string") throw Error();
-      const category = !club
-        ? "General"
-        : guest
-          ? "Public"
-          : /cash|register|report|investment|personal|outstanding|maturity/.test(
-                data.topic,
-              )
-            ? "Finance"
-            : (
-                {
-                  meetings: "Meetings",
-                  accountability: "Membership",
-                  welfare: "Welfare",
-                  projects: "Projects",
-                  elections: "Elections",
-                  documents: "Documents",
-                } as Record<string, string>
-              )[data.topic] || "Other";
-      metric(category, "question");
-      if (!before.length && !replace) metric(category, "conversation");
-      if (data.gap || /^no matching|couldn.t find/i.test(data.answer))
-        metric(category, "gap");
-      if (data.retry)
-        metric(
-          category,
-          /limit|wait/i.test(data.answer) ? "limit" : "unavailable",
-        );
-      else if (!club) metric(category, "model");
-      update({ ...data, question, category });
-    } catch {
-      metric(club ? "Other" : "General", "unavailable");
-      update({
-        ...pending,
-        answer:
-          "I couldn’t verify a response. Check your connection and try again.",
-        retry: true,
-      });
-    } finally {
-      wait(false);
-    }
-  }
-  const suggestions = club
-    ? prompts
-    : [
-        "Help me draft a meeting agenda",
-        "Explain compound interest",
-        "Suggest community projects",
-      ];
-  return (
-    <div className={"j-chat " + (embedded ? "" : "j-standalone jai-premium")}>
-      {!embedded && <header className="jai-header"><span className="jai-logo"><Sparkles size={25}/></span><div><h1 className="serif text-3xl">Jubilant Assistant</h1><p>Your private club knowledge workspace</p></div></header>}
-      <div className="j-tools">
-        <div className="j-switch">
-          {(["club", "general"] as const).map((v) => (
-            <button
-              key={v}
-              disabled={busy}
-              aria-pressed={mode === v}
-              onClick={() => {
-                select(v);
-                type("");
-                say("");
-                toggle(false);
-              }}
-            >
-              {v === "club" ? <Library size={15} /> : <Globe2 size={15} />}
-              {v === "club"
-                ? guest
-                  ? "Club guide"
-                  : "Club records"
-                : "General assistance"}
-            </button>
-          ))}
-        </div>
-        {!guest && (
-          <button
-            aria-label="Saved conversations"
-            title="Saved conversations"
-            disabled={busy}
-            onClick={() => (drawer ? toggle(false) : recall())}
-          >
-            <History size={18} />
-          </button>
-        )}
-        {!embedded && (
-          <button
-            title="New conversation" aria-label="New conversation"
-            onClick={() => {if(turns.length&&!window.confirm("Start a new conversation? Save your current conversation first if you wish to keep it."))return;set(p=>({...p,[mode]:[]}));type("");say("");toggle(false);}}
-            disabled={busy}
-          >
-            <MessageSquarePlus size={18} />
-          </button>
-        )}
-      </div>
-      <div ref={scroll} className="j-stream" role="log">
-        {drawer ? (
-          <div className="j-history">
-            <h3>Saved {club ? "questions" : "conversations"}</h3>
-            {!saved.length && (
-              <p>You haven’t saved anything in this mode yet.</p>
-            )}
-            {saved.map((row) => (
-              <div key={row.thread}>
-                <button
-                  onClick={() => {
-                    toggle(false);
-                    if (club) {
-                      set({ ...threads, club: [] });
-                      const last = row.turns.at(-1);
-                      if (last) {
-                        type(last.question);
-                        say("Send again to check current records.");
-                        set({
-                          ...threads,
-                          club: row.turns
-                            .slice(0, -1)
-                            .map((t) => ({
-                              ...t,
-                              answer:
-                                "Saved question · Use retry for a fresh answer.",
-                            })),
-                        });
-                      }
-                    } else set({ ...threads, general: row.turns });
-                  }}
-                >
-                  {row.turns[0]?.question} · {row.changed.slice(0, 10)}
-                </button>
-                <button
-                  title="Delete saved chat"
-                  onClick={async () => {
-                    const r = await createClient()
-                      .from("jubilant_history")
-                      .delete()
-                      .eq("thread", row.thread);
-                    if (!r.error) await recall();
-                  }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : !turns.length ? (
-          <div className="j-welcome">
-            <span>
-              <Sparkles size={26} />
-            </span>
-            <h2>
-              {lang === "yo"
-                ? "Ẹ káàbọ̀"
-                : lang === "pcm"
-                  ? "How far"
-                  : "Welcome"}
-              {name ? ", " + name : ""}.
-            </h2>
-            <p>
-              {club
-                ? guest
-                  ? "Explore Idanre Jubilant Club."
-                  : "What would you like to know about the club?"
-                : "How can I help today?"}
-            </p>
-            {!guest && club && !embedded ? <div className="jai-topics">{[{label:"My finances",desc:"Dues, payments and balances",q:"How much do I owe?",Icon:Wallet},{label:"Membership",desc:"Current club officers",q:"Show current club officers",Icon:Users},{label:"Club constitution",desc:"Approved rules and policies",q:"What does the constitution say?",Icon:BookOpen},{label:"Club activities",desc:"Meetings and events",q:"Next event",Icon:CalendarDays},{label:"Financial analysis",desc:"Quarterly ledger performance",q:"Show quarterly financial performance",Icon:ChartColumn},{label:"Projects",desc:"Recorded status and milestones",q:"Show project progress",Icon:Briefcase}].map(({label,desc,q,Icon})=><button key={q} onClick={()=>send(q)}><Icon size={20}/><strong>{label}</strong><small>{desc}</small></button>)}</div>:<div>
-              {suggestions.map((t) => (
-                <button key={t} onClick={() => send(t)}>
-                  {t}
-                  <ChevronRight size={15} />
-                </button>
-              ))}
-            </div>}
-          </div>
-        ) : (
+  return()=>{live.current=false;media.removeEventListener("change",sync);recognition.current?.abort();};
+ },[db,embedded,guest,loadHistory]);
+ useEffect(()=>{
+  if(embedded)return;
+  const el=workspace.current;if(!el)return;
+  const page=el.closest<HTMLElement>(".jai-page");if(!page)return;
+  const viewport=window.visualViewport;
+  let frame=0;
+  const resize=()=>{
+   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+    const mobile=window.matchMedia("(max-width:1049px)").matches;
+    const keyboard=mobile&&window.innerHeight-(viewport?.height??window.innerHeight)>130;
+    page.dataset.keyboard=String(keyboard);
+    const dock=document.querySelector<HTMLElement>(".ijc-dock");
+    const top=Math.max(0,page.getBoundingClientRect().top);
+    const bottom=(viewport?.height??window.innerHeight)+(viewport?.offsetTop??0);
+    const dockHeight=mobile&&!keyboard&&dock?dock.getBoundingClientRect().height:0;
+    page.style.setProperty("--jai-height",Math.max(180,Math.floor(bottom-top-dockHeight))+"px");
+   });
+  };
+  const observer=new ResizeObserver(resize);
+  const nav=document.querySelector(".portal-bar");const dock=document.querySelector(".ijc-dock");
+  if(nav)observer.observe(nav);if(dock)observer.observe(dock);
+  resize();window.addEventListener("resize",resize);viewport?.addEventListener("resize",resize);viewport?.addEventListener("scroll",resize);
+  return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("resize",resize);viewport?.removeEventListener("resize",resize);viewport?.removeEventListener("scroll",resize);delete page.dataset.keyboard;page.style.removeProperty("--jai-height");};
+ },[embedded]);
+ useEffect(()=>{const n=scroll.current;if(n&&(turns.length||busy))n.scrollTop=n.scrollHeight;else if(n)n.scrollTop=0;},[turns,busy,mode]);
+ useEffect(()=>{if(modal)side.current?.querySelector<HTMLElement>("input,button")?.focus();},[modal]);
+ function closeHistory(){toggle(false);requestAnimationFrame(()=>historyButton.current?.focus());}
+ function trap(e:KeyboardEvent<HTMLElement>){if(!modal)return;if(e.key==="Escape"){e.preventDefault();closeHistory();return;}if(e.key!=="Tab")return;const items=Array.from(side.current?.querySelectorAll<HTMLElement>("button:not([disabled]),input:not([disabled]),a[href]")||[]).filter(n=>n.getClientRects().length>0);if(!items.length)return;if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}
+ function metric(subject:string,event_name:string){void db.rpc("jubilant_metric",{subject,event_name}).then(()=>{});}
+ async function persist(next:Turn[],targetMode:Mode,announce=true){
+  if(guest||persisting.current)return;
+  const clean=cleanHistoryTurns(next,targetMode);
+  if(!clean.length)return;
+  persisting.current=true;setSaving(true);
+  try{
+   const id=threadIds.current[targetMode]||crypto.randomUUID();
+   const {data}=await db.auth.getUser();
+   if(!data.user||data.user.id!==owner.current)throw Error("Account changed");
+   const changed=new Date().toISOString();
+   // Upsert one stable owner/thread/mode; never store club-record answer text.
+   const result=await db.from("jubilant_history").upsert({owner:data.user.id,thread:id,mode:targetMode,turns:clean,changed},{onConflict:"owner,thread,mode"}).select("thread,mode,turns,changed,title,pinned").single();
+   if(result.error||!result.data)throw Error("Save failed");
+   threadIds.current[targetMode]=id;
+   const row=result.data as Saved;
+   history(prev=>[row,...prev.filter(x=>x.thread!==id||x.mode!==targetMode)]);
+   if(announce)say(targetMode==="club"?"Questions saved privately. Reopen for fresh answers.":"Conversation saved privately.");
+  }catch{say("Could not save this conversation.");}
+  finally{persisting.current=false;setSaving(false);}
+ }
+ function save(){void persist(turns,mode);}
+ function openHistory(){if(drawer){closeHistory();return;}toggle(true);void loadHistory();}
+ function switchMode(value:Mode){if(sending.current||saving)return;select(value);type("");say("");if(!wide)toggle(false);}
+ function newConversation(){if(sending.current||saving)return;if(turns.length&&!threadIds.current[mode]&&!window.confirm("Start a new conversation? Unsaved messages will be cleared."))return;delete threadIds.current[mode];set(prev=>({...prev,[mode]:[]}));type("");say("");rate({});if(!wide)closeHistory();requestAnimationFrame(()=>input.current?.focus());}
+ function reopen(row:Saved){if(busy||saving)return;select(row.mode);threadIds.current[row.mode]=row.thread;set(prev=>({...prev,[row.mode]:row.mode==="club"?row.turns.map(t=>({question:t.question,topic:t.topic,context:t.context,answer:"",stale:true})):row.turns}));type("");say(row.mode==="club"?"Saved questions restored. Refresh any question for current records.":"Conversation restored.");rate({});if(!wide)closeHistory();}
+ async function changeMetadata(row:Saved,patch:{title?:string;pinned?:boolean}){if(busy||saving)return;setSaving(true);try{const r=await db.from("jubilant_history").update(patch).eq("owner",owner.current).eq("thread",row.thread).eq("mode",row.mode).select("thread").single();if(r.error)throw Error();history(prev=>prev.map(x=>x.thread===row.thread&&x.mode===row.mode?{...x,...patch}:x));setRename(null);say("Conversation updated.");}catch{say("Could not update conversation.");}finally{setSaving(false);}}
+ async function remove(row:Saved){if(busy||saving||!window.confirm("Delete this saved conversation?"))return;setSaving(true);try{const r=await db.from("jubilant_history").delete().eq("owner",owner.current).eq("thread",row.thread).eq("mode",row.mode).select("thread").single();if(r.error)throw Error();history(prev=>prev.filter(x=>x.thread!==row.thread||x.mode!==row.mode));if(threadIds.current[row.mode]===row.thread)delete threadIds.current[row.mode];say("Saved conversation deleted.");}catch{say("Could not delete conversation.");}finally{setSaving(false);}}
+ async function send(raw:string,replace=false,prior?:Turn){
+  const question=raw.trim();if(!question||question.length>1500||sending.current||persisting.current)return;
+  sending.current=true;wait(true);say("");type("");if(input.current)input.current.style.height="auto";if(!wide)toggle(false);
+  const before=replace?turns.slice(0,-1):turns,last=prior||before.at(-1);
+  const body=club?{version:2,mode,question,topic:last?.topic,context:last?.context,language:lang}:{mode,question,language:lang,history:before.filter(t=>!t.retry&&!t.stale).slice(-4).flatMap(t=>[{role:"user",content:t.question},{role:"assistant",content:t.answer.slice(0,1000)}])};
+  const pending={question,answer:""};
+  const update=(t:Turn)=>{const next=[...before.slice(-29),t];set(prev=>({...prev,[mode]:next}));return next;};
+  update(pending);
+  try{
+   const {data,error}=await db.functions.invoke(guest?"jubilant-public":"jubilant-chat",{body:{...body,guest}});
+   if(error||typeof data?.answer!=="string")throw Error();
+   const category=!club?"General":guest?"Public":/cash|register|report|investment|personal|outstanding|maturity/.test(data.topic)?"Finance":({meetings:"Meetings",accountability:"Membership",welfare:"Welfare",projects:"Projects",elections:"Elections",documents:"Documents"} as Record<string,string>)[data.topic]||"Other";
+   metric(category,"question");if(!before.length&&!replace)metric(category,"conversation");if(data.gap||/^no matching|couldn.t find/i.test(data.answer))metric(category,"gap");
+   if(data.retry)metric(category,/limit|wait/i.test(data.answer)?"limit":"unavailable");else if(!club)metric(category,"model");
+   const next=update({...data,question,category});
+   if(autoSave&&!guest&&!data.retry)await persist(next,mode,false);
+  }catch{metric(club?"Other":"General","unavailable");update({...pending,answer:"I couldn’t verify a response. Check your connection and try again.",retry:true});}
+  finally{sending.current=false;wait(false);}
+ }
+ function readAloud(answer:string){if(!canSpeak)return;const local=window.speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang==="yo"?"yo":"en"));if(club&&!local){say("A local voice is unavailable. Private club answers will not be sent to a speech service.");return;}window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(answer.replace(/[*#`|]/g," "));if(local)utterance.voice=local;utterance.lang=lang==="yo"?"yo-NG":"en-NG";window.speechSynthesis.speak(utterance);}
+ async function shareAnswer(answer:string){if(club&&!window.confirm("This may contain private club information. Share only with authorised recipients. Continue?"))return;try{await navigator.share({title:"Ask Jubilant",text:answer});}catch{say("Sharing cancelled or unavailable.");}}
+ function dictate(){if(listening){recognition.current?.stop();return;}if(!window.confirm("Your browser may process speech using an external speech service. Do not dictate confidential club information. Continue?"))return;const w=window as SpeechWindow,Ctor=w.SpeechRecognition||w.webkitSpeechRecognition;if(!Ctor)return;try{const r=new Ctor();recognition.current=r;r.lang=lang==="yo"?"yo-NG":"en-NG";r.interimResults=false;r.onresult=e=>{const words=Array.from(e.results).map(row=>row[0]?.transcript||"").join(" ");type(prev=>(prev+" "+words).trim().slice(0,1500));};r.onerror=()=>{setListening(false);say("Microphone unavailable. You can type your question instead.");};r.onend=()=>setListening(false);r.start();setListening(true);}catch{setListening(false);say("Microphone unavailable.");}}
+ async function attach(file:File|undefined){if(!file)return;if(club){say("Club records use approved Knowledge Centre sources. Switch to General assistance for non-confidential text.");return;}if(!/\.(txt|md|csv)$/i.test(file.name)||file.size>100000){say("Choose a non-confidential TXT, Markdown or CSV file under 100 KB.");return;}try{const content=(await file.text()).replaceAll("\u0000","").trim();if(!content){say("The selected file is empty.");return;}const addition="\n\nText from "+file.name.slice(0,60)+":\n"+content;const remaining=1500-draft.length;if(addition.length>remaining){say("The message limit is 1,500 characters. Attach a shorter excerpt or paste the relevant portion.");return;}type(prev=>(prev+addition).slice(0,1500));say("Text added to your draft. Review it before sending; general assistance uses an external service.");input.current?.focus();}catch{say("Could not read this file.");}}
+ const topics=topicPrompts(guest,club,roleName,path);
+ const filtered=filterHistory(saved,query);
+ return <div ref={workspace} className={"j-chat jai-workspace "+(embedded?"jai-embedded":"j-standalone jai-premium")+(historyOpen?" jai-history-open":"")+(wide?" jai-wide":"")}>
+  {historyOpen&&<><button type="button" className="jai-history-veil" aria-label="Close conversations" onClick={closeHistory} hidden={wide}/><aside ref={side} className="jai-sidebar" aria-label="Conversation history" role={modal?"dialog":undefined} aria-modal={modal?true:undefined} onKeyDown={trap}>
+   <div className="jai-side-heading"><strong>Conversations</strong><button type="button" aria-label="Close conversation history" onClick={closeHistory}><X size={19}/></button></div>
+   <button className="jai-new" type="button" disabled={busy||saving} onClick={newConversation}><MessageSquarePlus size={17}/> New conversation</button>
+   <label className="jai-history-search"><Search size={16} aria-hidden="true"/><input aria-label="Search saved conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+   <label className="jai-autosave"><input type="checkbox" checked={autoSave} onChange={e=>{setAutoSave(e.target.checked);say(e.target.checked?"Automatic private saving is on for this session.":"Automatic saving is off.");}} disabled={busy||saving}/> Save chats automatically</label>
+   <p className="jai-side-caption">Private to your account. Club answers are refreshed, not stored.</p>
+   <div className="jai-saved-list">
+   {loadingHistory?<p role="status">Loading conversations…</p>:!filtered.length?<p>{query?"No matching conversations.":"No saved conversations yet."}</p>:filtered.map((row:Saved)=><div className={"jai-saved-row"+(threadIds.current[row.mode]===row.thread?" current":"")} key={row.mode+row.thread}>
+    {rename?.thread===row.thread&&rename.mode===row.mode?<form onSubmit={e=>{e.preventDefault();if(renameText.trim())void changeMetadata(row,{title:renameText.trim().slice(0,120)});}}><input aria-label="Conversation title" value={renameText} maxLength={120} onChange={e=>setRenameText(e.target.value)} autoFocus/><button type="submit" disabled={saving||!renameText.trim()}>Save</button><button type="button" aria-label="Cancel rename" onClick={()=>setRename(null)}><X size={15}/></button></form>:<>
+     <button type="button" className="jai-saved-title" disabled={busy||saving} onClick={()=>reopen(row)}><strong>{historyTitle(row)}</strong><small>{row.pinned?"Pinned · ":""}{row.mode==="club"?"Club":"General"} · {row.changed.slice(0,10)}</small></button>
+     <div className="jai-saved-actions"><button type="button" aria-label={row.pinned?"Unpin conversation":"Pin conversation"} title={row.pinned?"Unpin":"Pin"} disabled={busy||saving} aria-pressed={row.pinned} onClick={()=>void changeMetadata(row,{pinned:!row.pinned})}><Pin size={15}/></button><button type="button" title="Rename" aria-label="Rename conversation" disabled={busy||saving} onClick={()=>{setRename(row);setRenameText(historyTitle(row));}}><Pencil size={15}/></button><button type="button" title="Delete" aria-label="Delete conversation" disabled={busy||saving} onClick={()=>void remove(row)}><Trash2 size={15}/></button></div>
+    </>}
+   </div>)}
+   </div>
+   <div className="jai-side-footer"><button type="button" onClick={()=>void loadHistory()} disabled={loadingHistory}><RotateCcw size={16}/> Refresh saved chats</button></div>
+  </aside></>}
+  <header className="jai-header" inert={modal}>
+   {!guest&&<button type="button" ref={historyButton} title="Conversation history" aria-label={historyOpen?"Hide conversation history":"Show conversation history"} aria-expanded={historyOpen} onClick={openHistory}>{historyOpen?<PanelLeftClose size={21}/>:<PanelLeftOpen size={21}/>}</button>}
+   <ClubMark size={36}/><div className="jai-heading"><h1>Ask Jubilant</h1><p>{guest?"Public club guide":"Club AI assistant"}</p></div>
+   {!guest&&<button type="button" title="Save conversation" aria-label="Save conversation privately" disabled={busy||saving||!turns.length} onClick={save}><Bookmark size={19}/></button>}
+   <button type="button" title="New conversation" aria-label="New conversation" disabled={busy||saving} onClick={newConversation}><MessageSquarePlus size={21}/></button>
+  </header>
+  <div ref={scroll} className="j-stream" role="log" aria-label="Conversation" inert={modal}>
+   {!turns.length?<div className="j-welcome"><div className="jai-welcome-mark"><ClubMark size={66}/></div><h2>{name?"How can I help, "+name+"?":"How can I help you?"}</h2><p>{club?guest?"Explore Idanre Jubilant Club.":"Your club. Your information. Your assistant.":"Write, learn or brainstorm with Jubilant."}</p>
+    <div className="jai-topics">{topics.map((t:{label:string;question:string;desc:string},i:number)=>{const Icon=icons[i%icons.length];return <button key={t.question} type="button" disabled={busy||saving} onClick={()=>void send(t.question)}><Icon size={20} aria-hidden="true"/><span><strong>{t.label}</strong><small>{t.desc}</small></span></button>;})}</div>
+   </div>:(
           turns.map((t, i) => {
-            const key = mode + i + t.question;
+            const key = (threadIds.current[mode] || mode) + i + t.question;
             return (
               <div key={key} className="j-turn">
                 <div className="j-prompt">{t.question}</div>
-                {!t.answer ? (
-                  <span className="thinking">Checking…</span>
+                {t.stale ? <div className="jai-stale"><p>Saved question — get a fresh answer from current club records.</p><button type="button" disabled={busy||saving} onClick={()=>void send(t.question,false,t)}><RotateCcw size={15}/> Refresh answer</button></div> : !t.answer ? (
+                  <span className="thinking" role="status">Checking…</span>
                 ) : (
                   <>
+                    <div className="jai-answer-label"><ClubMark size={25}/><strong>Jubilant</strong><span>{club?"Club records":"General assistance"}</span></div>
                     <div className="j-response">
                       <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml
                         components={{ a: ({ children, href }) => <a href={href} rel="noreferrer noopener">{children}</a> }}>
@@ -396,9 +189,9 @@ export default function AnswerBox({
                     )}
                     {club && !t.retry && !guest && i===turns.length-1 && <div className="jai-followups">{(t.topic==="report"?["Compare this year and last year","Show quarterly financial performance"]:t.topic==="register"||t.topic==="personal"?["When did I last pay?","How much do I owe this year?"]:t.topic==="projects"?["Show project status"]:["Next event","Show current club officers"]).map(q=><button key={q} disabled={busy} onClick={()=>send(q)}>{q} <ChevronRight size={12}/></button>)}</div>}
                     <div className="j-actions">
-                      <button title="Download response as text" onClick={()=>{const url=URL.createObjectURL(new Blob([t.question+"\n\n"+t.answer+"\n\n"+(t.refs||[]).map(r=>r.title+" — "+r.excerpt).join("\n")],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="jubilant-response.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={15}/></button>
+                      <button aria-label="Download response as text" title="Download response as text" onClick={()=>{const url=URL.createObjectURL(new Blob([t.question+"\n\n"+t.answer+"\n\n"+(t.refs||[]).map(r=>r.title+" — "+r.excerpt).join("\n")],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="jubilant-response.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}><Download size={15}/></button>
                       <button
-                        title="Copy answer"
+                        aria-label="Copy answer" title="Copy answer"
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(
@@ -418,9 +211,11 @@ export default function AnswerBox({
                       >
                         {copied === key ? "Copied" : <Copy size={15} />}
                       </button>
+                      {canSpeak&&<button type="button" title="Read answer aloud" aria-label="Read answer aloud" onClick={()=>readAloud(t.answer)}><Volume2 size={17}/></button>}
+                      {canShare&&<button type="button" title="Share answer" aria-label="Share answer" onClick={()=>void shareAnswer(t.answer)}><Share2 size={17}/></button>}
                       {i === turns.length - 1 && (
                         <button
-                          title="Regenerate"
+                          aria-label="Regenerate answer" title="Regenerate"
                           disabled={busy}
                           onClick={() => send(t.question, true)}
                         >
@@ -432,7 +227,7 @@ export default function AnswerBox({
                           key={v}
                           disabled={!!ratings[key]}
                           aria-pressed={ratings[key] === v}
-                          title={v}
+                          aria-label={v==="helpful"?"Helpful answer":"Unhelpful answer"} title={v}
                           onClick={() => {
                             rate({ ...ratings, [key]: v });
                             metric(t.category || "Other", v);
@@ -453,83 +248,23 @@ export default function AnswerBox({
           })
         )}
       </div>
-      <div className="j-bottom">
-        {notice && <div role="status">{notice}</div>}
-        <div className="j-meta">
-          <select
-            aria-label="Reply language"
-            value={lang}
-            onChange={(e) => language(e.target.value)}
-          >
-            <option value="auto">Auto</option>
-            <option value="en">English</option>
-            <option value="yo">Yorùbá</option>
-            <option value="pcm">Pidgin</option>
-          </select>
-          <span>
-            <ShieldCheck size={14} />
-            {club ? (guest ? "Public only" : "Verified records · Read only") : "General assistance"}
-          </span>
-          {!!turns.length && !guest && (
-            <button title="Save privately" disabled={busy} onClick={save}>
-              <Bookmark size={15} />
-            </button>
-          )}
-          {!!turns.length && (
-            <button
-              title="Clear chat"
-              disabled={busy}
-              onClick={() => {
-                set({ ...threads, [mode]: [] });
-                type("");
-                say("");
-              }}
-            >
-              <Trash2 size={15} />
-            </button>
-          )}
-        </div>
-        {!club && (
-          <small>
-            An external assistance service receives your message and four recent exchanges. Keep private
-            records out of this chat.
-          </small>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(draft);
-          }}
-        >
-          <textarea
-            ref={input}
-            rows={1}
-            aria-label="Ask a question"
-            maxLength={1500}
-            placeholder={club ? "Ask about the club…" : "Message Jubilant…"}
-            value={draft}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault();
-                send(draft);
-              }
-            }}
-            onChange={(e) => {
-              type(e.target.value);
-              e.target.style.height = "auto";
-              e.target.style.height =
-                Math.min(115, e.target.scrollHeight) + "px";
-            }}
-          />
-          <button disabled={busy || !draft.trim()} aria-label="Send message">
-            <ArrowUp size={20} />
-          </button>
-        </form>
-      </div>
-    </div>
-  );
+
+  <div className="j-bottom" inert={modal}>
+   {notice&&<div className="jai-notice" role="status">{notice}</div>}
+   <div className="j-meta jai-composer-options">
+    <select aria-label="Conversation mode" value={mode} disabled={busy||saving} onChange={e=>switchMode(e.target.value as Mode)}><option value="club">{guest?"Club guide":"Club records"}</option><option value="general">General assistance</option></select>
+    <select aria-label="Reply language" value={lang} onChange={e=>language(e.target.value)}><option value="auto">Auto</option><option value="en">English</option><option value="yo">Yorùbá</option><option value="pcm">Pidgin</option></select>
+    <span className="jai-scope"><ShieldCheck size={14}/>{club?guest?"Public only":"Read only":"External AI"}</span>
+   </div>
+   {!club&&<small className="jai-disclosure">General assistance sends your message and recent exchanges to an external AI service. Do not share confidential records.</small>}
+   <form className="jai-compose" onSubmit={e=>{e.preventDefault();void send(draft);}}>
+    <textarea ref={input} rows={1} aria-label="Ask a question" maxLength={1500} placeholder={club?"Ask about the club…":"Message Jubilant…"} value={draft} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(draft);}}} onChange={e=>{type(e.target.value);e.target.style.height="auto";e.target.style.height=Math.min(108,e.target.scrollHeight)+"px";}}/>
+    <div className="jai-compose-actions"><input ref={fileInput} type="file" accept=".txt,.md,.csv" hidden onChange={e=>{void attach(e.target.files?.[0]);e.target.value="";}}/>
+    {!club&&<button type="button" className="jai-compose-tool" title="Attach non-confidential text" aria-label="Attach text file" disabled={busy||saving} onClick={()=>fileInput.current?.click()}><Paperclip size={19}/></button>}
+    {canListen&&<button type="button" className="jai-compose-tool" title={listening?"Stop dictation":"Dictate question"} aria-label={listening?"Stop dictation":"Dictate question"} aria-pressed={listening} disabled={busy||saving} onClick={dictate}>{listening?<Square size={18}/>:<Mic size={19}/>}</button>}
+    <span className="jai-character-count">{draft.length>1350?draft.length+"/1500":""}</span><button type="submit" className="jai-send" disabled={busy||saving||!draft.trim()} aria-label="Send message"><ArrowUp size={22}/></button></div>
+   </form>
+   <small className="jai-disclaimer">AI can make mistakes. Verify important information.{club&&!guest&&roleName==="Admin"&&<> · <Link href="/admin/knowledge">Knowledge Centre</Link></>}</small>
+  </div>
+ </div>;
 }

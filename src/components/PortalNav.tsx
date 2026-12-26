@@ -398,13 +398,14 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ["Home", home, House],
     ["Finances", financeAccess.reviewsPayments ? "/dashboard/payments" : financeAccess.seesExpenseApprovals ? office+"/approvals" : "/dashboard/ledger", Wallet],
 
-    ["Events", "/events", CalendarDays],
+    ["Ask Jubilant", "/dashboard/ask", Sparkles],
     ["Alerts", "/dashboard/notifications", Bell],
   ] as const;
   return (
     <div
       className={
         "ijc-nav " +
+        (path==="/dashboard/ask"?"jai-portal-nav ":"") +
         (dark ? "night " : "") +
         (small ? "compact " : "") +
         (open ? "expanded" : "")
@@ -417,7 +418,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     >
       <div className="portal-bar" lang={language}>
         <nav className="portal-breadcrumb" aria-label={local("Breadcrumb")}><Link href={home}>{local("Home")}</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{local(activeGroup)}</Link> : <span>{local(activeGroup)}</span>}</span>}<span className="portal-crumb capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/><span className="portal-crumb-label">{local(crumb ?? "")}</span></span></>}</nav>
-        <div className="portal-search">
+        {path!=="/dashboard/ask"&&<div className="portal-search">
           <Search size={16} />
           <input
             ref={searchInput}
@@ -451,7 +452,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
                 : <p className="p-3 text-sm">{local("No matching pages or records.")}</p>}
             </div>
           )}
-        </div>
+        </div>}
         <div className="portal-bar-actions">
           {active > 0 && (
             <Link className="live-vote" href={election + "?view=Voting"}>

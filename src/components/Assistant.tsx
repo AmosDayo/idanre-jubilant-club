@@ -6,16 +6,16 @@ import {
   Maximize2,
   Minimize2,
   Minus,
-  MessageSquarePlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AnswerBox from "@/app/dashboard/ask/AnswerBox";
+import ClubMark from "@/components/ClubMark";
+import Link from "next/link";
 export default function Assistant() {
   const path = usePathname();
   const [scope, change] = useState(""),
     [open, toggle] = useState(false),
-    [large, resize] = useState(false),
-    [generation, reset] = useState(0);
+    [large, resize] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function Assistant() {
   }, []);
   useEffect(() => {
     if (open) panel.current?.querySelector("textarea")?.focus();
-  }, [open, generation, scope]);
+  }, [open, scope]);
   function close() {
     toggle(false);
     requestAnimationFrame(() => launcher.current?.focus());
@@ -83,15 +83,9 @@ export default function Assistant() {
         }}
       >
         <div className="chat-title">
-          <Sparkles size={18} />
+          <ClubMark size={30}/>
           <strong>Ask Jubilant</strong>
-          <button
-            title="New conversation"
-            aria-label="New conversation"
-            onClick={() => reset((v) => v + 1)}
-          >
-            <MessageSquarePlus size={18} />
-          </button>
+          {scope!=="guest"&&<Link href="/dashboard/ask" title="Open full Ask Jubilant workspace" aria-label="Open full Ask Jubilant workspace" onClick={()=>toggle(false)}><Maximize2 size={17}/></Link>}
           <button
             aria-label={large ? "Restore size" : "Maximise"}
             onClick={() => resize(!large)}
@@ -103,7 +97,7 @@ export default function Assistant() {
           </button>
         </div>
         <AnswerBox
-          key={scope + generation}
+          key={scope}
           embedded
           guest={scope === "guest"}
           roleName={scope.split("|")[1]}

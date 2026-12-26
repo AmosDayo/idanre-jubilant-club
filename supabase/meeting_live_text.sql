@@ -38,5 +38,5 @@ end $$;
 revoke all on function public.club_reserve_live_section(uuid,uuid,uuid,integer,integer,integer,text,text) from public,anon,authenticated;
 grant execute on function public.club_reserve_live_section(uuid,uuid,uuid,integer,integer,integer,text,text) to service_role;
 -- Deny any new recording objects even from a stale installed client.
-create policy meeting_recording_no_new_audio on storage.objects as restrictive for insert to authenticated with check(bucket_id<>'meeting-recordings');
-create policy meeting_recording_no_audio_update on storage.objects as restrictive for update to authenticated using(bucket_id<>'meeting-recordings') with check(bucket_id<>'meeting-recordings');
+create policy meeting_recording_no_new_audio on storage.objects as restrictive for insert to anon,authenticated with check(bucket_id<>'meeting-recordings');
+create policy meeting_recording_no_audio_update on storage.objects as restrictive for update to anon,authenticated using(bucket_id<>'meeting-recordings') with check(bucket_id<>'meeting-recordings');

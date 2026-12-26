@@ -4,7 +4,7 @@ import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 export function meetingService(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!key)throw Error("Processing unavailable");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
 type Job={id:string;meeting_id:string;requested_by:string;action:string;payload:{path?:string;transcript?:string;language?:string;auto_publish?:boolean;offset?:number;duration?:number;partial?:boolean;synthesis?:boolean};lease_token:string};
 class Permanent extends Error{}
-async function processJob(db:SupabaseClient,j:Job):Promise<Record<string,string>>{
+async function processJob(j:Job):Promise<Record<string,string>>{
  const primary=process.env.GROQ_API_KEY,backup=process.env.OPENAI_API_KEY;
  if(j.action==="transcribe")throw new Permanent();
  if(!primary&&!backup)throw Error("Processing unavailable");
@@ -24,6 +24,6 @@ export async function runMeetingJob(db:SupabaseClient,id?:string){const claim=aw
  if(!p.data)throw new Permanent();
  const identity=await db.auth.admin.getUserById(j.requested_by);if(identity.error||!identity.data.user)throw new Permanent();if(identity.data.user.banned_until&&Date.parse(identity.data.user.banned_until)>Date.now())throw new Permanent();
  if(p.data.role!=="admin"){if(!["Active","Dues Paid"].includes(p.data.membership_status))throw new Permanent();const check=await db.rpc("club_meeting_worker_allowed",{p_user:j.requested_by});if(check.error)throw Error("Officer verification unavailable");if(check.data!==true)throw new Permanent();}
- result=await processJob(db,j);
+ result=await processJob(j);
  }catch(e){retry=!(e instanceof Permanent);}
  const finish=await db.rpc("club_finish_meeting_job",{p_id:j.id,p_token:j.lease_token,p_result:result,p_retry:retry});if(finish.error||finish.data!==true)throw Error("Unable to save processing result");return true;}

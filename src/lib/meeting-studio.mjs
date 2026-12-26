@@ -1,5 +1,5 @@
 // Transcript display and exports preserve the original words and timestamp evidence.
-export const meetingLanguages={en:"English",yo:"Yoruba",pcm:"Nigerian Pidgin",ha:"Hausa",ig:"Igbo",edo:"Edo (Bini)",efi:"Efik",ibb:"Ibibio",fuv:"Fulfulde",tiv:"Tiv",ijc:"Izon (Ijaw)",kr:"Kanuri",nupe:"Nupe",sw:"Swahili",am:"Amharic",so:"Somali",zu:"Zulu",xh:"Xhosa",af:"Afrikaans",tw:"Twi (Akan)",ee:"Ewe",wo:"Wolof",ln:"Lingala",rw:"Kinyarwanda",fr:"French",es:"Spanish",ar:"Arabic",pt:"Portuguese",de:"German",it:"Italian",nl:"Dutch",ru:"Russian",tr:"Turkish",hi:"Hindi",ur:"Urdu",bn:"Bengali",zh:"Chinese (Simplified)",ja:"Japanese",ko:"Korean",id:"Indonesian",ms:"Malay",vi:"Vietnamese",tl:"Filipino",el:"Greek",he:"Hebrew",pl:"Polish",uk:"Ukrainian",fa:"Persian",th:"Thai"};
+export const meetingLanguages={en:"English",yo:"Yorùbá",pcm:"Nigerian Pidgin"};
 export const MAX_MEETING_TEXT=200000;
 export const TRANSLATION_CHUNK=4500;
 export function transcriptBlocks(value){
@@ -63,4 +63,27 @@ export function confirmedActionCandidates(text,people){
   if(!out.some(x=>x.assignee===item.assignee&&x.task===item.task))out.push(item);
  }
  return out.slice(0,30);
+}
+
+// Preserve factual numeric evidence and speaker/time markers during translation.
+export function isMeetingLanguage(value){return typeof value==="string"&&Object.hasOwn(meetingLanguages,value);}
+export function translationPreservesEvidence(source,translated){
+ const tokens=s=>String(s).match(/\d+(?:[.,:/-]\d+)*/g)||[];
+ const markers=s=>String(s).match(/\[(?:\d+:)?\d+:[0-5]\d\]/g)||[];
+ const equal=(a,b)=>JSON.stringify(a.slice().sort())===JSON.stringify(b.slice().sort());
+ return !!String(translated||"").trim()&&equal(tokens(source),tokens(translated))&&equal(markers(source),markers(translated));
+}
+export function translationGuidance(lang){
+ return lang==="yo"?"Use natural standard Yorùbá with correct tone marks and underdots where appropriate. Preserve names and technical terms rather than guessing.":lang==="pcm"?"Use natural Nigerian Pidgin (Naijá), not another regional creole or standard English. Preserve the original meaning, names and figures.":"Use clear Nigerian English. Do not omit or embellish content.";
+}
+export function validRecordingBatch(parts){
+ if(!Array.isArray(parts)||parts.length<2||parts.length>12)return false;
+ let group="";
+ return parts.every((p,i)=>{
+  if(!p||typeof p.path!=="string")return false;
+  const m=p.path.match(/\/(studio-[a-f0-9-]{36})-(\d{6})-(\d{3})-(\d{2})\.wav$/);
+  if(!m)return false;
+  if(i===0)group=m[1];
+  return m[1]===group&&Number(m[2])===p.offset&&Number(m[3])===p.duration&&Number(m[4])===parts.length&&p.expected===parts.length&&p.offset===i*480&&Number.isInteger(p.duration)&&p.duration>=1&&p.duration<=480&&(i===parts.length-1||p.duration===480);
+ })&&new Set(parts.map(p=>p.path)).size===parts.length&&parts.at(-1).offset+parts.at(-1).duration<=5400;
 }

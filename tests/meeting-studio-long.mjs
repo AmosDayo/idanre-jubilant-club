@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {meetingLanguages,splitMeetingText,shiftTranscript,audioSources,sourceForTime,confirmedActionCandidates} from "../src/lib/meeting-studio.mjs";
 import {meetingDocx} from "../src/lib/meeting-docx.mjs";
-assert.ok(Object.keys(meetingLanguages).length>=45);
+assert.deepEqual(Object.keys(meetingLanguages),["en","yo","pcm"]);
 const text=("Yorùbá meeting words and dates 2026.\n").repeat(5000).slice(0,200000),parts=splitMeetingText(text);
 assert.ok(parts.length>1&&parts.length<=80);assert.ok(parts.every(p=>p.length<=4500));assert.equal(parts.join(""),text);
 assert.throws(()=>splitMeetingText("a".repeat(200001)));
@@ -12,7 +12,7 @@ assert.equal(sourceForTime(sources,500).path,"m/b.wav");assert.equal(sourceForTi
 const doc=meetingDocx("Minutes",[{title:"Yorùbá",text:"A & B <test>"}]);assert.equal(new DataView(doc.buffer).getUint32(0,true),0x04034b50);
 const xml=new TextDecoder().decode(doc);assert.match(xml,/word\/document.xml/);assert.match(xml,/A &amp; B &lt;test&gt;/);assert.match(xml,/Yorùbá/);
 const read=p=>readFileSync(p,"utf8"),ui=read("src/components/MeetingRecorder.tsx"),api=read("src/app/api/meetings/process/route.ts"),sql=read("supabase/migrations/20261226170700_meeting_studio_batches_versions_actions.sql");
-assert.match(ui,/resume_batch/);assert.match(ui,/seekTranscript/);assert.match(ui,/club_meeting_versions/);assert.match(ui,/meetingDocx/);assert.match(api,/club_enqueue_meeting_batch/);assert.match(api,/MAX_MEETING_TEXT/);assert.match(sql,/order by part_index/);assert.match(sql,/meeting_batch_completion/);assert.match(sql,/club_assign_meeting_action/);assert.match(sql,/public.club_meeting_document_allowed\(meeting_id\)/);
+assert.match(ui,/resume_pending/);assert.match(ui,/seekTranscript/);assert.match(ui,/club_meeting_versions/);assert.match(ui,/meetingDocx/);assert.match(api,/club_enqueue_meeting_batch/);assert.match(api,/MAX_MEETING_TEXT/);assert.match(sql,/order by part_index/);assert.match(sql,/meeting_batch_completion/);assert.match(sql,/club_assign_meeting_action/);assert.match(sql,/public.club_meeting_document_allowed\(meeting_id\)/);
 console.log("Long translation, audio binding, native DOCX, revisions and task assignment contracts passed.");
 
 assert.deepEqual(confirmedActionCandidates("Task: Prepare budget | Owner: Ada Obi | Deadline: 2027-01-10",[{id:"a",name:"Ada Obi · 001"}]),[{task:"Prepare budget",assignee:"a",name:"Ada Obi · 001",due_date:"2027-01-10"}]);

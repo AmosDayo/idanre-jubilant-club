@@ -53,7 +53,7 @@ language plpgsql security definer set search_path='' as $$
 declare cat text; mid uuid;
 begin
  if new.type<>'announcement' or public.club_delivery_eligible(new.user_id) is not true then return new;end if;
- if new.title in ('New club meeting','Upcoming club meeting') and new.href ~ '^/dashboard/office/meetings/[a-f0-9-]{36}$' then
+ if new.title in ('New club meeting','Upcoming club meeting') and new.href ~ '^/dashboard/office/meetings/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' then
   mid:=substring(new.href from '/meetings/(.*)$')::uuid;
   if not club_ops.meeting_member_eligible(mid,new.user_id) then return new;end if;
   cat:='meeting';
@@ -85,17 +85,19 @@ revoke all on function club_ops.notice_delivery_allowed(uuid,text,uuid) from pub
 
 -- Each row can be claimed once. Ambiguous provider outcomes require review, not blind resend.
 create or replace function public.club_notice_delivery_claim(p_channel text) returns jsonb
-language plpgsql security definer set search_path='' as $$
+language plpgsql security definer set search_path='' as $
+declare claimed_rows jsonb;
 begin
  if p_channel not in ('email','meeting_whatsapp') then raise exception 'Invalid delivery channel';end if;
  update club_ops.notice_delivery_outbox o set status='failed',finished_at=now() where o.channel=p_channel and o.status='sending' and o.claimed_at<now()-interval '1 hour';
  update club_ops.notice_delivery_outbox o set status='cancelled',finished_at=now() where o.channel=p_channel and o.status='pending'
  and (o.created_at<now()-interval '48 hours' or not club_ops.notice_delivery_allowed(o.notification_id,o.channel,o.meeting_id));
- return (with picked as (select o.notification_id from club_ops.notice_delivery_outbox o where o.channel=p_channel and o.status='pending' order by o.created_at,o.notification_id limit 20 for update skip locked),
+ with picked as (select o.notification_id from club_ops.notice_delivery_outbox o where o.channel=p_channel and o.status='pending' order by o.created_at,o.notification_id limit 20 for update skip locked),
  claimed as (update club_ops.notice_delivery_outbox o set status='sending',claimed_at=now() from picked q where o.notification_id=q.notification_id and o.channel=p_channel returning o.*)
- select coalesce(jsonb_agg(jsonb_build_object('id',c.notification_id,'category',c.category,'recipient',case when p_channel='email' then u.email else w.phone end)),'[]'::jsonb)
- from claimed c join public.notifications n on n.id=c.notification_id join auth.users u on u.id=n.user_id left join club_ops.meeting_whatsapp_consent w on w.member=n.user_id);
-end $$;
+ select coalesce(jsonb_agg(jsonb_build_object('id',c.notification_id,'category',c.category,'recipient',case when p_channel='email' then u.email else w.phone end)),'[]'::jsonb) into claimed_rows
+ from claimed c join public.notifications n on n.id=c.notification_id join auth.users u on u.id=n.user_id left join club_ops.meeting_whatsapp_consent w on w.member=n.user_id;
+ return claimed_rows;
+end $;
 revoke all on function public.club_notice_delivery_claim(text) from public,anon,authenticated;
 grant execute on function public.club_notice_delivery_claim(text) to service_role;
 

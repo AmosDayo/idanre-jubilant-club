@@ -23,3 +23,9 @@ Typecheck, existing and new regression tests, successful preview, authenticated 
 - Closed meeting outcome filter and project target-date watch in existing authorised office views.
 - Remaining: scheduled briefing distribution, AI proactive delivery, payment-provider setup and verified webhooks, push infrastructure, binding quorum rules and attendance mapping, source-linked cross-record AI retrieval and physical-device/restore testing. Do not represent read-only scenarios or registers as completion of these items.
 - This release branch is excluded from Vercel preview deployment; run GitHub regression checks before production merge.
+
+## Governance and operational notices
+- Quorum readiness worksheet uses officer-confirmed counts and threshold only; it does not certify attendance or bind votes. Existing advisory polls open separately, without disrupting recording.
+- Officer-confirmed speaker labels update one timestamped speech line without changing words or storing audio; automated cross-section diarisation is not claimed.
+- Service-only daily routine adds meeting deadline reminders and weekly executive-dashboard prompts, honours existing preferences, excludes suspended/banned/test accounts, and deduplicates by week. Apply supabase/operational_notices.sql before deploying the updated scheduler.
+- Payment gateway and background push still require verified provider/configuration, plus end-to-end device and payment tests. No payment posting or notification permissions were weakened.

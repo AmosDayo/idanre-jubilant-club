@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {cashScenario,projectWatch,decisionRecords} from "../src/lib/operational-insights.mjs";
+const rows=[{day:"2026-09-01",kind:"Opening",amount:1000},{day:"2026-09-02",kind:"Income",amount:300},{day:"2026-10-03",kind:"Payment",amount:300},{day:"2026-11-03",kind:"Interest",amount:300},{day:"2026-11-04",kind:"Expense",amount:300},{day:"2026-11-05",kind:"Investment",amount:900},{day:"2026-12-01",kind:"Income",amount:5000}];
+assert.equal(cashScenario([], "2026-12-26",100000),null);
+assert.equal(cashScenario(rows.slice(1),"2026-12-26",100000),null);
+const f=cashScenario(rows,"2026-12-26",100000);
+assert.equal(f.income,30000);assert.equal(f.expense,10000);
+assert.deepEqual(f.rows,[{month:"2027-01",base:120000,downside:113000},{month:"2027-02",base:140000,downside:126000},{month:"2027-03",base:160000,downside:139000}]);
+const records=[{id:"a",kind:"Project",stage:"Open",detail:"Target: 2026-12-25\nProgress: 75%",day:"2026-12-01",response:""},{id:"b",kind:"Project",stage:"Closed",detail:"Target: 2026-12-24\nProgress: 101%",day:"2026-12-01",response:""},{id:"c",kind:"Project",stage:"Open",detail:"No date",day:"2026-12-01",response:""},{id:"d",kind:"Meeting",stage:"Closed",detail:"Meeting",day:"2026-12-25",response:"Resolved"},{id:"e",kind:"Meeting",stage:"Open",detail:"Meeting",day:"2026-12-26",response:"Draft"},{id:"f",kind:"Welfare",stage:"Closed",detail:"Private",day:"2026-12-26",response:"Private"}];
+assert.deepEqual(projectWatch(records,"2026-12-26").map(p=>[p.id,p.overdue,p.progress]),[["a",true,75],["b",false,null],["c",false,null]]);
+assert.deepEqual(decisionRecords(records).map(r=>r.id),["d"]);
+console.log("Operational insights passed");

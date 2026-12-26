@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { position, money, today, value, cash, type Snapshot } from "./ledger";
 import { workbook } from "./workbook";
+import CashScenario from "@/components/CashScenario";
 import "./overview.css";
 
 const root = "/dashboard/finance/";
@@ -266,6 +267,7 @@ export default function Overview({
           </Link>
         ))}
       </div>
+      <CashScenario data={data}/>
       <div className="fo-sub">
         Balances include entries through {date(r.cutoff)}. Open a card to view
         the full ledger section.

@@ -1,0 +1,28 @@
+"use client";
+import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
+import {createClient} from "@/lib/supabase/client";
+type Task={id:string;meeting_id:string;assignee:string;task:string;due_date:string|null;status:string};
+type Person={id:string;name:string};
+export default function MeetingActions({meetingId,closed=false,suggestions="",memberId}:{meetingId?:string;closed?:boolean;suggestions?:string;memberId?:string}){
+ const db=useMemo(()=>createClient(),[]),[tasks,setTasks]=useState<Task[]>([]),[people,setPeople]=useState<Person[]>([]),[task,setTask]=useState(""),[assignee,setAssignee]=useState(""),[due,setDue]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const officer=Boolean(meetingId),load=useCallback(async()=>{let q=db.from("club_meeting_actions").select("id,meeting_id,assignee,task,due_date,status").order("created_at",{ascending:false}).limit(100);if(meetingId)q=q.eq("meeting_id",meetingId);else if(memberId)q=q.eq("assignee",memberId);else return;
+ const result=await q;if(result.error){setNotice("Meeting actions unavailable.");return;}setTasks(result.data||[]);
+ if(meetingId){const roster=await db.rpc("club_roster");if(!roster.error&&Array.isArray(roster.data))setPeople(roster.data as Person[]);}
+ },[db,meetingId,memberId]);
+ useEffect(()=>{void load();},[load]);
+ async function assign(e:FormEvent){e.preventDefault();if(!meetingId||!closed||busy||!task.trim()||!assignee)return;setBusy(true);setNotice("");try{const r=await db.rpc("club_assign_meeting_action",{p_meeting:meetingId,p_assignee:assignee,p_task:task.trim(),p_due:due||null});if(r.error)throw Error();setTask("");setAssignee("");setDue("");setNotice("Action assigned. The member has been notified.");await load();}catch{setNotice("Assignment unavailable. Confirm published minutes and an eligible member.");}finally{setBusy(false);}}
+ async function status(id:string,value:string){if(busy)return;setBusy(true);try{const r=await db.rpc("club_update_meeting_action",{p_id:id,p_status:value});if(r.error)throw Error();await load();setNotice("Action updated.");}catch{setNotice("Unable to update action.");}finally{setBusy(false);}}
+ if(!officer&&!tasks.length&&!notice)return null;
+ const options=suggestions.split(/\r?\n/).map(s=>s.replace(/^[-*•]\s*/,"").trim()).filter(s=>s.length>=3&&s.length<=1000).slice(0,40);
+ return <section id={officer?undefined:"meeting-actions"} className={officer?"ms-action-tracker":"panel p-4 my-4"} aria-label={officer?"Meeting action tracker":"My meeting actions"}>
+ <h4 className="font-semibold">{officer?"Meeting action tracker":"My meeting actions"}</h4>
+ {officer&&(!closed?<p className="ms-small">Publish the meeting minutes before assigning confirmed actions.</p>:<form onSubmit={assign} className="ms-action-form">
+ {!!options.length&&<label>Choose a proposed action to review<select className="field" value="" onChange={e=>setTask(e.target.value)}><option value="">Select a suggestion</option>{options.map((s,i)=><option key={i} value={s}>{s.slice(0,140)}</option>)}</select></label>}
+ <label>Confirmed action<textarea className="field" value={task} onChange={e=>setTask(e.target.value)} required minLength={3} maxLength={1000}/></label>
+ <label>Responsible member<select className="field" value={assignee} onChange={e=>setAssignee(e.target.value)} required><option value="">Select an active member</option>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+ <label>Deadline (optional)<input className="field" type="date" value={due} onChange={e=>setDue(e.target.value)}/></label>
+ <button type="submit" className="btn btn-primary" disabled={busy||!task.trim()||!assignee}>Assign approved action</button></form>)}
+ {notice&&<p role="status" className="ms-small">{notice}</p>}
+ {tasks.map(t=><article className="ms-job" key={t.id}><div><strong>{t.task}</strong><p>{t.status}{t.due_date?" · Due "+t.due_date:""}{officer?" · "+(people.find(p=>p.id===t.assignee)?.name||"Assigned member"):""}</p></div><div className="ms-buttons">{t.status==="Pending"&&<button className="btn btn-outline" type="button" disabled={busy} onClick={()=>void status(t.id,"Completed")}>Mark complete</button>}{officer&&t.status==="Pending"&&<button className="btn btn-outline" type="button" disabled={busy} onClick={()=>void status(t.id,"Cancelled")}>Cancel</button>}{officer&&t.status!=="Pending"&&<button className="btn btn-outline" type="button" disabled={busy} onClick={()=>void status(t.id,"Pending")}>Reopen</button>}</div></article>)}
+ </section>;
+}

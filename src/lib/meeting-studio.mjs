@@ -30,7 +30,7 @@ export function splitMeetingText(value,limit=TRANSLATION_CHUNK){
  const source=String(value||"");if(source.length>MAX_MEETING_TEXT)throw Error("Text exceeds 200,000 characters");
  const parts=[];let at=0;
  while(at<source.length){let end=Math.min(source.length,at+limit);
-  if(end<source.length){const cut=source.slice(at,end);const floor=Math.floor(limit*.55);const boundary=Math.max(cut.lastIndexOf("\n\n"),cut.lastIndexOf("\n"),cut.lastIndexOf(" "));if(boundary>=floor)end=at+boundary+1;
+  if(end<source.length){const cut=source.slice(at,end);const floor=Math.floor(limit*.65);const boundary=Math.max(cut.lastIndexOf("\n\n"),cut.lastIndexOf("\n"),cut.lastIndexOf(" "));if(boundary>=floor)end=at+boundary+1;
    if(/[\uD800-\uDBFF]/.test(source[end-1]||""))end--;
   }
   const part=source.slice(at,end);if(part.trim())parts.push(part);at=end;

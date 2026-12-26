@@ -23,3 +23,16 @@ export function meetingCalendar(meeting,origin,now=Date.now()){
  const href=new URL("/dashboard/office/meetings/"+meeting.meeting_id,origin).href;
  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Idanre Jubilant Club//Meetings//EN","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+meeting.meeting_id+"@idanrejubilantclub","DTSTAMP:"+stamp(now),"DTSTART:"+stamp(start),"DTEND:"+stamp(start+meeting.duration_minutes*60000),"SUMMARY:"+esc(meeting.title),"LOCATION:"+esc(meeting.venue),"DESCRIPTION:"+esc("Open the secure club portal for meeting details: "+href),"URL:"+href,"END:VEVENT","END:VCALENDAR",""].join("\r\n");
 }
+
+/** @param {string} value @param {string} origin */
+export function meetingMemberId(value,origin){
+ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+ const raw=value.trim();if(uuid.test(raw))return raw.toLowerCase();
+ try{const u=new URL(raw),expected=new URL(origin);if(u.origin!==expected.origin||u.username||u.password||u.search||u.hash)return null;const id=u.pathname.match(/^\/members\/([^/]+)$/)?.[1];return id&&uuid.test(id)?id.toLowerCase():null;}catch{return null;}
+}
+/** @param {string} value @param {number} now */
+export function meetingCountdown(value,now=Date.now()){
+ const diff=Date.parse(value)-now;if(!Number.isFinite(diff))return "";if(diff<=0)return "Scheduled start reached";
+ const minutes=Math.ceil(diff/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60),rest=minutes%60;
+ return "Starts in "+[days?days+"d":"",hours?hours+"h":"",rest||(!days&&!hours)?rest+"m":""].filter(Boolean).join(" ");
+}

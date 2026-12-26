@@ -65,4 +65,4 @@ test().catch(e=>{document.body.textContent="BROWSER_AUDIO_FAIL "+e.message;});
   assert.equal(result,"BROWSER_AUDIO_PASS",result||"Browser audio test timed out");
   console.log("Chromium actual audio decoding: 90-minute PCM segmentation and stereo fallback passed.");
  }finally{ws?.close();browser.kill();await Promise.race([new Promise(resolve=>browser.once("exit",resolve)),sleep(2000)]);}
-}finally{rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:200});}
+}finally{try{rmSync(dir,{recursive:true,force:true,maxRetries:2,retryDelay:200});}catch(e){if(e.code!=="ENOTEMPTY"&&e.code!=="EBUSY")throw e;console.warn("Chromium still owns its temporary profile; the isolated CI runner will remove it.");}}

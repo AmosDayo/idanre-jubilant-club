@@ -1,0 +1,10 @@
+"use client";
+import {useEffect,useMemo,useState} from "react";
+import {MessageCircle} from "lucide-react";
+import {createClient} from "@/lib/supabase/client";
+export default function MeetingWhatsAppPreferences(){
+ const db=useMemo(()=>createClient(),[]),[enabled,setEnabled]=useState(false),[ready,setReady]=useState(false),[clubEnabled,setClubEnabled]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{let active=true;db.rpc("club_meeting_whatsapp_preferences").then(r=>{if(!active)return;if(r.error){setMessage("Meeting WhatsApp preferences unavailable.");return;}setEnabled(r.data?.enabled===true);setClubEnabled(r.data?.club_enabled===true);setReady(true);});return()=>{active=false;};},[db]);
+ async function save(value:boolean){setBusy(true);setMessage("");try{const r=await db.rpc("club_meeting_whatsapp_preferences",{p_enabled:value});if(r.error)throw Error();setEnabled(r.data?.enabled===true);setClubEnabled(r.data?.club_enabled===true);setMessage(value?"Consent saved. Delivery requires the club’s approved WhatsApp configuration.":"Meeting WhatsApp consent withdrawn.");}catch{setMessage("Unable to save. Check your saved international phone number.");}finally{setBusy(false);}}
+ return <section className="panel mt-6 p-6"><div className="flex items-center gap-3"><MessageCircle size={23}/><h2 className="serif text-2xl">WhatsApp meeting notifications</h2></div><p className="mt-2 text-sm">Opt in separately to generic meeting invitations and reminders on your saved phone number. Private titles, agenda and joining links remain inside the portal.</p><p className="mt-2 text-sm text-slate-600">{clubEnabled?"Club delivery enabled; provider configuration and approved template are also required.":"Club delivery not activated. You can save or withdraw consent now."}</p><label className="mt-4 flex items-center gap-3"><input type="checkbox" checked={enabled} disabled={!ready||busy} onChange={e=>void save(e.target.checked)}/> Receive meeting updates on WhatsApp</label>{message&&<p className="mt-2" role="status">{message}</p>}</section>;
+}

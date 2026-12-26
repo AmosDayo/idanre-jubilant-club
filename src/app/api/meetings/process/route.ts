@@ -22,7 +22,8 @@ export async function POST(req:Request){
   }catch{return NextResponse.json({error:"Existing queue retained."},{status:503});}
  }
  if(body.consent!==true)return NextResponse.json({error:"Confirm participant consent before processing."},{status:400});
- const autoPublish=body.autoPublish===true&&body.publishConsent===true;
+ const schedules=await db.rpc("club_meeting_schedule_list");if(schedules.error||!Array.isArray(schedules.data))return NextResponse.json({error:"Meeting review settings unavailable."},{status:503});
+ const autoPublish=body.autoPublish===true&&body.publishConsent===true&&!schedules.data.some((s:{meeting_id:string;approval_required?:boolean})=>s.meeting_id===id&&s.approval_required);
  const language=typeof body.language==="string"?body.language:"";
  if(body.action==="translate"&&!isMeetingLanguage(language))return NextResponse.json({error:"Choose English, Yorùbá or Nigerian Pidgin."},{status:400});
  if(body.action==="resume"){

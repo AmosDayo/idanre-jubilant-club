@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {liveWav,liveText,LIVE_MAX_PENDING} from "../src/lib/meeting-live.mjs";
+const b=await liveWav(new Int16Array(160000).buffer).arrayBuffer(),v=new DataView(b);
+assert.equal(b.byteLength,320044);assert.equal(v.getUint32(24,true),16000);assert.equal(v.getUint32(40,true),320000);
+assert.equal(liveText([{seq:2,transcript:"B"},{seq:1,transcript:"A"}]),"A\n\nB");
+assert.equal(LIVE_MAX_PENDING,6);
+const read=p=>readFileSync(p,"utf8"),ui=read("src/components/MeetingRecorder.tsx"),live=read("src/components/MeetingLiveCapture.tsx"),api=read("src/app/api/meetings/live/route.ts"),sql=read("supabase/meeting_live_text.sql");
+assert.doesNotMatch(ui+live,/\\.storage\\.from\\(|indexedDB|persistChunk|MediaRecorder/);
+assert.doesNotMatch(api,/\\.storage\\.from\\(|\\.upload\\(/);
+assert.match(api,/club_meeting_document_allowed/);assert.match(api,/club_reserve_live_section/);assert.match(api,/status:"complete"/);assert.match(sql,/enable row level security/);assert.match(sql,/meeting_recording_no_new_audio/);assert.match(sql,/source_language in \\('en','yo','pcm'\\)/);
+assert.match(live,/Promise\\.allSettled/);assert.match(live,/!gap.current&&complete/);assert.match(ui,/complete&&ok&&autoMinutes/);
+console.log("Text-only live audio transport, language restriction, transcript persistence and interrupted-publication safeguards passed.");

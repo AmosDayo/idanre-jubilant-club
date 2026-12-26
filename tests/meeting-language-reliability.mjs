@@ -16,5 +16,5 @@ const group="studio-12345678-1234-1234-1234-123456789abc";
 const parts=[{path:"m/"+group+"-000000-480-02.wav",offset:0,duration:480,expected:2},{path:"m/"+group+"-000480-001-02.wav",offset:480,duration:1,expected:2}];
 assert.ok(validRecordingBatch(parts));assert.ok(!validRecordingBatch(parts.slice(0,1)));assert.ok(!validRecordingBatch([parts[0],{...parts[1],offset:481}]));assert.ok(!validRecordingBatch([parts[0],{...parts[1],expected:3}]));
 const read=p=>readFileSync(p,"utf8"),ui=read("src/components/MeetingRecorder.tsx"),api=read("src/app/api/meetings/process/route.ts"),audio=read("src/lib/meeting-audio.ts");
-assert.doesNotMatch(ui,/value="(?:ha|ig|fr)-/);assert.match(api,/isMeetingLanguage\(language\)/);assert.match(api,/resume_pending/);assert.match(api,/requested_by",user.id/);assert.match(audio,/blob.slice\(dataAt\+start/);assert.match(ui,/await plan\?\.close\(\)/);assert.match(ui,/recordedBytes.current/);
+assert.doesNotMatch(ui,/value="(?:ha|ig|fr)-/);assert.match(api,/isMeetingLanguage\(language\)/);assert.match(api,/resume_pending/);assert.match(api,/requested_by",user.id/);assert.match(audio,/blob.slice\(dataAt\+start/);assert.match(ui,/MeetingLiveCapture/);
 console.log("Three-language policy, translation evidence, complete segment validation and recovery checks passed.");

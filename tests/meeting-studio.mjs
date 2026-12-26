@@ -10,5 +10,5 @@ assert.equal(approximateSrt("No timestamp"),"");
 assert.deepEqual(Object.keys(meetingLanguages),["en","yo","pcm"]);
 assert.match(publishedStatus("published"),/Automatically published/);
 const read=p=>readFileSync(p,"utf8"),ui=read("src/components/MeetingRecorder.tsx"),worker=read("src/lib/server/meeting-worker.ts"),api=read("src/app/api/meetings/process/route.ts");
-assert.match(ui,/rec\.pause\(\)/);assert.match(ui,/rec\.resume\(\)/);assert.match(ui,/navigator\.wakeLock/);assert.match(ui,/publishConsent:o\.publishConsent/);assert.match(api,/body\.autoPublish===true&&body\.publishConsent===true/);assert.match(worker,/j\.action==="translate"/);assert.match(worker,/finish_reason!=="stop"/);assert.match(worker,/formatMeetingTranscript/);
+const live=read("src/components/MeetingLiveCapture.tsx");assert.match(live,/port\.postMessage\(state==="live"\?"pause":"resume"\)/);assert.match(live,/navigator\.wakeLock/);assert.match(ui,/publishConsent/);assert.match(api,/body\.autoPublish===true&&body\.publishConsent===true/);assert.match(worker,/j\.action==="translate"/);assert.match(worker,/finish_reason!=="stop"/);assert.match(ui,/formatMeetingTranscript/);
 console.log("Meeting Studio controls, transcript formatting, translation and publication request checks passed.");

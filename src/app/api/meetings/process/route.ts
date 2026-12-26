@@ -12,6 +12,7 @@ export async function POST(req:Request){
  const id=body.meetingId;if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return NextResponse.json({error:"Select a valid meeting."},{status:400});
  const access=await db.rpc("club_meeting_document_allowed",{p_meeting:id});if(access.error||access.data!==true)return NextResponse.json({error:"Verified meeting officer access required."},{status:403});
  // Resume only previously authorised jobs belonging to the current officer and meeting.
+ if(body.action==="transcribe"||body.action==="transcribe_batch")return NextResponse.json({error:"Audio recording storage has been disabled. Start live transcription instead."},{status:410});
  if(body.action==="resume_pending"){
   try{const service=meetingService(),now=new Date().toISOString();
    const next=await service.from("club_meeting_jobs").select("id").eq("meeting_id",id).eq("requested_by",user.id).or("and(status.eq.queued,next_attempt.lte."+now+"),and(status.eq.running,lease_until.lte."+now+")").lt("attempts",4).order("next_attempt").limit(1).maybeSingle();

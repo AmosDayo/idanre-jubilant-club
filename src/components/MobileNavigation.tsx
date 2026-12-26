@@ -5,6 +5,7 @@ import { siteLabel } from "@/lib/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import ClubMark from "@/components/ClubMark";
+import {InstallAppLink} from "@/components/InstallClubApp";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -168,6 +169,7 @@ export default function MobileNavigation({
               <p>{local(group.label)}</p>
               {links.filter(item=>group.hrefs.includes(item.href)).map(({label,href,current})=>{const Icon=publicNavDetails(href).icon;return <Link key={href} href={href} aria-current={current?"page":undefined} onClick={()=>setOpen(false)} className="public-mobile-link"><Icon size={20} aria-hidden="true"/><span>{local(label)}</span><ChevronRight size={16} aria-hidden="true"/></Link>;})}
             </div>)}
+            <InstallAppLink className="public-mobile-link public-install-drawer" onNavigate={()=>setOpen(false)}/>
           </nav>
 
           <section

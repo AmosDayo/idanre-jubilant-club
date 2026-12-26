@@ -70,3 +70,6 @@ For isolated database tests install @electric-sql/pglite temporarily and run nod
 
 ### Unified officer appointments
 Apply `supabase/secure_officer_permissions.sql` after the existing office and finance scripts before using the unified appointment interface. Run `npm test` on an isolated database (the tests use PGlite). Do not run appointment tests against production.
+
+### Installing the club web app
+Visit the public website and select **Install app**, or open `/install`. Chrome and compatible browsers can show a native installation prompt; iPhone/iPad users can use Safari Share → Add to Home Screen. The app shares the website account and current server data. The installable app retains its manifest identity and uses the automatically generated versioned IJC icons; browsers control launcher icon refresh timing. Only the fixed public offline help guide is cached by the service worker, never private pages or API records.

@@ -2,7 +2,8 @@ import {AccessibilityRuntime} from "@/components/AccessibilityControls";
 import AutomaticPageRefresh from "@/components/AutomaticPageRefresh";
 import Assistant from "@/components/Assistant";
 import PortalSession from "@/components/PortalSession";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import {ClubInstallProvider} from "@/components/InstallClubApp";
 import {brandAssets} from "@/lib/brand-assets.generated";
 import { Inter, Playfair_Display } from "next/font/google";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-club-sans"});
@@ -15,6 +16,9 @@ import "./public-experience.css";
 import "./portal-design.css";
 import "./accessibility.css";
 import "./club-workspaces.css";
+import "./pwa-install.css";
+
+export const viewport: Viewport = {themeColor:"#102b3f",width:"device-width",initialScale:1,viewportFit:"cover"};
 
 export const metadata: Metadata = {
   title: "Idanre Jubilant Club | A Legacy of Unity",
@@ -44,11 +48,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable+" "+playfair.variable}>
       <body>
-        <AccessibilityRuntime/>
-        {children}
-        <PortalSession />
-        <AutomaticPageRefresh />
-        <Assistant />
+        <ClubInstallProvider>
+          <AccessibilityRuntime/>
+          {children}
+          <PortalSession />
+          <AutomaticPageRefresh />
+          <Assistant />
+        </ClubInstallProvider>
       </body>
     </html>
   );

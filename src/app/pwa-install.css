@@ -1,0 +1,27 @@
+/* Dedicated responsive PWA installation experience. */
+.ijc-install-page{min-height:100dvh;background:linear-gradient(155deg,#eef3f0,#faf8f2);color:#102b3f;padding:max(28px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+.ijc-install-page-inner{max-width:560px;margin:0 auto}
+.ijc-install-heading{font-size:clamp(27px,6vw,40px);line-height:1.2;margin:20px 0;font-weight:600}
+.ijc-install-page .ijc-install-card{background:#fff;border:1px solid #dce5e1;border-radius:20px;box-shadow:0 14px 42px #102b3f10;padding:clamp(18px,5vw,32px)}
+.ijc-install-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.ijc-install-identity>div{min-width:0}
+.ijc-install-identity .club-digital-mark{width:76px;height:76px;border-radius:50%;flex:none}
+.ijc-install-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;color:#526978}
+.ijc-install-identity h2{font:600 clamp(21px,5vw,29px)/1.2 var(--font-club-display),Georgia,serif;margin:4px 0;color:inherit}
+.ijc-install-identity p:last-child{font-size:13px;color:inherit;opacity:.78}
+.ijc-install-intro{font-size:14px;line-height:1.7;margin-top:20px}
+.ijc-install-action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:16px;text-align:center}
+.ijc-install-steps{border:1px solid #d8e4df;border-radius:12px;margin-top:18px;padding:15px;background:#f0f6f3;color:#102b3f}
+.ijc-install-steps h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650}
+.ijc-install-steps ol{list-style:decimal;padding-left:23px;margin:10px 0;font-size:14px;line-height:1.6}
+.ijc-install-steps li+li{margin-top:8px}
+.ijc-install-steps p,.ijc-install-privacy,.ijc-install-notice{font-size:12px;line-height:1.6;margin-top:12px}
+.ijc-install-status{display:flex;align-items:flex-start;gap:10px;background:#e9f5ec;color:#075e4b;border-radius:10px;padding:14px;margin-top:16px;font-size:14px}
+.ijc-install-status svg{flex:none}
+.ijc-install-notice{padding:12px;border:1px solid #d8e4df;border-radius:10px}
+.public-install-hero{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:14px;font-weight:600}
+.public-install-hero svg,.public-install-footer svg{flex:none;color:#e7cf93}
+.public-install-footer{display:flex!important;align-items:center;gap:8px}
+.public-install-hero:focus-visible,.public-install-footer:focus-visible{outline:2px solid #e7cf93;outline-offset:3px}
+@media(max-width:360px){.ijc-install-identity{gap:10px}.ijc-install-identity .club-digital-mark{width:60px;height:60px}}
+@media(display-mode:standalone){.public-install-hero,.public-install-footer,.public-install-drawer{display:none!important}}

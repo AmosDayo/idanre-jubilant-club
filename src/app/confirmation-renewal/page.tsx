@@ -36,7 +36,7 @@ export default function ConfirmationRenewalPage(){
      <>
        {state==="accepted"?<div role="status" className="mt-4 rounded-lg bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">If your account is awaiting confirmation, a fresh link will be sent to your registered email. Check your inbox and spam folder, including any recently sent confirmation. Open the newest link to create your password. Already confirmed? Sign in instead.</div>:
        <p className="mt-3 text-sm leading-6 text-slate-600">Your previous confirmation link may have expired. Enter your registered email below to receive a new link without creating another account.</p>}
-       {state==="failed"&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">We couldn't request a new link. Please try again.</p>}
+       {state==="failed"&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">We couldn’t request a new link. Please try again.</p>}
        <form onSubmit={submit} className="mt-6 space-y-4">
          <AccessField kind="email" label="Registered email address" value={email} change={setEmail}/>
          <button className="btn btn-primary w-full !py-3" type="submit"><Mail size={17} aria-hidden="true"/>{state==="accepted"?"Try another confirmation request":"Send new confirmation link"}</button>

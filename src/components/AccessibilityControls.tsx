@@ -22,7 +22,7 @@ export function AccessibilityRuntime() {
     sync();
     connectivity();
     if ("serviceWorker" in navigator && window.isSecureContext) {
-      void navigator.serviceWorker.register("/ijc-offline-worker.js").catch(() => {});
+      void navigator.serviceWorker.register("/ijc-offline-worker.js",{scope:"/",updateViaCache:"none"}).catch(() => {});
     }
     window.addEventListener("storage", storage);
     window.addEventListener("online", connectivity);

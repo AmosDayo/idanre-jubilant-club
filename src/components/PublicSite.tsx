@@ -2,6 +2,7 @@ import { SiteText } from "@/components/SiteLanguage";
 import { homeHeroImage } from "@/lib/homeHero";
 import Link from "next/link";
 import ClubMark from "@/components/ClubMark";
+import {InstallAppLink} from "@/components/InstallClubApp";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -444,6 +445,7 @@ export default async function PublicSite({
                     {content.secondaryCtaLabel}
                   </a>
                 </div>
+                <div className="mt-3"><InstallAppLink className="public-install-hero"/></div>
                 <div className="mt-7 flex items-center gap-3 text-sm font-medium text-white/80">
                   <Users size={19} className="text-amber-300" />
                   <span>A community connected by purpose</span>
@@ -988,7 +990,7 @@ export default async function PublicSite({
             )}
           </div>
           <nav aria-label="Discover the club"><h2><SiteText>Discover</SiteText></h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}><SiteText>{item.label}</SiteText></Link>)}</nav>
-          <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
+          <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link><InstallAppLink className="public-install-footer"/>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
         </div><div className="public-footer-bottom">© {new Date().getFullYear()} Idanre Jubilant Club</div>
       </footer>
     </div>

@@ -32,6 +32,7 @@ export async function runMeetingJob(db:SupabaseClient,id?:string){const claim=aw
  const p=await db.from("profiles").select("role,membership_status").eq("id",j.requested_by).maybeSingle();
  if(p.error)throw Error("Membership verification unavailable");
  if(!p.data)throw new Permanent();
+ const identity=await db.auth.admin.getUserById(j.requested_by);if(identity.error||!identity.data.user)throw new Permanent();if(identity.data.user.banned_until&&Date.parse(identity.data.user.banned_until)>Date.now())throw new Permanent();
  if(p.data.role!=="admin"){if(!["Active","Dues Paid"].includes(p.data.membership_status))throw new Permanent();const check=await db.rpc("club_meeting_worker_allowed",{p_user:j.requested_by});if(check.error)throw Error("Officer verification unavailable");if(check.data!==true)throw new Permanent();}
  result=await processJob(db,j);
  }catch(e){retry=!(e instanceof Permanent);}

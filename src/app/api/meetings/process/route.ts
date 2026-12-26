@@ -57,7 +57,7 @@ export async function POST(req:Request){
  if(body.action==="transcribe_batch"){
   const parts=body.parts;
   if(!validRecordingBatch(parts)||parts.some((p: {path:string})=>!pathAllowed(p.path)))return NextResponse.json({error:"Incomplete or invalid recording segments."},{status:400});
-  batch={kind:"transcribe",parts:parts.map(p=>({path:p.path,offset:p.offset,duration:p.duration,language:isMeetingLanguage(language)?language:"auto"})),options:{auto_minutes:body.autoMinutes===true,auto_publish:autoPublish}};
+  batch={kind:"transcribe",parts:parts.map((p:{path:string;offset:number;duration:number})=>({path:p.path,offset:p.offset,duration:p.duration,language})),options:{auto_minutes:body.autoMinutes===true,auto_publish:autoPublish}};
  }
  if(batch){
   try{const service=meetingService();const key=createHash("sha256").update(JSON.stringify(batch)).digest("hex");

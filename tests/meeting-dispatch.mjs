@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(p,"utf8"),sql=read("supabase/meeting_dispatch.sql"),route=read("src/app/api/meetings/dispatch/route.ts");
+assert.match(sql,/delete from club_ops\.meeting_dispatch_ticket t where t.token=p_token and t.expires_at>now\(\)/);
+assert.match(sql,/grant execute on function public.club_consume_meeting_dispatch\(uuid\) to service_role/);
+assert.match(sql,/revoke all on function public.club_consume_meeting_dispatch\(uuid\) from public,anon,authenticated/);
+assert.match(sql,/enabled boolean not null default false/);
+assert.match(sql,/lease_until>now\(\)/);
+assert.match(sql,/attempts<4/);
+assert.match(sql,/pg_try_advisory_xact_lock/);
+assert.match(sql,/https:\/\/idanrejubilantclub\.vercel\.app\/api\/meetings\/dispatch/);
+assert.match(route,/club_consume_meeting_dispatch/);
+assert.match(route,/if\(!row\).*401/);
+assert.match(route,/row.job_id\?await runMeetingJob\(db,row.job_id\):false/);
+console.log("One-use meeting scheduler authentication, idle guard and lease recovery contracts passed.");

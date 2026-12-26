@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {directClubAnswer} from "../supabase/functions/jubilant-chat/engine.mjs";
+import {readFileSync} from "node:fs";
+const calls=[],rpc=async n=>{calls.push(n);if(n==="accountability")return {members:[{id:"a",name:"Ada",status:"Active",office:"President"},{id:"b",name:"Inactive",status:"Pending"}]};if(n==="finance_read")return {events:[{kind:"Income",amount:100,day:"2026-01-01",seq:1},{kind:"Income",amount:50,day:"2025-01-01",seq:2},{kind:"Refund",amount:10,day:"2026-01-02",seq:3}]};if(n==="club_overview")return {cases:[{kind:"Meeting",stage:"Open",response:"PRIVATE DRAFT",day:"2026-01-01"},{kind:"Meeting",stage:"Closed",response:"Approved decision",detail:"AGM",day:"2026-01-02"}]};throw Error(n);};
+const read=async p=>{calls.push(p);return p.includes("club_identity")?[{info:{history:"Recorded founding history"}}]:[{content:{}}];};
+const ask=(q,body={},guest=false)=>directClubAnswer(q,body,{id:"a"},guest,rpc,read);
+assert.match((await ask("Who is the president?")).answer,/Ada/);
+assert.match((await ask("How many active members?")).answer,/1 active members/);
+assert.match((await ask("Club history")).answer,/Recorded founding history/);
+const finance=await ask("Income in 2026");
+assert.match(finance.answer,/₦90/);
+assert.match((await ask("Compare this year and last year",{topic:"report",context:finance.context})).answer,/80.0%/);
+const m=await ask("Latest meeting minutes");assert.match(m.answer,/Approved decision/);assert.doesNotMatch(m.answer,/PRIVATE DRAFT/);
+assert.match((await ask("Who voted for whom?")).answer,/cannot disclose/);
+const ui=readFileSync("src/app/dashboard/ask/AnswerBox.tsx","utf8");
+assert.doesNotMatch(ui,/className="jai-disclosure"|className="jai-followups"|className="jai-topics"|className="jai-disclaimer"/);
+assert.match(ui,/externalConsent\.current/);
+console.log("Direct club answers, verified context, draft exclusion and quiet chat checks passed.");

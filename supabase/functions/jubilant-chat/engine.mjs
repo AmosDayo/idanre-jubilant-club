@@ -10,7 +10,7 @@ const reply = (body, status = 200) =>
 export function quarterlySummary(snapshot, year) {
   const reversed=new Set(snapshot.events.filter(e=>e.kind==="Reverse").map(e=>e.target));
   const rows=Array.from({length:4},(_,i)=>({quarter:"Q"+(i+1),income:0,expenses:0}));
-  for(const e of snapshot.events){if(reversed.has(e.seq)||!e.day?.startsWith(year+"-"))continue;const q=Math.floor((Number(e.day.slice(5,7))-1)/3);if(!rows[q])continue;const n=Math.round(Number(e.amount)*100);if(!Number.isFinite(n))continue;if(["Payment","Income","Interest"].includes(e.kind))rows[q].income+=n;if(e.kind==="Expense")rows[q].expenses+=n;}
+  for(const e of snapshot.events){if(reversed.has(e.seq)||!e.day?.startsWith(year+"-"))continue;const q=Math.floor((Number(e.day.slice(5,7))-1)/3);if(!rows[q])continue;const n=Math.round(Number(e.amount)*100);if(!Number.isFinite(n))continue;if(["Payment","Income","Interest"].includes(e.kind))rows[q].income+=n;if(e.kind==="Refund")rows[q].income-=n;if(e.kind==="Expense")rows[q].expenses+=n;}
   return rows;
 }
 const safeText = (s) => String(s ?? "").replace(/[\\`*_{}\[\]<>#|]/g, (ch) => "\\" + ch).replace(/[\r\n]+/g, " ");
@@ -20,6 +20,9 @@ const date = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 const finance = "/dashboard/finance";
 const sources = {
   leadership: ["Member directory", "/members"],
+  history: ["Club profile", "/club/about"],
+  membership: ["Member directory", "/members"],
+  publicProjects: ["Published projects", "/club/projects"],
   accountability: ["Accountability", "/dashboard/accountability"],
   register: ["Member register", finance + "/register"],
   personal: ["My finances", "/dashboard/ledger"],
@@ -106,13 +109,11 @@ export function registerAnswer(snapshot, people, q, year) {
       !e.period ||
       !e.period.startsWith(year) ||
       reversed.has(e.seq) ||
-      !["Dues", "Levy", "Payment"].includes(e.kind)
+      !["Dues", "Levy", "Payment", "Refund"].includes(e.kind)
     )
       continue;
     const row = totals.get(e.member) || { name: e.person, due: 0, paid: 0 };
-    row[e.kind === "Payment" ? "paid" : "due"] += Math.round(
-      Number(e.amount) * 100,
-    );
+    row[["Payment","Refund"].includes(e.kind) ? "paid" : "due"] += Math.round(Number(e.amount) * 100)*(e.kind==="Refund"?-1:1);
     totals.set(e.member, row);
   }
   const words = q.toLowerCase().split(/[^\p{L}\d]+/u);
@@ -125,7 +126,7 @@ export function registerAnswer(snapshot, people, q, year) {
       .some((w) => w.length > 2 && words.includes(w)),
   );
   if (matches.length > 1)
-    return "Several names match. Select a member in the financial register.";
+    return "Several names match. Please provide the full name.";
   const list = matches.length
     ? matches
     : /\b(who|members|list)\b/i.test(q)
@@ -136,7 +137,7 @@ export function registerAnswer(snapshot, people, q, year) {
         )
       : [];
   if (!list.length)
-    return "No matching member records. Check the financial register.";
+    return "No matching member records were found for that period.";
   return (
     (year || "All years") +
     (levies
@@ -157,7 +158,7 @@ export function registerAnswer(snapshot, people, q, year) {
           currency(r.due - r.paid),
       )
       .join("\n") +
-    (list.length > 20 ? "\nSee the register for the full list." : "")
+    (list.length > 20 ? "\nShowing the first 20 matches. Ask for a narrower period or name." : "")
   );
 }
 export function financialAnswer(snapshot, topic, year) {
@@ -185,7 +186,7 @@ export function financialAnswer(snapshot, topic, year) {
     if (!line.length)
       return "No matching charges in the shared ledger. Check historical contributions separately.";
     const billed = sum(line, ["Dues", "Levy"]),
-      paid = sum(line, ["Payment"]);
+      paid = sum(line, ["Payment"]) - sum(line, ["Refund"]);
     return (
       (topic === "personal" ? "Your" : "Club") +
       " billing totals · " +
@@ -243,7 +244,7 @@ export function financialAnswer(snapshot, topic, year) {
         sum(rows, [...income, "Opening", "Redemption"]) -
           sum(rows, ["Expense", "Investment"]),
       ) +
-      ". Check the bank reconciliation for confirmation."
+      ". This is the posted ledger balance, not a reconciled bank statement."
     );
   const line = rows.filter(
     (e) =>
@@ -339,6 +340,8 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
         if (!r.ok) throw Error();
         return r.json();
       };
+      const direct = await directClubAnswer(q, body, user, guest, rpc, read);
+      if (direct) return reply(direct);
       const smart = await clubAnswer(q, body, user, guest, rpc, post);
       if (smart) return reply(smart);
     }
@@ -573,7 +576,7 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
       );
     if (topic === "elections")
       return result(
-        "Open Secret ballots to check eligibility, nominations and published totals. I cannot access or submit votes.",
+        "No matching election details were verified. Ask about a specific election or published result. Secret votes remain private.",
       );
     if (topic === "events") {
       const events = await read(
@@ -598,7 +601,7 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
       const rows = (await rpc("club_overview")).cases
         .filter(
           (c) =>
-            c.kind === (topic === "meetings" ? "Meeting" : "Project") &&
+            c.kind === (topic === "meetings" ? "Meeting" : "Project") && (topic !== "meetings" || c.stage === "Closed") &&
             (!year || c.day.startsWith(year)),
         )
         .sort((a, b) => b.day.localeCompare(a.day));
@@ -635,7 +638,7 @@ export async function handle(req, env, request = fetch, publicOnly = false) {
           .slice(0, 4)
           .map((r) => r.title + " · " + (r.body || r.description || r.category))
           .join("\n\n") ||
-          "No matching records. Ask about dues, cash, investments, announcements or meetings. For general questions switch to General chat.",
+          "No matching approved record was found. Please specify the subject, date or document title.",
       );
     }
     return result(financialAnswer(await rpc("finance_read"), topic, year));
@@ -695,7 +698,7 @@ export function activityAnswer({ events, members }, q, id) {
       : "No events in this period.";
   }
   if (matches.length !== 1)
-    return "Select a member in Accountability to avoid confusing similar or missing names.";
+    return "Please provide the member’s full name to distinguish similar names.";
   const m = matches[0];
   const total = Math.round(m.paid * 100) + Math.round(m.archive * 100);
   return (
@@ -755,7 +758,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
     gap: true,
     topic: "documents",
     answer: say(
-      "I couldn't verify this in an approved club record. Please ask the General Secretary.",
+      "I couldn’t verify this in an approved club record. Specify the subject, date or document title so I can search again.",
       "Mi ò rí ìdáhùn nínú àkọsílẹ̀ tí ẹgbẹ́ fọwọ́ sí. Ẹ béèrè lọ́wọ́ Akọ̀wé.",
       "I no see approved club record for this one. Abeg ask the General Secretary.",
     ),
@@ -927,7 +930,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
       const rows = (await rpc("club_overview")).cases
         .filter(
           (c) =>
-            c.kind === "Meeting" &&
+            c.kind === "Meeting" && c.stage === "Closed" &&
             c.day <= date() &&
             (!year || c.day.startsWith(year)),
         )
@@ -1089,7 +1092,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
       );
       if (!self && matches.length > 1)
         return result(
-          "More than one member matches. Choose the correct name in Statements.",
+          "More than one member matches. Please specify the full name.",
           "register",
         );
       const person = people.find(
@@ -1154,7 +1157,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
                     .reduce((a, e) => a + Math.round(e.amount * 100), 0);
                 const dues = amount("Dues"),
                   levy = amount("Levy"),
-                  paid = amount("Payment");
+                  paid = amount("Payment") - amount("Refund");
                 return (
                   (y || say("All years", "Gbogbo ọdún", "All years")) +
                   "\n" +
@@ -1187,7 +1190,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
         );
       }
       if (/does|his |her |\bhe\b|\bshe\b/.test(s))
-        return result("Please specify a member in the register.", "register");
+        return result("Please specify the member’s full name.", "register");
     }
   }
   const knowledge =
@@ -1222,11 +1225,7 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
           excerpt: h.content,
         }));
       return {
-        answer: say(
-          "From the approved records",
-          "Láti inú àkọsílẹ̀ tí a fọwọ́ sí",
-          "Na wetin approved record talk be this",
-        ),
+        answer: say("The approved club record states:", "Àkọsílẹ̀ tí a fọwọ́ sí sọ pé:", "Na wetin approved record talk:") + "\n\n" + safeText(hit.content),
         topic: "documents",
         refs,
         context: { source: hit.id },
@@ -1241,11 +1240,81 @@ export async function clubAnswer(q, body, user, guest, rpc, post) {
     )
   )
     return {
-      answer: "See the published club profile for the latest information.",
+      answer: "I could not verify a matching historical passage in approved records.",
       title: "About the club",
       href: "/club/about",
     };
   if (!guest && knowledge && intent(q, body.topic) === "documents")
     return gap();
   return null;
+}
+
+// Deterministic direct answers: caller-scoped data only, never send records to a model.
+export async function directClubAnswer(q,body,user,guest,rpc,read){
+ const s=q.toLowerCase().normalize("NFD").replace(/\p{M}/gu,""),now=Number(date().slice(0,4)),prev=body.context||{};
+ const yrs=[...new Set(s.match(/\b20\d{2}\b/g)||[])],follow=/\b(compare|what about|how about|last year|this year|previous year|same period|and in)\b/.test(s);
+ const year=yrs[0]||(/last year|previous year/.test(s)?String(now-1):/this year/.test(s)?String(now):follow&&/^20\d\d$/.test(prev.year)?prev.year:"");
+ const result=(answer,topic,context={},extra={})=>({answer,topic,title:sources[topic]?.[0],href:sources[topic]?.[1],context:{year,...context},...extra});
+ const arr=v=>Array.isArray(v)?v:[], val=(v,n=2000)=>typeof v==="string"?safeText(v.slice(0,n)):"";
+ const policy=/\b(constitution|quorum|bylaw|article|rule|policy|policies|requirements|responsibilities|duties|penalty|fine)\b/.test(s);
+ const gap=(topic,answer)=>result(answer,topic,{}, {gap:true});
+ if(/\b(secret vote|ballot choice|who voted for|password|bank account|home address|phone number|medical records?|private welfare)\b/.test(s))return {answer:"I cannot disclose confidential information or ballot choices."};
+ if(/^(where|how (do|can) i (open|find|download))\b/.test(s)&&/\b(page|portal|download|form|settings|open)\b/.test(s))return null;
+ if(/\b(history|founders?|founded|established|about the club|club motto|mission|vision|values|contact (the )?club)\b/.test(s)&&!policy&&!/payment|attendance|audit|transaction/.test(s)){
+  const [identity,settings]=await Promise.all([read("/rest/v1/club_identity?select=info&limit=1"),read("/rest/v1/site_settings?select=content&id=eq.main&limit=1")]);
+  const i=identity?.[0]?.info||{},c=settings?.[0]?.content||{};
+  const fields=/contact/.test(s)?[["Contact email",i.email||c.contactEmail]]:/motto/.test(s)?[["Motto",i.motto||c.motto]]:/mission|vision|values/.test(s)?[["Mission",i.mission||c.mission],["Vision",i.vision||c.vision],["Values",arr(c.values).map(v=>typeof v==="string"?v:[v.title,v.description].filter(Boolean).join(": ")).join("; ")]]:[["Club history",i.history],["About the club",c.aboutText||i.welcome]];
+  const answer=fields.filter(([,v])=>typeof v==="string"&&v.trim()).map(([label,v])=>"**"+label+"**\n"+val(v,5000)).join("\n\n");
+  return answer?result(answer,"history"):gap("history","No matching information is currently published in the club profile.");
+ }
+ if(/\b(leadership|officers?|executives?|president|secretary|treasurer|auditor)\b/.test(s)&&!policy&&!/meeting|payment|audit log|reconcil|election|project|welfare request|expense|appoint|assign/.test(s)){
+  const published=guest?arr(await rpc("club_published_leadership")):arr((await rpc("accountability")).members).filter(m=>m.office&&["Active","Dues Paid"].includes(m.status)&&!/^(member|members\*)$/i.test(m.office)).map(m=>({name:m.name,title:m.office}));
+  const match=s.match(/\b(financial secretary|general secretary|vice president|president|treasurer|auditor|welfare officer|secretary)\b/);
+  const rows=match?published.filter(m=>String(m.title).toLowerCase()===match[1]||(match[1]==="secretary"&&String(m.title).toLowerCase().includes("secretary"))):published;
+  return rows.length?result("## Current club appointments\n\n"+rows.slice(0,40).map(m=>"- **"+val(m.title,120)+":** "+val(m.name,180)).join("\n"),"leadership"):gap("leadership","No matching current officer appointment is available.");
+ }
+ if(!guest&&!policy&&/\b(how many|count|total|number of|list|show)\b.*\b(active members?|memberships?|members)\b/.test(s)&&!/owe|dues|paid|attendance|contribut|joined|outstanding|election/.test(s)){
+  const active=arr((await rpc("accountability")).members).filter(m=>["Active","Dues Paid"].includes(m.status));
+  return result("**"+active.length+" active members** in the official register (excluding designated test accounts)."+(/\b(list|show)\b/.test(s)?"\n\n"+active.slice(0,30).map(m=>"- "+val(m.name,160)).join("\n")+(active.length>30?"\n\nShowing the first 30. Ask for a specific member.":""):""),"membership");
+ }
+ if(!guest&&!policy&&(/\b(my membership status|my membership number|my membership details|when did i join)\b/.test(s)||/\b(member details|membership status of|who is member)\b/.test(s))){
+  const self=/\b(my|i|me)\b/.test(s),all=arr((await rpc("accountability")).members).filter(m=>["Active","Dues Paid"].includes(m.status)),words=s.split(/[^\p{L}\d]+/u);
+  const matches=all.filter(m=>self?m.id===user.id:String(m.name||"").toLowerCase().split(/\s+/).some(w=>w.length>2&&words.includes(w)));
+  if(matches.length!==1)return result(matches.length?"Several members match. Please provide the full name.":"No matching active membership record is available.","membership");
+  const m=matches[0];return result("**"+val(m.name,160)+"**\n\n- Membership status: "+val(m.status,50)+(m.joined?"\n- Joined: "+val(m.joined,30):"")+(m.office?"\n- Club position: "+val(m.office,100):"")+(self&&m.number?"\n- Membership number: "+val(m.number,50):""),"membership");
+ }
+ if(!policy&&/\b(event|events|calendar|next gathering|rsvp|next meeting|upcoming meeting)\b/.test(s)&&!/attendance|attended|resolution|minutes|last meeting/.test(s)){
+  const past=/last event|past events|previous event/.test(s),rows=arr(await read("/rest/v1/events?select=title,event_date,description,venue&cancelled_at=is.null&event_date="+(past?"lt.":"gte.")+encodeURIComponent(new Date().toISOString())+"&order=event_date."+(past?"desc":"asc")+"&limit=20"));
+  const filtered=/meeting/.test(s)?rows.filter(r=>/meeting|agm/i.test(r.title)):rows;
+  return filtered.length?result("## "+(past?"Recent events":"Upcoming events")+"\n\n"+filtered.slice(0,/next|last event/.test(s)?1:5).map(r=>"- **"+val(r.title,180)+"** — "+new Date(r.event_date).toLocaleString("en-GB",{timeZone:"Africa/Lagos"})+" WAT"+(r.venue?" · "+val(r.venue,160):"")+(r.description?"\n  "+val(r.description,500):"")).join("\n"),"events"):gap("events","No matching "+(past?"past":"upcoming")+" event is recorded.");
+ }
+ if(!guest&&!policy&&(/\b(minutes|resolutions?|decisions|what did we agree|last meeting|latest meeting)\b/.test(s)||follow&&body.topic==="meetings")){
+  const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Meeting"&&c.stage==="Closed"&&c.response&&(!year||c.day?.startsWith(year))).sort((a,b)=>String(b.day).localeCompare(String(a.day)));
+  const terms=s.split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(meeting|minutes|resolution|resolutions|decision|decisions|what|were|about|latest|last|general|approved|show|tell|summarise|summarize|year|this|that|compare|previous|agreed|agree|from|read)$/.test(w)&&!/^20\d\d$/.test(w));
+  const matched=terms.length?rows.filter(c=>terms.some(w=>String(c.label+" "+c.detail+" "+c.response).toLowerCase().includes(w))):rows;
+  if(matched.length)return result("## Published meeting records\n\n"+matched.slice(0,/last|latest/.test(s)?1:3).map(c=>"**"+val(c.detail||c.label,180)+" · "+c.day+"**\n\n"+val(c.response,12000)).join("\n\n"),"meetings");
+  return null;
+ }
+ if(!guest&&!policy&&/\b(election|elections|candidate|nominee|ballot|voting)\b/.test(s)){
+  const all=arr((await rpc("election_list")).elections).filter(c=>!c.cancelled&&(!/result|winner/.test(s)||c.phase==="Published"));
+  return all.length?result("## "+(/result|winner/.test(s)?"Published election results":"Recorded elections")+"\n\n"+all.slice(0,5).map(c=>"**"+val(c.title,180)+"** · "+val(c.phase,80)+"\n- Voting: "+String(c.starts||"").slice(0,10)+" to "+String(c.ends||"").slice(0,10)+"\n- Your eligibility: "+(c.eligible?"Eligible":"Not listed as eligible")+(c.phase==="Published"?"\n"+arr(c.candidates).map(n=>"- "+val(n.name,150)+": "+(Object.hasOwn(c.results||{},n.code)?String(c.results[n.code]):"Not published")).join("\n"):"\n- Candidates: "+(arr(c.candidates).map(n=>val(n.name,150)).join(", ")||"None listed"))).join("\n\n"),"elections"):gap("elections","No matching election or published result is recorded.");
+ }
+ if(!policy&&/\b(projects?|milestones?|community development)\b/.test(s)&&!/contribution|dues|payment/.test(s)){
+  if(guest){const rows=arr(await read("/rest/v1/club_public_stories?select=title,summary,body,project_status&kind=eq.Project&published_at=not.is.null&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&order=published_at.desc&limit=10"));return rows.length?result(rows.map(c=>"**"+val(c.title,150)+"** · "+val(c.project_status,80)+"\n"+val(c.summary||c.body,1200)).join("\n\n"),"publicProjects"):gap("publicProjects","No published project records are available.");}
+  const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Project"&&(!year||c.day?.startsWith(year)));
+  return rows.length?result("## Recorded projects\n\n"+rows.slice(0,15).map(c=>"**"+val(c.detail,1000)+"** · "+val(c.stage,50)+(c.response?"\nOutcome: "+val(c.response,1000):"")+(Number(c.amount)>0?"\nRecorded amount: "+currency(Math.round(Number(c.amount)*100)):"")).join("\n\n"),"projects"):gap("projects","No matching project record is available.");
+ }
+ if(!guest&&!policy&&/\b(my welfare request|welfare requests?|welfare case|welfare applications?)\b/.test(s)){
+  const rows=arr((await rpc("club_overview")).cases).filter(c=>c.kind==="Welfare"&&c.author===user.id);
+  return rows.length?result("## Your welfare requests\n\n"+rows.map(c=>"- "+val(c.label,150)+" · "+val(c.stage,50)+" · "+c.day).join("\n"),"welfare"):gap("welfare","No welfare requests are recorded for your account.");
+ }
+ if(!guest&&!policy&&(/\b(income|revenue|generated|expenses?|expenditure|spent|financial performance|collections|collection rate|financial trends)\b/.test(s)||follow&&body.topic==="report")&&!/my |\\b(i|me)\\b.*pay|invest.*interest/.test(s)){
+  const snap=await rpc("finance_read"),events=arr(snap.events),reversed=new Set(events.filter(e=>e.kind==="Reverse").map(e=>e.target)),rows=events.filter(e=>!reversed.has(e.seq)&&e.kind!=="Reverse");
+  const ys=yrs.length>1?yrs:/compare|versus|\bvs\b/.test(s)?[year||String(now),String(Number(year||now)-1)]:[year||String(now)];
+  const sum=(list,kinds)=>list.reduce((total,e)=>total+(kinds.includes(e.kind)?Math.round(Number(e.amount||0)*100):0),0);
+  const data=ys.map(y=>{const days=rows.filter(e=>e.day?.startsWith(y)),period=rows.filter(e=>e.period?.startsWith(y));return {year:y,income:sum(days,["Payment","Income","Interest"])-sum(days,["Refund"]),expenses:sum(days,["Expense"]),billed:sum(period,["Dues","Levy"]),paid:sum(period,["Payment"])-sum(period,["Refund"]),count:days.length};});
+  const comparison=data.length>1&&data[1].income!==0?"\n\nIncome change: **"+((data[0].income-data[1].income)/Math.abs(data[1].income)*100).toFixed(1)+"%** ("+data[0].year+" versus "+data[1].year+").":"";
+  return result("## Recorded financial performance\n\n| Year | Income | Expenses | Net |\n|---|---:|---:|---:|\n"+data.map(r=>"| "+r.year+" | "+currency(r.income)+" | "+currency(r.expenses)+" | "+currency(r.income-r.expenses)+" |").join("\n")+comparison+"\n\n"+data.map(r=>r.year+": dues and levies collected "+currency(r.paid)+" of "+currency(r.billed)+(r.billed>0?" ("+(100*r.paid/r.billed).toFixed(1)+"%)": " (no charges recorded)")+(r.count===0?"; no posted entries in this period.":".")).join("\n")+"\n\nPosted ledger entries only; excludes principal movements and reversed entries. Refunds reduce receipts.","report",{year:ys[0]},{...(/quarter|trend|chart/.test(s)?{chart:{year:ys[0],rows:quarterlySummary(snap,ys[0])}}:{})});
+ }
+ return null;
 }

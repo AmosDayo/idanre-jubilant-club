@@ -15,7 +15,8 @@
       "upgrade-meeting-workbench-20261226": false,
       "upgrade-meeting-assurance-20261226": false,
       "upgrade-notification-delivery-20261226": false,
-      "remove-duplicate-executive-briefing-20261226": false
+      "remove-duplicate-executive-briefing-20261226": false,
+      "simplify-sign-in-recovery-20261227": false
     }
   }
 }

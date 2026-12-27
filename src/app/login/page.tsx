@@ -4,7 +4,6 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { SiteText } from "@/components/SiteLanguage";
 import AccessField from "@/components/AccessField";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 
@@ -39,6 +38,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [canResendConfirmation, setCanResendConfirmation] = useState(false);
+  const [needsInvitationRenewal, setNeedsInvitationRenewal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const router = useRouter();
@@ -56,6 +56,7 @@ export default function LoginPage() {
     if (params.get("expired"))
       setNotice("Your session expired after inactivity. Sign in to continue.");
     if (params.get("error") === "invitation") {
+      setNeedsInvitationRenewal(true);
       setError(
         "That invitation or confirmation link could not be verified. Use the confirmation renewal page or try signing in again.",
       );
@@ -73,6 +74,7 @@ export default function LoginPage() {
     setError("");
     setNotice("");
     setCanResendConfirmation(false);
+    setNeedsInvitationRenewal(false);
     setLoading(true);
     try {
       const supabase = createClient();
@@ -210,7 +212,9 @@ export default function LoginPage() {
             {error}
           </p>
         )}
-        <Link href="/confirmation-renewal" className="text-sm font-semibold text-[#075e4b] underline underline-offset-2">Renew an expired confirmation link</Link>
+        {needsInvitationRenewal && (
+          <Link href="/confirmation-renewal" className="text-sm font-semibold text-[#075e4b] underline underline-offset-2">Renew an expired confirmation link</Link>
+        )}
         {canResendConfirmation && (
           <button
             type="button"
@@ -245,7 +249,6 @@ export default function LoginPage() {
           )}
         </button>
       </form>
-      <p className="mt-4"><a className="underline" href="/ijc-public-guide.html">Public help guide (available offline after setup)</a></p><p className="mt-2"><Link className="underline" href="/help/accessibility"><SiteText>Accessibility settings</SiteText></Link></p>
       <div className="access-switch">
         New to the club? <Link href="/signup">Apply for membership</Link>
       </div>

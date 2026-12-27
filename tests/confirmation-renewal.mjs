@@ -40,3 +40,21 @@ assert.match(sql,/grant execute on function public\.club_claim_confirmation_rene
 assert.match(read("src/app/signup/page.tsx"),/action:"prepare"/);
 assert.match(read("src/app/api/admin/members/invite/route.ts"),/sealConfirmationReference\(email/);
 console.log("Confirmation renewal reference, expiry routing, resend and rate-limit contracts passed.");
+
+// Default sign-in is focused; invitation errors and unconfirmed accounts retain recovery.
+const login=read("src/app/login/page.tsx"),publicSite=read("src/components/PublicSite.tsx");
+assert.match(login,/\[needsInvitationRenewal, setNeedsInvitationRenewal\] = useState\(false\)/);
+assert.match(login,/params\.get\("error"\) === "invitation"\) \{\s*setNeedsInvitationRenewal\(true\)/);
+assert.match(login,/\{needsInvitationRenewal && \(\s*<Link href="\/confirmation-renewal"/);
+assert.equal((login.match(/href="\/confirmation-renewal"/g)||[]).length,1);
+assert.match(login,/signInError\?\.code === "email_not_confirmed"/);
+assert.match(login,/\{canResendConfirmation && \(\s*<button/);
+assert.match(login,/\/api\/auth\/confirmation-renewal/);
+assert.doesNotMatch(login,/href="\/help\/accessibility"|href="\/ijc-public-guide\.html"/);
+assert.match(login,/href="\/forgot-password"/);
+assert.match(login,/href="\/signup"/);
+const footer=publicSite.slice(publicSite.indexOf('<footer className="public-footer">'));
+assert.match(footer,/href="\/help\/accessibility"/);
+assert.match(footer,/href="\/ijc-public-guide\.html"/);
+assert.match(read("src/app/layout.tsx"),/<AccessibilityRuntime\/>/);
+console.log("Focused sign-in, conditional confirmation recovery and public footer support passed.");

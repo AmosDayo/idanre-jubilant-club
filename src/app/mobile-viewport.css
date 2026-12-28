@@ -1,0 +1,66 @@
+/* Mobile portal shell v2 — one final, scoped viewport contract.
+   Do not size fixed drawers with 100dvh AND top/bottom insets.
+   Keep desktop sidebar sizing, pinch zoom, page print and local table scrolling intact. */
+@media screen and (max-width:1049px){
+ html:has(body .ijc-nav){margin:0;inline-size:100%;max-inline-size:100%;overflow-x:clip;scrollbar-gutter:auto}
+ body:has(.ijc-nav){
+   box-sizing:border-box;inline-size:100%;max-inline-size:none;min-inline-size:0;margin:0;
+   padding-inline:0;padding-block-end:calc(72px + env(safe-area-inset-bottom,0px));
+   --portal-gutter:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+   --portal-gap:12px;--portal-card-padding:12px;--portal-page-y:12px;
+ }
+ body:has(.ijc-nav) :is(.ijc-nav,.portal-bar,.workspace-tabs-bar,#admin-page-content,main.dp-page,main.mx-page,main.acct-page,main){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
+ body:has(.ijc-nav) :is(.ijc-nav,.portal-bar,.workspace-tabs-bar,#admin-page-content,main.dp-page,main.mx-page,main.acct-page){inline-size:100%;margin-inline:0}
+ body:has(.ijc-nav) main.dp-page{padding:12px var(--portal-gutter) 24px}
+ body:has(.ijc-nav) .ijc-nav .portal-bar{padding:8px var(--portal-gutter);gap:6px;min-height:0}
+ body:has(.ijc-nav) .ijc-nav .portal-bar:has(.portal-search){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-breadcrumb{grid-column:1/-1;min-width:0;max-width:100%;margin:0;font-size:.78rem}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-crumb{max-width:none;min-width:0}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-search{grid-column:1;grid-row:2;min-width:0;width:100%;max-width:none;margin:0;order:0;padding:8px 10px;min-height:44px}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-search input{flex:1 1 0%;width:0;min-width:0;font-size:16px}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-bar-actions{grid-column:2;grid-row:2;display:flex;gap:2px;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-bar-actions :is(button,.portal-notifications){min-width:44px;min-height:44px}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-search-shortcut{display:none}
+ body:has(.ijc-nav) .ijc-nav .portal-bar .portal-crumb-group{display:none}
+ body:has(.ijc-nav) .ijc-nav .portal-bar:not(:has(.portal-search)){display:flex;flex-wrap:nowrap;justify-content:space-between}
+ body:has(.ijc-nav) .ijc-nav .workspace-tabs-bar{padding-inline:var(--portal-gutter)}
+ body:has(.ijc-nav) .ijc-nav .ijc-dock{
+   position:fixed;inset:auto 0 0;inline-size:auto;max-inline-size:none;box-sizing:border-box;
+   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+   min-height:calc(64px + env(safe-area-inset-bottom,0px));
+   padding:5px max(5px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(5px,env(safe-area-inset-left,0px));
+ }
+ body:has(.ijc-nav) .ijc-nav .ijc-dock>*{min-width:0;min-height:48px;width:100%;padding:5px 2px;font-size:clamp(10px,2.8vw,12px);overflow-wrap:anywhere}
+ html:has(.ijc-nav.expanded){overflow:hidden;overscroll-behavior:none}
+ body:has(.ijc-nav.expanded){overscroll-behavior:none}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded .veil{position:fixed;inset:0;inline-size:auto;block-size:auto;max-width:none;max-height:none;margin:0;z-index:1100;touch-action:none}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar{
+   position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;box-sizing:border-box;
+   width:min(86%,320px);max-width:100%;height:auto;min-height:0;max-height:none;
+   block-size:auto;max-block-size:none;margin:0;overflow:hidden;z-index:1101;
+   padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px));
+   border-radius:0;overscroll-behavior:contain;
+ }
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar .ijc-brand{height:auto;min-height:64px;flex:0 0 auto;padding-block:8px}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar .ijc-brand .mobile{min-width:44px;min-height:44px;display:grid;place-items:center}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar nav.rail{flex:1 1 0%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar .rail-account-footer{flex:0 0 auto;margin-top:auto;padding-bottom:8px}
+ body:has(.ijc-nav.expanded) :is(.chat-launch,.chat-window,.ijc-bell,.ijc-ask){display:none!important}
+ body:has(.ijc-nav.expanded) .ijc-nav .ijc-dock{visibility:hidden;pointer-events:none}
+ body:has(.ijc-nav) .chat-launch:not([hidden]){bottom:calc(76px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px))}
+ body:has(.ijc-nav) :is(.overflow-x-auto,.portal-table-shell,.table-wrap,.audit-table-wrap,.fin .scroll){max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+}
+/* Touch screens do not need a permanently reserved desktop scrollbar gutter. */
+@media screen and (max-width:1049px) and (hover:none) and (pointer:coarse){
+ html:has(body .ijc-nav){scrollbar-width:none}
+ html:has(body .ijc-nav)::-webkit-scrollbar{width:0;height:0}
+}
+@media screen and (max-width:1049px) and (max-height:380px){
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar{overflow-y:auto}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar nav.rail{min-height:80px}
+ body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar .ijc-brand{min-height:48px}
+}
+@media screen and (max-width:640px){
+ body:has(.ijc-nav) :is(.md-hero,.mx-hero,.acct-hero,.premium-hero,.finance-banner,.pd-intro,.aw-hero,.club-workspace-hero){padding:16px 14px;min-height:0;border-radius:16px}
+ body:has(.ijc-nav) :is(.mx-shell,.acct-shell){gap:12px;grid-template-columns:minmax(0,1fr)}
+}

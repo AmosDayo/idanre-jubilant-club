@@ -130,7 +130,7 @@ export default async function MemberDirectoryPage({
               <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">
                 Find fellow members, club officers and shared membership records.
               </p>
-              <div className="mt-7 flex items-center gap-3 text-sm font-medium text-white/75">
+              <div className="dp-hero-count mt-7 flex items-center gap-3 text-sm font-medium text-white/75">
                 <span className="h-px w-9 bg-[#d8bd76]" />
                 <span>
                   {directoryMembers.length}{" "}
@@ -142,10 +142,10 @@ export default async function MemberDirectoryPage({
           </section>
 
           <section className="dp-metrics" aria-label="Directory overview">
-            {[{label:"Visible members",value:directoryMembers.length,Icon:Users},{label:"Represented leadership positions",value:leadership.filter(p=>p.count>0).length,Icon:ShieldCheck},{label:"Unrepresented positions",value:catalogueUnavailable?"—":leadership.filter(p=>p.count===0).length,Icon:ClipboardList}].map(({label,value,Icon})=><div key={label} className="dp-metric"><span className="dp-icon"><Icon size={21}/></span><div><span>{label}</span><strong>{value}</strong></div></div>)}
+            {[{label:"Visible members",short:"Members",value:directoryMembers.length,Icon:Users},{label:"Represented leadership positions",short:"Filled roles",value:leadership.filter(p=>p.count>0).length,Icon:ShieldCheck},{label:"Unrepresented leadership positions",short:"Unrepresented roles",value:catalogueUnavailable?"—":leadership.filter(p=>p.count===0).length,Icon:ClipboardList}].map(({label,short,value,Icon})=><div key={label} className="dp-metric"><span className="dp-icon" aria-hidden="true"><Icon size={21}/></span><div><span className="dp-metric-label" aria-hidden="true">{label}</span><span className="dp-metric-short" aria-hidden="true">{short}</span><span className="sr-only">{label}</span><strong>{value}</strong></div></div>)}
           </section>
           <section aria-labelledby="directory-title" className="dp-panel">
-            <div className="flex flex-col gap-5 border-b border-[#d8bd76]/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="dp-browse-heading flex flex-col gap-5 border-b border-[#d8bd76]/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
                   id="directory-title"
@@ -180,7 +180,7 @@ export default async function MemberDirectoryPage({
                     name="q"
                     type="search"
                     defaultValue={searchQuery}
-                    placeholder="Name, number or position…"
+                    placeholder="Search members…"
                     className="field min-h-11"
                   />
                 </div>

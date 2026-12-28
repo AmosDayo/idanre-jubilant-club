@@ -69,4 +69,82 @@ await login(other,"aal1");const own=(await db.query("select public.club_payment_
 await root();
 assert.equal(Number((await db.query("select count(*) as n from club_ops.payment_allocations")).rows[0].n),3);
 console.log("Obligation migration, allocation approval, competing submissions, duplicate references, partial/full refunds, legacy balances and member isolation passed");
+// Billing uses the real posting wrapper, with the existing ledger and payment fixtures.
+await db.exec(`
+  create role service_role;
+  alter table profiles add column join_date date not null default '2024-01-01';
+  create table club_ops.cases(id uuid, kind text, stage text, author uuid, first_review uuid, final_review uuid, amount numeric, day date, detail text);
+  create table public.contributions(id uuid, status text, date date, created_at timestamptz, user_id uuid, amount numeric);
+  create table club_ops.billing(id boolean);
+  create table club_ops.imports(digest text primary key, actor uuid);
+  create table club_ops.legacy(id uuid, token uuid);
+`);
+const financeWrapper = read("admin_operational_permissions.sql");
+await db.exec(financeWrapper.slice(
+  financeWrapper.indexOf("CREATE OR REPLACE FUNCTION club_ops.finance_post"),
+  financeWrapper.indexOf("CREATE OR REPLACE FUNCTION public.club_payment_can_review")
+));
+const delivery = read("delivery_integrations.sql");
+await db.exec(delivery.slice(0, delivery.indexOf("create table if not exists public.club_push_subscriptions")));
+await db.exec(read("migrations/20261228110000_billing_workspace.sql"));
+
+const billing = async (month = period) => (await db.query("select public.club_billing_read($1) as data", [month])).rows[0].data;
+const correct = (seq, token = crypto.randomUUID()) => db.query(
+  "select public.club_billing_correct($1,125,'Amended dues','Committee approved correction',$2)", [seq, token]
+);
+const feb = "2025-02-01";
+const assign = (recipients, token = crypto.randomUUID(), kind = "Dues") => db.query(
+  "select public.club_billing_assign($1,$1,$2,100,'February charge',$3,false,$4)",
+  [feb, kind, recipients, token]
+);
+await login(user);
+await assert.rejects(billing(), /Verified finance officer/);
+await assert.rejects(assign([user]), /Verified finance officer/);
+await login(sec, "aal1");
+await assert.rejects(correct(dues), /Verified finance officer/);
+await login(sec);
+const january = await billing();
+assert.equal(january.charges.length, 2, "test member activity stays outside official billing");
+assert.deepEqual([january.billed, january.collected, january.outstanding], [300, 150, 150]);
+assert.equal(january.charges.find(row => Number(row.seq) === dues).pending, true);
+await assert.rejects(correct(dues), /pending payment/);
+await assert.rejects(correct(levy), /recorded payment/);
+await assert.rejects(assign([other]), /eligible member list/);
+
+const assignmentToken = crypto.randomUUID();
+await assign([user, sec], assignmentToken);
+await assign([user, sec], assignmentToken);
+await assert.rejects(assign([user]), /already charged/);
+const february = await billing(feb);
+assert.deepEqual([february.charges.length, february.billed, february.collected], [2, 200, 0]);
+const original = february.charges.find(row => row.member === user);
+const correctionToken = crypto.randomUUID();
+await correct(original.seq, correctionToken);
+await correct(original.seq, correctionToken);
+await assert.rejects(correct(original.seq), /already corrected/);
+const corrected = await billing(feb);
+assert.equal(corrected.billed, 225);
+const replacement = corrected.charges.find(row => row.member === user);
+assert.equal(replacement.day, original.day);
+assert.equal(replacement.note, "Amended dues");
+await root();
+const history = (await db.query("select kind, target, note from finance_events where request_id=$1 order by line", [correctionToken])).rows;
+assert.deepEqual(history.map(event => event.kind), ["Reverse", "Dues"]);
+assert.equal(Number(history[0].target), Number(original.seq));
+assert.equal(history[0].note, "Committee approved correction");
+
+const reserve = (seq, amount) => {
+  const id = crypto.randomUUID();
+  return db.query("insert into public.club_gateway_payments(id,member,reference,obligation_seq,period,amount_kobo) values($1,$2,$3,$4,$5,$6)",
+    [id, user, "ijc-" + id, seq, feb, amount]);
+};
+await assert.rejects(reserve(original.seq, 10000), /outstanding charge changed/);
+await reserve(replacement.seq, 12500);
+await login(sec);
+await assert.rejects(correct(replacement.seq), /pending payment/);
+await post([{ kind: "Close", day: "2025-02-28", note: "Close February" }]);
+assert.ok((await billing(feb)).charges.every(row => row.closed));
+await assert.rejects(correct(corrected.charges.find(row => row.member === sec).seq), /closed accounting period/);
+console.log("Billing assignment, role checks, audit history, correction retries, paid and pending safeguards, checkout reservations and closed periods passed");
+
 }finally{await db.close();}

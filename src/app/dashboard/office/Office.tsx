@@ -1,7 +1,7 @@
 "use client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
 import "./expense-approvals.css";
-import Finance from "../finance/Finance";
+import BillingWorkspace from "./BillingWorkspace";
 
 import WelfareRequests from "./WelfareRequests";
 import ExecutiveOfficers from "@/components/ExecutiveOfficers";
@@ -24,7 +24,6 @@ import { Vote, Search, Download, Plus, ShieldCheck, Users, Pencil, UserPlus, X }
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import {
-  ledger,
   today,
   money,
   download,
@@ -311,7 +310,6 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
         .toLowerCase()
         .includes(filter.toLowerCase()),
   );
-  const model = ledger(f);
   async function run(
     action: string,
     fields: Record<string, string> = {},
@@ -356,29 +354,6 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
           if (fields.detail.length > 1200)
             throw Error("Shorten the project details to fit 1,200 characters.");
         }
-        if (action === "Bill") {
-          const amount = fields.amount,
-            month = fields.period;
-          batch = f.people
-            .filter(
-              (p) =>
-                !model.live.some(
-                  (e) =>
-                    e.member === p.id &&
-                    e.kind === "Dues" &&
-                    e.period?.startsWith(month),
-                ),
-            )
-            .map((p) => ({
-              member: p.id,
-              period: month + "-01",
-              kind: "Dues",
-              day: today(),
-              amount,
-              note: "Membership dues " + month,
-            }));
-          if (!batch.length) throw Error("No unbilled members for this month.");
-        }
         if (action === "Legacy")
           batch = [
             { kind: "Legacy", source: fields.source, class: fields.class },
@@ -395,16 +370,8 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
         }
         if (
           !confirm(
-            action === "Bill"
-              ? "Charge " +
-                  batch.length +
-                  " members ₦" +
-                  fields.amount +
-                  " each for " +
-                  fields.period +
-                  "?"
-              : action === "Legacy"
-                ? "Publish this reviewed payment in the shared ledger? Confirm no duplicate or opening balance overlap."
+            action === "Legacy"
+              ? "Publish this reviewed payment in the shared ledger? Confirm no duplicate or opening balance overlap."
                 : action === "Office"
                   ? fields.person
                     ? "Appoint " +
@@ -502,6 +469,43 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
       submit={submit("Create", { kind: "Welfare" })}
       resolve={id => submit("Resolve", { id })}
     />;
+  }
+  if (section === "billing" && secretary && o.verified) {
+    return <BillingWorkspace paused={busy || Boolean(refreshError)} workspaceError={refreshError} settings={
+      <details className="billing-settings">
+        <summary>Billing settings</summary>
+        <div className="billing-settings-body">
+          {msg && <p className="billing-notice" role="status">{msg}</p>}
+          <section aria-labelledby="monthly-dues-heading">
+            <h3 id="monthly-dues-heading">Automatic monthly dues</h3>
+            <p>{o.monthly ? money(Math.round(o.monthly * 100)) + " per member" : "Schedule off"}</p>
+            <form key={o.monthly || 0} onSubmit={submit("Schedule")}>
+              <label>Monthly dues (₦)
+                <input name="amount" type="number" min="0" step=".01" required defaultValue={o.monthly || 0} />
+              </label>
+              <p className="billing-help">Changes start next month for eligible members. Enter 0 to turn off automatic billing.</p>
+              <button className="billing-secondary" disabled={busy || !!refreshError}>Update schedule</button>
+            </form>
+          </section>
+          <details>
+            <summary>Historical contributions ({o.archive.length})</summary>
+            <p>Check the original payment and opening balance first. Posting archived dues or levies creates a matching charge and payment in the original month.</p>
+            {o.archive.map(entry => (
+              <form key={entry.id} onSubmit={submit("Legacy", { source: entry.id })}>
+                <p>{entry.date} · {entry.name} · {entry.title} · {money(Math.round(entry.amount * 100))}</p>
+                <label>Classification
+                  <select name="class" required>
+                    <option value="">Choose</option><option>Dues</option><option>Levy</option><option>Income</option>
+                  </select>
+                </label>
+                <button className="billing-secondary" disabled={busy || !!refreshError}>Publish contribution</button>
+              </form>
+            ))}
+            {!o.archive.length && <p>No contributions awaiting review.</p>}
+          </details>
+        </div>
+      </details>
+    } />;
   }
   return (
     <main
@@ -721,88 +725,6 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
               </form>
             </details>
           )}
-        </>
-      )}
-      {section === "billing" && secretary && o.verified && (
-        <>
-          <section className="pd-kpis" aria-label="Billing summary">{[["Monthly dues",o.monthly?money(Math.round(o.monthly*100)):"Off"],["Historical items awaiting review",String(o.archive.length)],["Billing schedule",o.monthly?"Enabled":"Disabled"]].map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
-          <div className="pd-section-head"><h2>Billing operations</h2></div><Finance section="billing" postingOnly/>
-          <details>
-            <summary>
-              Automatic monthly dues ·{" "}
-              {o.monthly ? money(Math.round(o.monthly * 100)) : "Off"}
-            </summary>
-            <form onSubmit={submit("Schedule")}>
-              <p>
-                Starts next month. Charges active members who joined by the
-                first day. Reassigning the secretary clears this schedule. Set
-                zero to disable. Requires the daily server task.
-              </p>
-              <label>
-                Monthly dues (₦)
-                <input
-                  name="amount"
-                  type="number"
-                  min="0"
-                  step=".01"
-                  required
-                />
-              </label>
-              <button disabled={busy || !!refreshError}>Update schedule</button>
-            </form>
-          </details>
-          <details>
-            <summary>Bill active members</summary>
-            <form onSubmit={submit("Bill")}>
-              <p>
-                Charges every active member without dues for the selected month.
-                Check membership dates and exemptions before using this option.
-              </p>
-              <label>
-                Billing month
-                <input name="period" type="month" required />
-              </label>
-              <label>
-                Amount per member (₦)
-                <input
-                  name="amount"
-                  type="number"
-                  min=".01"
-                  step=".01"
-                  required
-                />
-              </label>
-              <button disabled={busy || !!refreshError}>Review batch</button>
-            </form>
-          </details>
-          <details>
-            <summary>
-              Historical contributions awaiting review ({o.archive.length})
-            </summary>
-            <p>
-              Check the original payment and opening balance first. Dues and
-              levies create a matching charge and payment in the original month.
-              Income posts without a member name.
-            </p>
-            {o.archive.map((a) => (
-              <form key={a.id} onSubmit={submit("Legacy", { source: a.id })}>
-                <p>
-                  {a.date} · {a.name} · {a.title} ·{" "}
-                  {money(Math.round(a.amount * 100))}
-                </p>
-                <label>
-                  Classification
-                  <select name="class" required>
-                    <option value="">Choose</option>
-                    <option>Dues</option>
-                    <option>Levy</option>
-                    <option>Income</option>
-                  </select>
-                </label>
-                <button disabled={busy || !!refreshError}>Publish once</button>
-              </form>
-            ))}
-          </details>
         </>
       )}
       {permitted && kind==="Expense" && <section className="ea-summary" aria-label="Expense approval pipeline"><div className="ea-intro"><div><h2>Approval pipeline</h2><p>Select a stage to review its records. Expenses enter the ledger after final posting.</p></div></div><div className="ea-stages">{[["Open","Awaiting verification","Treasurer"],["Verified","Awaiting approval","President"],["Approved","Ready to post","Financial Secretary"],["Posted","Posted to ledger","Completed"]].map(([value,label,owner],i)=>{const entries=o.cases.filter(c=>c.kind==="Expense"&&c.stage===value);return <button type="button" key={value} className="ea-stage" aria-pressed={stage===value} onClick={()=>setStage(stage===value?"all":value)}><span className="ea-step">{i+1}</span><small>{owner}</small><strong>{entries.length}</strong><span>{label}</span><b>{money(entries.reduce((sum,c)=>sum+Math.round(Number(c.amount||0)*100),0))}</b></button>})}</div></section>}

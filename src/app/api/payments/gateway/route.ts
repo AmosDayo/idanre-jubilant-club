@@ -39,6 +39,7 @@ export async function POST(request:Request){
  const amount=Math.round(Number(o.available)*100);if(!Number.isSafeInteger(amount)||amount<1||amount>999999999999)return json({error:"Invalid charge amount"},400);
  const id=randomUUID(),reference="ijc-"+id;
  const reserved=await service.from("club_gateway_payments").insert({id,member,reference,obligation_seq:seq,period:o.period,amount_kobo:amount}).select("id").single();
+ if(reserved.error?.code==="PBC01")return json({error:"The outstanding charge changed. Refresh before paying."},409);
  if(reserved.error)return json({error:"An online payment may already be open. Check your existing reference before attempting another payment."},409);
  try{
  const r=await providerRequest("/transaction/initialize",c.secret,{email:auth.user.email,amount,currency:"NGN",reference,callback_url:c.site+"/dashboard/payments?gateway=return"});

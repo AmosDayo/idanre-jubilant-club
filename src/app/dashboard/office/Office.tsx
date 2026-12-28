@@ -9,6 +9,7 @@ import MeetingRecorder from "@/components/MeetingRecorder";
 import MeetingCentre from "@/components/MeetingCentre";
 import RoleDuties from "@/components/RoleDuties";
 import RoleDutyHistory from "@/components/RoleDutyHistory";
+import OperationalRegister from "@/components/OperationalRegister";
 import OfficerActivity from "@/components/OfficerActivity";
 import {projectWatch,decisionRecords} from "@/lib/operational-insights.mjs";
 import {
@@ -655,8 +656,9 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
         <>
           {section === "roles" && o.verified && (
             <div className="space-y-6">
-              <div className="portal-filterbar">{["Appointments","Roles & duties","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
+              <div className="portal-filterbar">{["Appointments","Roles & duties","Terms & handover","Permissions","History"].map(t=><button type="button" key={t} aria-pressed={roleTab===t} onClick={()=>{setCreateRoleOpen(false);setRoleTab(t)}}>{t}</button>)}</div>
               {roleTab==="Roles & duties" && <RoleDuties roles={roles} disabled={!!refreshError}/>}
+              {roleTab==="Terms & handover" && <OperationalRegister scope="term" canWrite={admin&&o.verified} blocked={!!refreshError||busy} appointments={allRoles.filter(name=>assignedId(name)).map(name=>({role:name,id:assignedId(name),name:memberName(assignedId(name))}))}/>}
               {roleTab==="History" && <RoleDutyHistory/>}
               {roleTab==="Permissions" && <section className="panel p-5"><h2>Access permissions</h2><p>System administrators manage appointments. Verified administrators and the Financial Secretary may post ledger entries, manage billing and reconcile accounts. Independent reviewers remain required. Officer appointments do not grant system administration access. Independent expense approvals remain mandatory.</p><p>Custom roles have member permissions.</p></section>}
               {roleTab==="History" && <section className="panel p-5"><h2>Recent officer and secretary appointment history</h2>{o.history.filter(h=>h.action.startsWith("Office")).map(h=><p key={h.id}>{h.at_time} · {h.action} · {h.actor} · {h.subject}</p>)}{f.events.filter(e=>e.kind==="Assign").map(e=><p key={e.seq}>{e.day} · Financial Secretary · {e.person||"Vacant"} · {e.author} · {e.note}</p>)}</section>}
@@ -857,6 +859,7 @@ export default function OfficePage({ section,meetingId }: { section: string;meet
               <h3 className="whitespace-pre-line font-semibold">{c.detail}</h3>
               {c.kind === "Project" && /(?:^|\n)Progress: (\d+)%/.test(c.detail) && <div className="project-meter"><span>Completion</span><strong>{c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]}%</strong><progress max={100} value={Math.min(100, Number(c.detail.match(/(?:^|\n)Progress: (\d+)%/)?.[1]))}/></div>}
               {c.kind==="Project"&&projectIndicators.find(p=>p.id===c.id)?.overdue&&<p className="font-semibold text-red-700">Target date overdue</p>}
+              {c.kind==="Project"&&<OperationalRegister scope="project" caseId={c.id} canWrite={c.stage==="Open"&&o.verified&&publish} blocked={busy||!!refreshError}/> }
               {c.amount != null && <div className="record-amount"><span>{c.kind === "Project" ? "Approved budget" : "Amount"}</span><strong>{money(Math.round(c.amount * 100))}</strong></div>}
               {c.response && (
                 <div>

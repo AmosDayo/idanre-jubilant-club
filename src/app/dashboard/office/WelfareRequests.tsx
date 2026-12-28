@@ -2,6 +2,7 @@ import { CalendarDays, ClipboardList, HeartHandshake, LockKeyhole, Search } from
 import { useState, type FormEvent } from "react";
 import { SiteText } from "@/components/SiteLanguage";
 import { money, today } from "../finance/ledger";
+import OperationalRegister from "@/components/OperationalRegister";
 
 type Request = { id: string; author: string; label: string; detail: string; day: string; stage: string; response: string; amount?: number | null };
 type Submit = (event: FormEvent<HTMLFormElement>) => void;
@@ -72,6 +73,7 @@ export default function WelfareRequests({ records, member, review, busy, error, 
                 <p className="welfare-record-copy">{record.detail}</p>
                 {record.amount != null && <p><SiteText>Amount</SiteText> <strong>{money(Math.round(Number(record.amount) * 100))}</strong></p>}
                 {record.response && <div className="welfare-outcome"><h3><SiteText>Request outcome</SiteText></h3><p className="welfare-record-copy">{record.response}</p></div>}
+                <OperationalRegister scope="welfare" caseId={record.id} canWrite={record.stage==="Open"&&(record.author===member||review)} blocked={disabled}/>
                 {review && record.stage === "Open" && <details className="welfare-resolve">
                   <summary><SiteText>Record outcome</SiteText></summary>
                   <form className="welfare-form" onSubmit={resolve(record.id)}>

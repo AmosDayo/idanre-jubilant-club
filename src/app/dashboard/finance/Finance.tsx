@@ -35,6 +35,7 @@ import "./finance-premium.css";
 import "./ledger-posting.css";
 import "./ledger-operations.css";
 import Overview from "./Overview";
+import FinanceAssurance from "@/components/FinanceAssurance";
 import Refunds from "./Refunds";
 import WelfareFund from "./WelfareFund";
 
@@ -511,7 +512,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
             live={live}
           />
         ) : tab === "Reports" ? (
-          <>{reconciliation}<Statements entries={entries} /></>
+          <>{reconciliation}<FinanceAssurance data={data} unavailable={Boolean(error)}/><Statements entries={entries} /></>
         ) : tab === "Refunds" ? (
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (

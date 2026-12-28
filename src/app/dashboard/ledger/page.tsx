@@ -103,6 +103,7 @@ export default async function MemberLedgerPage() {
               <a href="#payment-status" className="btn btn-outline">Track a payment</a>
             </>}
             {model && bills.length > 0 && <StatementDownload bills={bills} payments={payments} />}
+            {model&&<Link href="/dashboard/ledger/verify" className="btn btn-outline">Verify receipt</Link>}
             <a href="#historical-contributions" className="btn btn-outline">Historical contributions</a>
           </nav>
           {model && (

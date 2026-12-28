@@ -11,7 +11,7 @@ export default async function Receipt({
   const db = await createClient(),
     { id } = await params;
   const { data } = await db.rpc("finance_read_personal");
-  if (!data) notFound();
+  if (!data || data.mode!=="personal" || !Array.isArray(data.events) || !Array.isArray(data.people)) notFound();
   const e = ledger(data).live.find(
     (x) => x.seq === Number(id) && x.kind === "Payment" && x.member === data.me,
   );
@@ -29,6 +29,7 @@ export default async function Receipt({
       <p>Recorded by {e.author}</p>
       <div className="receipt-hide mt-8 flex items-center gap-5">
         <Link href="/dashboard/ledger">← Statement</Link>
+        <Link href={"/dashboard/ledger/verify?receipt=IJC-"+e.seq}>Verify receipt</Link>
         <Print />
       </div>
     </main>

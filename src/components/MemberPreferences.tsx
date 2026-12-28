@@ -49,9 +49,11 @@ const notificationFields: Array<{
 export default function MemberPreferences({
   memberId,
   initial,
+  privacyOnly = false,
 }: {
   memberId: string;
   initial: Preferences;
+  privacyOnly?: boolean;
 }) {
   const [preferences, setPreferences] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -113,10 +115,10 @@ export default function MemberPreferences({
         );
       const { error: saveError } = await supabase
         .from("profiles")
-        .update(preferences)
+        .update(privacyOnly ? {share_avatar:preferences.share_avatar,share_bio:preferences.share_bio,share_occupation:preferences.share_occupation} : preferences)
         .eq("id", memberId);
       if (saveError) throw saveError;
-      setNotice("Your privacy and notification preferences are saved.");
+      setNotice(privacyOnly ? "Your privacy preferences are saved." : "Your privacy and notification preferences are saved.");
     } catch (failure) {
       console.error("Unable to save member preferences.", failure);
       setError(
@@ -135,12 +137,12 @@ export default function MemberPreferences({
         </legend>
         {renderFields(sharingFields)}
       </fieldset>
-      <fieldset className="space-y-4 border-t border-slate-100 pt-5">
+      {!privacyOnly&&<fieldset className="space-y-4 border-t border-slate-100 pt-5">
         <legend className="text-sm font-semibold text-[#102b3f]">
           Notifications
         </legend>
         {renderFields(notificationFields)}
-      </fieldset>
+      </fieldset>}
       {error && (
         <p
           role="alert"

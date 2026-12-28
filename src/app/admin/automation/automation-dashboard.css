@@ -169,3 +169,16 @@ html[data-ijc-auto-refresh="active"] .automation-dashboard .ac-live .ac-live-ina
  .automation-dashboard .ac-notice-save-button{width:100%}
 }
 body:has(.ijc-nav.night) .automation-dashboard .ac-notice-save-copy p[data-success=false]{color:#f5bf6c}
+
+/* Notification Centre 2.0 — administrative rules use the shared heritage tokens. */
+.automation-dashboard .ac-notice-settings{gap:var(--ijc-gap);color:var(--ijc-ink)}
+.automation-dashboard .ac-notice-overview{background:linear-gradient(118deg,#102b3f,#075e4b);border-color:#375361;border-radius:var(--ijc-banner-radius)}
+.automation-dashboard .ac-notice-overview h3,.automation-dashboard .ac-notice-selection-number{color:#fff!important}
+.automation-dashboard .ac-notice-overview p,.automation-dashboard .ac-notice-selection,.automation-dashboard .ac-notice-selection-number small{color:#dce8e9!important}
+.automation-dashboard .ac-notice-overview .ac-eyebrow{color:var(--ijc-gold)!important}
+.automation-dashboard .ac-notice-progress span{background:#6b8490}.automation-dashboard .ac-notice-progress span[data-enabled=true]{background:var(--ijc-gold)}
+.automation-dashboard .ac-notice-card{border-radius:var(--ijc-card-radius);background:var(--ijc-surface);border-color:var(--ijc-line);box-shadow:var(--ijc-shadow)}
+.automation-dashboard .ac-notice-card[data-enabled=true]{border-inline-start:4px solid var(--ijc-accent)}
+.automation-dashboard .ac-notice-icon,.automation-dashboard .ac-notice-policy{background:var(--ijc-soft);border-color:var(--ijc-line);color:var(--ijc-accent);border-radius:var(--ijc-card-radius)}
+.automation-dashboard .ac-notice-save-button{background:var(--ijc-primary-bg)!important;border-color:var(--ijc-gold);color:var(--ijc-primary-ink)!important;border-radius:var(--ijc-control-radius)}
+.automation-dashboard .ac-notice-save-button:hover:not(:disabled){background:var(--ijc-hover)!important}

@@ -12,19 +12,22 @@ const rules=[
 
 export default function NoticePreferences({initial}:{initial:Pref}){
   const [value,set]=useState(initial),[busy,wait]=useState(false),[notice,say]=useState<{ok:boolean;text:string}|null>(null);
+  const [saved,setSaved]=useState(initial);
   const enabled=rules.filter(rule=>value[rule.key]).length;
+  const dirty=rules.some(rule=>value[rule.key]!==saved[rule.key]);
   async function save(){
     wait(true);say(null);
     try{
       const r=await createClient().from("club_notice_preferences").update(value).eq("id",true).select("id").single();
       if(r.error)throw r.error;
+      setSaved(value);
       say({ok:true,text:"Notification preferences saved."});
     }catch{say({ok:false,text:"Unable to save preferences. Please retry."});}
     finally{wait(false);}
   }
   return <section className="ac-notice-settings" aria-label="Optional notification preferences">
     <div className="ac-notice-overview">
-      <div className="ac-notice-overview-copy"><span className="ac-eyebrow">Optional communications</span><h3>Choose which reminders to send</h3><p>Configure the optional notices below and save your preferences to apply changes.</p></div>
+      <div className="ac-notice-overview-copy"><span className="ac-eyebrow">Optional communications</span><h3>Choose which reminders to send</h3><p>Manage automated reminder rules. Essential confirmations are protected, and changes apply only after saving.</p></div>
       <div className="ac-notice-selection" role="status"><span className="ac-notice-selection-number">{enabled}<small> / {rules.length}</small></span><span>Rules selected</span><div className="ac-notice-progress" aria-hidden="true">{rules.map(rule=><span key={rule.key} data-enabled={value[rule.key]}/>)}</div></div>
     </div>
     <div className="ac-notice-grid">
@@ -38,6 +41,6 @@ export default function NoticePreferences({initial}:{initial:Pref}){
       <div><span className="ac-notice-policy-icon"><ShieldCheck size={21} aria-hidden="true"/></span><div><strong>Essential confirmations remain enabled</strong><p>Ledger and membership confirmations are unaffected by these optional rules.</p></div></div>
       <div><span className="ac-notice-policy-icon"><CalendarClock size={21} aria-hidden="true"/></span><div><strong>Weekly delivery limit</strong><p>Optional notices are delivered at most once per week.</p></div></div>
     </aside>
-    <div className="ac-notice-save"><div className="ac-notice-save-copy"><strong>Notification preferences</strong>{notice?<p role="status" data-success={notice.ok}>{notice.ok?<CheckCircle2 size={16}/>:<AlertCircle size={16}/>} {notice.text}</p>:<p>Save your selections to apply them to future automated notices.</p>}</div><button type="button" className="ac-notice-save-button" disabled={busy} onClick={()=>void save()}><Save size={17} aria-hidden="true"/>{busy?"Saving…":"Save preferences"}</button></div>
+    <div className="ac-notice-save"><div className="ac-notice-save-copy"><strong>Notification preferences</strong>{notice?<p role="status" data-success={notice.ok}>{notice.ok?<CheckCircle2 size={16}/>:<AlertCircle size={16}/>} {notice.text}</p>:<p>{dirty?"Unsaved changes — save to apply to future automated notices.":"Your saved rules are up to date."}</p>}</div><button type="button" className="ac-notice-save-button" disabled={busy||!dirty} onClick={()=>void save()}><Save size={17} aria-hidden="true"/>{busy?"Saving…":"Save preferences"}</button></div>
   </section>;
 }

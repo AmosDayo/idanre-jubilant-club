@@ -3,9 +3,11 @@ import Link from "next/link";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {ArrowLeft,Mail,MailCheck,LoaderCircle} from "lucide-react";
 import AccessField from "@/components/AccessField";
+import {normalizeEmail,emailValidationMessage} from "@/lib/email-validation.mjs";
 
 export default function ConfirmationRenewalPage(){
  const [email,setEmail]=useState(""),[state,setState]=useState<"checking"|"ready"|"sending"|"accepted"|"failed">("checking");
+ const [validationError,setValidationError]=useState("");
  const started=useRef(false),inFlight=useRef(false);
  async function renew(payload:{reference:string}|{email:string}){
    if(inFlight.current)return;
@@ -24,7 +26,7 @@ export default function ConfirmationRenewalPage(){
    window.history.replaceState(null,"",window.location.pathname);
    if(reference)void renew({reference});else setState("ready");
  },[]);
- function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(email.trim())void renew({email:email.trim()});}
+ function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();const address=normalizeEmail(email);if(!address){setValidationError(emailValidationMessage);return;}setValidationError("");setEmail(address);void renew({email:address});}
  const busy=state==="checking"||state==="sending";
  return <main className="flex min-h-screen items-center justify-center bg-[#f7f7f2] px-5 py-12">
    <section className="panel w-full max-w-md p-7 md:p-10">
@@ -39,6 +41,7 @@ export default function ConfirmationRenewalPage(){
        {state==="failed"&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">We couldn’t request a new link. Please try again.</p>}
        <form onSubmit={submit} className="mt-6 space-y-4">
          <AccessField kind="email" label="Registered email address" value={email} change={setEmail}/>
+         {validationError&&<p role="alert" className="text-sm text-red-700">{validationError}</p>}
          <button className="btn btn-primary w-full !py-3" type="submit"><Mail size={17} aria-hidden="true"/>{state==="accepted"?"Try another confirmation request":"Send new confirmation link"}</button>
          <p className="text-xs leading-5 text-slate-500">For security, renewal attempts are limited to one every five minutes. Use the newest email.</p>
        </form>

@@ -5,17 +5,8 @@ import { FormEvent, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AccessField from "@/components/AccessField";
+import { normalizeEmail, emailValidationMessage, signupErrorMessage } from "@/lib/email-validation.mjs";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
-
-function getSignupErrorMessage(code?: string): string {
-  if (code === "weak_password") {
-    return "Choose a stronger password and try again.";
-  }
-  if (code === "over_email_send_rate_limit") {
-    return "A confirmation email was sent recently. Wait a few minutes before trying again.";
-  }
-  return "We couldn't process your request. Check the details and try again. If you already have an account, sign in or reset your password.";
-}
 
 export default function SignupPage() {
   const [name, setName] = useState("");
@@ -41,13 +32,30 @@ export default function SignupPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading||inFlight.current) return;
+    const address = normalizeEmail(email);
+    if (step === 0 || step === 2) {
+      if (!name.trim()) {
+        move(0);
+        setError("Enter your full name.");
+        return;
+      }
+      if (!address) {
+        move(0);
+        setError(emailValidationMessage);
+        return;
+      }
+      setEmail(address);
+    }
     if (step < 2) {
       move(step + 1);
       return;
     }
-    if (!name.trim()) return move(0);
-    if (!email.trim()) return move(0);
-    if (password.length < 8) return move(1);
+    if (!address) return;
+    if (password.length < 8) {
+      move(1);
+      setError("Choose a password with at least 8 characters.");
+      return;
+    }
     inFlight.current=true;
     setLoading(true);
     setError("");
@@ -56,14 +64,14 @@ export default function SignupPage() {
     try {
       const confirmationUrl = new URL("/auth/callback", window.location.origin);
       confirmationUrl.searchParams.set("next", "/dashboard");
-      const prepared=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"prepare",email:email.trim()})});
+      const prepared=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"prepare",email:address})});
       if(prepared.ok){
         const {reference}=await prepared.json();
         if(typeof reference==="string")confirmationUrl.searchParams.set("renewal",reference);
       }
       const supabase = createClient();
       const { error: signupError } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: address,
         password,
         options: {
           data: { full_name: name.trim(), phone: phone.trim() || null },
@@ -72,7 +80,10 @@ export default function SignupPage() {
       });
 
       if (signupError) {
-        setError(getSignupErrorMessage(signupError.code));
+        // Safe diagnostic metadata only: no email address, password or raw error body.
+        console.warn("Membership signup rejected.", { code: signupError.code, status: signupError.status });
+        if (signupError.code === "email_address_invalid") move(0);
+        setError(signupErrorMessage(signupError.code));
         return;
       }
 
@@ -144,7 +155,7 @@ export default function SignupPage() {
       </h1>
       <form method="post" onSubmit={submit} aria-busy={loading}>
         <div key={step} className="access-step">
-          {step===0&&<><p>Enter your name and contact details for the club register.</p><AccessField signup kind="name" label="Full name" value={name} change={setName}/><AccessField signup kind="email" label="Email address" value={email} change={setEmail}/><AccessField signup kind="tel" label="Phone (optional)" value={phone} change={setPhone}/></>}
+          {step===0&&<><p>Enter your name and contact details for the club register.</p><AccessField signup kind="name" label="Full name" value={name} change={setName}/><AccessField signup kind="email" label="Email address" value={email} change={setEmail}/><p className="text-sm">Use any valid email provider, including Gmail, Yahoo, Outlook or your work email.</p><AccessField signup kind="tel" label="Phone (optional)" value={phone} change={setPhone}/></>}
           {step===1&&<><p>Choose a unique password with at least 8 characters.</p><AccessField signup kind="password" label="Create password" value={password} change={setPassword}/><div role="status" className="access-meter"><meter min={0} max={3} value={strength} aria-label="Estimated password strength"/> {" "}{password.length?["Too short","Basic","Good","Strong"][strength]:"Password strength"}</div><div className="access-note"><strong>Membership and privacy</strong><p>Applications start as Pending. Active members and verified administrators can see membership numbers, joining dates, attendance, service, dues, historical contributions and outstanding balances. Personal sharing settings do not hide these records.</p><Link href="/privacy" target="_blank" rel="noopener">Read the privacy notice ↗</Link></div></>}
           {step === 2 && (
             <>

@@ -1,6 +1,7 @@
 "use client";
 
 import AccessField from "@/components/AccessField";
+import { normalizeEmail, emailValidationMessage } from "@/lib/email-validation.mjs";
 import Link from "next/link";
 import { FormEvent, useEffect, useState, useRef } from "react";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
@@ -21,7 +22,11 @@ export default function ForgotPasswordPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(inFlight.current)return;inFlight.current=true;
+    if(inFlight.current)return;
+    const address = normalizeEmail(email);
+    if (!address) { setError(emailValidationMessage); return; }
+    inFlight.current=true;
+    setEmail(address);
     setError("");
     setNotice("");
     setLoading(true);
@@ -29,7 +34,7 @@ export default function ForgotPasswordPage() {
       const redirectTo = new URL("/auth/callback", window.location.origin);
       redirectTo.searchParams.set("next", "/reset-password");
       const supabase = createClient();
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(address, {
         redirectTo: redirectTo.toString()
       });
       if (resetError) throw resetError;

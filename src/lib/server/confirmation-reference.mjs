@@ -1,9 +1,8 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from "node:crypto";
+import {normalizeEmail} from "../email-validation.mjs";
 // This reference only permits a rate-limited email resend. It is NOT an authentication token.
 export function normalizeConfirmationEmail(value) {
-  if(typeof value!=="string")return null;
-  const email=value.trim().toLowerCase();
-  return email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:null;
+  return normalizeEmail(value);
 }
 const keyFor=secret=>createHash("sha256").update("ijc-confirmation-renewal-v1\0").update(secret).digest();
 export function sealConfirmationReference(email,secret,issuedAt=Date.now()){

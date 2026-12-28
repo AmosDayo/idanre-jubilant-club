@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { normalizeEmail, emailValidationMessage } from "@/lib/email-validation.mjs";
 
 export default function AdminMemberInvitation() {
   const [inviteName, setInviteName] = useState("");
@@ -14,6 +15,9 @@ export default function AdminMemberInvitation() {
   async function inviteMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inviting) return;
+    const address = normalizeEmail(inviteEmail);
+    if (!address) { setInviteError(emailValidationMessage); setInviteSuccess(""); return; }
+    setInviteEmail(address);
     setInviting(true);
     setInviteError("");
     setInviteSuccess("");
@@ -21,7 +25,7 @@ export default function AdminMemberInvitation() {
       const response = await fetch("/api/admin/members/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: inviteName, email: inviteEmail, phone: invitePhone, accountType: inviteAccountType })
+        body: JSON.stringify({ fullName: inviteName, email: address, phone: invitePhone, accountType: inviteAccountType })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The invitation could not be sent.");
@@ -48,7 +52,7 @@ export default function AdminMemberInvitation() {
       </header>
       <form onSubmit={inviteMember} className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={inviteName} onChange={(event) => setInviteName(event.target.value)}/></label>
-        <label className="text-sm font-medium">Email address<input className="field mt-2" type="email" autoComplete="email" required maxLength={254} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)}/></label>
+        <label className="text-sm font-medium">Email address<input className="field mt-2" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" required value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} onBlur={(event) => setInviteEmail(event.currentTarget.value.trim())}/></label>
         <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" maxLength={40} value={invitePhone} onChange={(event) => setInvitePhone(event.target.value)}/></label>
         <label className="text-sm font-medium">Account type
           <select className="field mt-2" value={inviteAccountType} onChange={event => setInviteAccountType(event.target.value === "test" ? "test" : "official")}>

@@ -217,12 +217,26 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const election = "/dashboard/elections";
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {e.preventDefault(); toggle(false); searchInput.current?.focus();}
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {e.preventDefault(); toggle(false); requestAnimationFrame(()=>searchInput.current?.focus());}
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  useEffect(() => {if (open) drawer.current?.querySelector<HTMLButtonElement>(".mobile")?.focus();}, [open]);
+  useEffect(() => {
+    const desktop=window.matchMedia("(min-width:1050px)");
+    const closeOnDesktop=()=>{if(desktop.matches)toggle(false);};
+    desktop.addEventListener("change",closeOnDesktop);
+    return ()=>desktop.removeEventListener("change",closeOnDesktop);
+  }, []);
+  useEffect(() => {
+    if(!open)return;
+    // Leave the scroll position intact; the mobile CSS locks the root only while open.
+    // Inert the page content and skip links without changing their previous states.
+    const content=Array.from(document.querySelectorAll<HTMLElement>("main, .skip-link")).filter(el=>!el.contains(drawer.current)&&!el.inert);
+    for(const el of content)el.inert=true;
+    drawer.current?.querySelector<HTMLButtonElement>(".mobile")?.focus({preventScroll:true});
+    return ()=>{for(const el of content)el.inert=false;};
+  }, [open]);
   useEffect(() => {
     const db = createClient();
     let alive = true;
@@ -397,7 +411,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const crumb = activeTabs.find(([,href])=>exactCurrent(href))?.[0] || links.find(([,href])=>exactCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
   const groupLanding = activeGroup ? groups[activeGroup]?.[0] : undefined;
   useEffect(()=>setHighlight(0),[q,hits]);
-  function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus());}
+  function closeDrawer(){toggle(false);requestAnimationFrame(()=>mobileMenu.current?.focus({preventScroll:true}));}
   const shortcuts = [
     ["Home", home, House],
     ["Finances", financeAccess.reviewsPayments ? "/dashboard/payments" : financeAccess.seesExpenseApprovals ? office+"/approvals" : "/dashboard/ledger", Wallet],
@@ -420,7 +434,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         }
       }}
     >
-      <div className="portal-bar" lang={language}>
+      <div className="portal-bar" lang={language} inert={open}>
         <nav className="portal-breadcrumb" aria-label={local("Breadcrumb")}><Link href={home}>{local("Home")}</Link>{path !== home && <>{activeGroup && <span className="portal-crumb-group"><ChevronRight size={14} aria-hidden="true"/>{groupLanding && !isCurrent(groupLanding[1]) ? <Link href={groupLanding[1]}>{local(activeGroup)}</Link> : <span>{local(activeGroup)}</span>}</span>}<span className="portal-crumb capitalize" aria-current="page"><ChevronRight size={14} aria-hidden="true"/><span className="portal-crumb-label">{local(crumb ?? "")}</span></span></>}</nav>
         {path!=="/dashboard/ask"&&<div className="portal-search">
           <Search size={16} />
@@ -434,7 +448,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             aria-activedescendant={q.trim() && searchFocused && suggestions.length ? "portal-hit-"+Math.min(highlight,suggestions.length-1) : undefined}
             onFocus={()=>setSearchFocused(true)}
             onBlur={()=>setSearchFocused(false)}
-            placeholder={local("What would you like to do?")}
+            placeholder={local("Search portal…")}
             value={q}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
@@ -475,17 +489,16 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} aria-current={isCurrent("/dashboard/notifications")?"page":undefined} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
         </div>
       </div>
-      {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&path!==election&&!["/resources","/resources/constitution"].includes(path)&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
+      {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&path!==election&&!["/resources","/resources/constitution"].includes(path)&&<div className="workspace-tabs-bar" inert={open}><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}
       {open && (
         <button
           className="veil"
           aria-label={local("Close navigation")}
-          onClick={() => {
-            toggle(false);
-          }}
+          tabIndex={-1}
+          onClick={closeDrawer}
         />
       )}
-      <aside ref={drawer} lang={language} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
+      <aside ref={drawer} lang={language} role={open?"dialog":undefined} aria-modal={open?true:undefined} aria-label={local("Portal navigation")} id="portal-sidebar" onKeyDown={e=>{if(open && e.key==="Tab"){const list=Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')||[]).filter(el=>el.getClientRects().length>0);if(list.length && ((e.shiftKey && document.activeElement===list[0])||(!e.shiftKey && document.activeElement===list[list.length-1]))){e.preventDefault();(e.shiftKey?list[list.length-1]:list[0]).focus();}}}}>
         <div className="ijc-brand">
           <Link href="/">
             <strong className="ijc-monogram" aria-hidden="true"><ClubMark size={40}/></strong><span>Idanre Jubilant Club<small>{local(admin ? "Management portal" : "Member portal")}</small></span>
@@ -586,7 +599,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
-      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" lang={language}>
+      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" lang={language} inert={open}>
         {shortcuts.map(([label, href, Icon]) => (
           <Link
             key={label}

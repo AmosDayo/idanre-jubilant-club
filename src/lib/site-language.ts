@@ -187,6 +187,7 @@ const yoruba: Readonly<Record<string, string>> = {
   "Workspace sections": "Àwọn apá ibi iṣẹ́",
   "Search pages and club records": "Wá ojú-ewé àti àkọsílẹ̀ ẹgbẹ́",
   "What would you like to do?": "Kí ni o fẹ́ ṣe?",
+  "Search portal…": "Wá nínú àbáwọlé…",
   "No matching pages or records.": "Kò sí ojú-ewé tàbí àkọsílẹ̀ tó bá mu.",
   "Light mode": "Ìrísí ìmọ́lẹ̀",
   "Dark mode": "Ìrísí òkùnkùn",

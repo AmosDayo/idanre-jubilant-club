@@ -4,6 +4,43 @@
 .dp-panel h2{color:var(--ijc-ink)!important}.dp-panel p{color:var(--ijc-muted)!important}.dp-panel .directory-filterbar{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}.dp-panel .directory-filterbar .portal-search-field{flex:1 1 220px;min-width:0}.dp-panel .directory-filterbar select{min-height:44px;min-width:0;max-width:100%;background:var(--ijc-surface);color:var(--ijc-ink);border:1px solid var(--ijc-control-line);border-radius:var(--ijc-control-radius);font-size:.85rem}.dp-member-list,.dp-card-grid .directory-member-card{border:1px solid var(--ijc-line);border-radius:var(--ijc-card-radius);background:var(--ijc-surface)}.dp-panel .directory-member-row{color:var(--ijc-ink)!important;min-width:0}.dp-panel .directory-member-row:hover{background:var(--ijc-soft)}.dp-panel .directory-member-row .font-semibold{color:var(--ijc-ink)}.dp-panel .directory-member-row .text-slate-500{color:var(--ijc-muted)}.dp-member-list>li+li{border-color:var(--ijc-divider)}.dp-empty{padding:36px 16px;display:grid;justify-items:center;gap:12px;text-align:center;color:var(--ijc-muted);font-size:.9rem;grid-column:1/-1}.dp-empty svg{color:var(--ijc-accent)}
 .dp-page :is(a,button,select,input):focus-visible{outline:3px solid var(--ijc-focus);outline-offset:3px}
 @media(max-width:760px){.dp-metrics{gap:8px}.dp-metric{display:grid;gap:7px;padding:12px}.dp-metric .dp-icon{width:34px;height:34px}.dp-panel .directory-filterbar{width:100%}.dp-panel .directory-filterbar select{flex:1 1 130px}.dp-panel .directory-filterbar .portal-search-field{flex-basis:100%}.dp-panel .directory-filterbar button{flex:1}.dp-shell{gap:16px}}
-@media(max-width:360px){.dp-metrics{grid-template-columns:1fr}.dp-metric{display:flex}.dp-panel .directory-filterbar select{flex-basis:100%}}
+@media(max-width:360px){.dp-panel .directory-filterbar select{flex-basis:100%}}
 html[data-ijc-simple=true] .dp-card-grid{grid-template-columns:1fr}
 @media(forced-colors:active){.dp-metric,.dp-panel,.dp-member-list{border:1px solid CanvasText}}
+
+/* Compact summary, without changing the meaning of the visible-member counts. */
+.dp-metric-short{display:none}
+@media screen and (max-width:760px){
+ .dp-page .dp-shell{gap:12px;grid-template-columns:minmax(0,1fr)}
+ .dp-page .dp-hero{padding:16px;border-radius:16px}
+ .dp-page .dp-hero h1{font-size:clamp(24px,6.5vw,30px);margin:5px 0;line-height:1.15}
+ .dp-page .dp-hero p{font-size:.85rem;line-height:1.5;margin:6px 0!important}
+ .dp-page .dp-kicker{font-size:.62rem;letter-spacing:.07em}
+ .dp-page .dp-hero-count{margin-top:10px;font-size:.75rem;gap:7px}
+ .dp-page .dp-hero-count>span:first-child{width:18px;flex:none}
+ .dp-page .dp-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .dp-page .dp-metric{display:grid;align-content:start;gap:4px;padding:10px 7px;min-width:0;border-radius:12px}
+ .dp-page .dp-metric .dp-icon{width:28px;height:28px;border-radius:8px}
+ .dp-page .dp-metric .dp-icon svg{width:16px;height:16px}
+ .dp-page .dp-metric>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .dp-page .dp-metric>div>.dp-metric-label{display:none}
+ .dp-page .dp-metric>div>.dp-metric-short{display:block;font-size:.67rem;line-height:1.25;overflow-wrap:normal}
+ .dp-page .dp-metric strong{order:-1;font-size:1.35rem;line-height:1.15}
+ .dp-page .dp-panel{padding:12px;border-radius:14px}
+ .dp-page .dp-browse-heading{gap:10px;padding-bottom:10px}
+ .dp-page .dp-browse-heading p{font-size:.8rem;line-height:1.45}
+ .dp-page .dp-panel .directory-filterbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:7px}
+ .dp-page .dp-panel .directory-filterbar .portal-search-field,.dp-page .dp-panel .directory-filterbar button{grid-column:1/-1;width:100%;min-width:0}
+ .dp-page .dp-panel .directory-filterbar select{width:100%;min-width:0;font-size:16px}
+}
+@media screen and (max-width:300px){
+ .dp-page .dp-metrics{grid-template-columns:minmax(0,1fr)}
+ .dp-page .dp-metric{display:flex;align-items:center;gap:8px}
+ .dp-page .dp-panel .directory-filterbar{grid-template-columns:minmax(0,1fr)}
+}
+@media screen and (max-width:760px){
+ html:is([data-ijc-text=large],[data-ijc-text=extra],[data-ijc-simple=true]) .dp-page .dp-metrics{grid-template-columns:minmax(0,1fr)}
+ html:is([data-ijc-text=large],[data-ijc-text=extra],[data-ijc-simple=true]) .dp-page .dp-metric{display:flex;align-items:center;gap:8px}
+ html:is([data-ijc-text=large],[data-ijc-text=extra],[data-ijc-simple=true]) .dp-page .dp-metric>div>.dp-metric-label{display:block;font-size:.9rem}
+ html:is([data-ijc-text=large],[data-ijc-text=extra],[data-ijc-simple=true]) .dp-page .dp-metric>div>.dp-metric-short{display:none}
+}

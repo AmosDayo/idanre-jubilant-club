@@ -27,6 +27,6 @@ assert.match(ui,/localService/);
 assert.match(css,/grid-template-rows:auto minmax\(0,1fr\) auto/);
 assert.match(css,/height:100%!important;max-height:100%/);
 assert.match(css,/data-keyboard=true/);
-assert.match(nav,/\["Ask Jubilant", "\/dashboard\/ask", Sparkles\]/);
+assert.match(nav,/\["Ask Jubilant","\/dashboard\/ask"\]/);assert.match(nav,/\["Meetings", office\+"\/meetings", CalendarDays\]/);
 assert.match(nav,/path!=="\/dashboard\/ask"&&<div className="portal-search"/);
 console.log("Ask Jubilant responsive workspace, role prompts, private history, keyboard and navigation contracts passed.");

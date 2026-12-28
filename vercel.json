@@ -17,7 +17,8 @@
       "upgrade-notification-delivery-20261226": false,
       "remove-duplicate-executive-briefing-20261226": false,
       "simplify-sign-in-recovery-20261227": false,
-      "redesign-ledger-payment-review-20261228": false
+      "redesign-ledger-payment-review-20261228": false,
+      "redesign-contribution-intake-20261228": false
     }
   }
 }

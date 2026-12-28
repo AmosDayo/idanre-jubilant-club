@@ -157,10 +157,11 @@ export default function MemberProgressManager({
       {!readOnly && (
         <form
           onSubmit={addEntry}
-          className="grid gap-4 rounded-2xl bg-slate-50 p-5 md:grid-cols-2"
+          className={financialOnly ? "contribution-form" : "grid gap-4 rounded-2xl bg-slate-50 p-5 md:grid-cols-2"}
         >
+          {financialOnly && <div className="contribution-form-heading"><span className="contribution-eyebrow">STEP 02 · ENTRY DETAILS</span><h2>Record a contribution</h2><p>Enter the transaction information exactly as recorded.</p></div>}
           <label className="text-sm font-medium">
-            Progress type
+            {financialOnly ? "Contribution type" : "Progress type"}
             <select
               className="field mt-2"
               value={type}
@@ -186,6 +187,7 @@ export default function MemberProgressManager({
           <label className="text-sm font-medium">
             Description
             <input
+              placeholder={financialOnly ? "e.g. December dues" : undefined}
               className="field mt-2"
               required
               maxLength={money ? 130 : 180}
@@ -208,7 +210,7 @@ export default function MemberProgressManager({
             />
           </label>
           <label className="text-sm font-medium">
-            Date
+            {financialOnly ? "Transaction date" : "Date"}
             <input
               className="field mt-2"
               required
@@ -220,7 +222,7 @@ export default function MemberProgressManager({
           {money ? (
             <div
               key={type + revision}
-              className="grid gap-4 md:col-span-2 md:grid-cols-2"
+              className={financialOnly ? "contribution-billing-fields" : "grid gap-4 md:col-span-2 md:grid-cols-2"}
             >
               {type !== "donation" && (
                 <>
@@ -235,7 +237,7 @@ export default function MemberProgressManager({
                     />
                   </label>
                   <label>
-                    Entry
+                    Entry action
                     <select
                       name="mode"
                       className="field mt-2"
@@ -265,7 +267,7 @@ export default function MemberProgressManager({
                   placeholder="Receipt or entry number"
                 />
               </label>
-              <p className="text-sm">
+              <p className={financialOnly ? "contribution-guidance" : "text-sm"}>
                 Use a public description. The Financial Secretary reviews
                 entries before posting. Giving counts as income and does not
                 reduce dues.
@@ -306,7 +308,7 @@ export default function MemberProgressManager({
               </label>
             </>
           )}
-          {message && <p role="status">{message}</p>}
+          {message && <p role="status" className={financialOnly ? "contribution-success" : undefined}>{message}</p>}
           {error && (
             <p
               role="alert"
@@ -317,7 +319,7 @@ export default function MemberProgressManager({
           )}
           <button
             disabled={saving}
-            className="btn btn-primary w-fit disabled:opacity-60"
+            className={financialOnly ? "contribution-submit" : "btn btn-primary w-fit disabled:opacity-60"}
           >
             <Plus size={16} />
             {saving
@@ -328,7 +330,7 @@ export default function MemberProgressManager({
           </button>
         </form>
       )}
-      <MemberEntries member={memberId} key={revision} />
+      {financialOnly ? <section className="contribution-history" aria-label="Contribution history"><span className="contribution-eyebrow">MEMBER REGISTER</span><h2>Contribution history</h2><p>Recorded entries and their review status.</p><MemberEntries member={memberId} key={revision} /></section> : <MemberEntries member={memberId} key={revision} />}
       {!financialOnly&&<ol aria-label="Member activity timeline" className="space-y-4">
         {entries.map((entry) => (
           <li

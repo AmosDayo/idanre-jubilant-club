@@ -170,7 +170,7 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
  const params = await searchParams;
  const recent = () => db.from("club_automation_runs").select("*");
  const newest = (query: ReturnType<typeof recent>) => query.order("started_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
- const [r,scheduledResult,successfulResult,billingResult,history,prefs,health,cleanup]=await Promise.all([
+ const [r,scheduledResult,successfulResult,billingResult,history,prefs,health,cleanup,failedRecent,staleRecent]=await Promise.all([
    newest(recent().eq("job","daily-club")),
    newest(recent().eq("source","scheduler-reported")),
    newest(recent().eq("source","scheduler-reported").eq("status","Success")),
@@ -179,6 +179,8 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
    db.from("club_notice_preferences").select("dues_reminders,action_reminders,weekly_briefings").eq("id",true).maybeSingle(),
    db.from("club_processing_health").select("failures,blocked_until,successes,failed_attempts").eq("id",true).maybeSingle(),
    db.rpc("club_test_history"),
+   db.from("club_automation_runs").select("id",{count:"exact",head:true}).eq("status","Failed").gte("started_at",new Date(Date.now()-7*86400000).toISOString()),
+   db.from("club_automation_runs").select("id",{count:"exact",head:true}).eq("status","Running").lt("started_at",new Date(Date.now()-900000).toISOString()),
  ]);
  const latest=r.data as Run | null;
  const scheduled=scheduledResult.data as Run | null;
@@ -205,6 +207,7 @@ export default async function AutomationPage({searchParams}:{searchParams:Promis
       {r.error&&<p role="alert" className="ac-alert">Latest execution status unavailable. Automatic reconnection is enabled.</p>}
       <p className="ac-note mt-3">Schedule: daily at 09:00 WAT. Execution may occur during the scheduled hour. The recorded source is reported by the request and is not independently verified. Manual database executions before monitoring are not included.</p>
     </section>
+    <section className="ac-panel" aria-label="Recorded operational exceptions"><SectionHead icon={AlertCircle} title="Exception watch" description="Recorded failures in the rolling seven-day window and unfinished runs older than 15 minutes."/><div className="ac-metrics"><Metric icon={AlertCircle} label="Failed runs · last 7 days" value={failedRecent.error?"Unavailable":failedRecent.count??"Unavailable"} tone={failedRecent.count?"danger":undefined}/><Metric icon={Hourglass} label="Stale unfinished runs" value={staleRecent.error?"Unavailable":staleRecent.count??"Unavailable"} tone={staleRecent.count?"warning":undefined}/></div><Link className="ac-btn mt-3" href={historyHref(new Date(Date.now()+3600000-7*86400000).toISOString().slice(0,10),"")}>Review recent executions<ArrowUpRight size={15}/></Link><p className="ac-muted">Recorded workflow status is not evidence that messages arrived in recipients’ inboxes. No automatic retry is triggered by these indicators.</p></section>
     <DateScope history={history}/>
     <PeriodOverview history={history}/>
     <ExecutionHistory history={history}/>

@@ -8,6 +8,9 @@ export function useUnreadNotificationCount(userId?: string): number {
 
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let target: string | undefined;
+    const sync=()=>{if(target&&active)void refreshUnreadCount(target);};
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
     const supabase = createClient();
 
@@ -40,6 +43,9 @@ export function useUnreadNotificationCount(userId?: string): number {
       }
 
       if (!targetUserId || !active) return;
+      target=targetUserId;
+      timer=setInterval(sync,30000);
+      window.addEventListener("ijc-notifications-updated",sync);
       channel = supabase
         .channel(`member-notifications-${targetUserId}`)
         .on("postgres_changes", {
@@ -61,6 +67,8 @@ export function useUnreadNotificationCount(userId?: string): number {
 
     return () => {
       active = false;
+      if(timer)clearInterval(timer);
+      window.removeEventListener("ijc-notifications-updated",sync);
       if (channel) void supabase.removeChannel(channel);
     };
   }, [userId]);

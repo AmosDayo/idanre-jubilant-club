@@ -1,35 +1,28 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
 import NotificationsList from "@/components/NotificationsList";
+import {pageSize} from "@/lib/notification-centre.mjs";
+import "./notification-centre.css";
 
 export default async function NotificationsPage() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  const [{ data: profile, error: profileError }, { data: notifications, error: notificationsError }] = await Promise.all([
+  const [profile, inbox, unread] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).single(),
-    supabase
-      .from("notifications")
-      .select("id,title,body,href,created_at,read_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(100)
+    supabase.from("notifications").select("id,type,title,body,href,created_at,read_at",{count:"exact"}).eq("user_id",user.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(0,pageSize-1),
+    supabase.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).is("read_at",null)
   ]);
-  if (profileError || notificationsError) {
-    console.error("Unable to load member notifications.", { profileError, notificationsError });
+  if(profile.error||!profile.data||inbox.error||unread.error){
+    console.error("Unable to load member notifications.",{profileError:profile.error,notificationsError:inbox.error,unreadError:unread.error});
     throw new Error("Unable to load your notifications.");
   }
-
   return <>
-    <RoleNavigation userId={user.id} role={profile.role}/>
-    <main className="min-h-screen bg-[#f7f7f2]">
-      <div className="mx-auto max-w-4xl px-5 py-10">
-        <h1 className="serif text-4xl text-[#102b3f]">Notifications</h1>
-        <p className="mt-2 text-slate-600">Meeting invitations, payment updates and club announcements, gathered in one place.</p>
-        <Link className="btn btn-outline mt-4 inline-flex" href="/dashboard/settings">Manage delivery preferences</Link><section className="panel mt-7 p-5 sm:p-8"><NotificationsList userId={user.id} initial={notifications || []}/></section>
-      </div>
+    <a className="skip-link" href="#notification-title">Skip to notifications</a>
+    <RoleNavigation userId={user.id} role={profile.data.role}/>
+    <main id="main-content" tabIndex={-1} className="nc-page">
+      <NotificationsList userId={user.id} initial={inbox.data||[]} initialTotal={inbox.count??0} initialUnread={unread.count??0}/>
     </main>
   </>;
 }

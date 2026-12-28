@@ -468,7 +468,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
+          <Link className="portal-notifications" href="/dashboard/notifications" aria-label={unread+" unread notifications"} aria-current={isCurrent("/dashboard/notifications")?"page":undefined} title={local("Notifications")}><Bell size={19}/>{unread>0&&<b>{unread>99?"99+":unread}</b>}</Link>
         </div>
       </div>
       {activeTabs.length>1&&currentWorkspace?.label!=="Membership management"&&path!==election&&!["/resources","/resources/constitution"].includes(path)&&<div className="workspace-tabs-bar"><div className="workspace-tabs-heading"><span>{local(currentWorkspace?.label ?? "My Account")}</span></div><nav aria-label={local("Workspace sections")} className="workspace-tabs" lang={language}>{activeTabs.map(([label,href])=><Link key={href} href={href} aria-current={exactCurrent(href)?"page":undefined}>{local(label)}</Link>)}</nav></div>}

@@ -1,7 +1,4 @@
 import { SiteText } from "@/components/SiteLanguage";
-import WhatsAppPreferences from "@/components/WhatsAppPreferences";
-import PushPreferences from "@/components/PushPreferences";
-import MeetingWhatsAppPreferences from "@/components/MeetingWhatsAppPreferences";
 import InstallClubApp from "@/components/InstallClubApp";
 import { displayClubPosition } from "@/lib/club-position";
 import { Settings as PageIcon } from "lucide-react";
@@ -90,7 +87,7 @@ export default async function MemberSettingsPage() {
           </section>
           <section className="panel mt-6 p-6 sm:p-8">
             <h2 className="serif text-2xl text-[#102b3f]">
-              Personal privacy and notifications
+              Personal privacy settings
             </h2>
             <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
               Contact, emergency, and demographic details stay private. All
@@ -107,6 +104,7 @@ export default async function MemberSettingsPage() {
             </Link>
             <MemberPreferences
               memberId={user.id}
+              privacyOnly
               initial={{
                 share_avatar: profile.share_avatar ?? false,
                 share_bio: profile.share_bio ?? false,
@@ -116,9 +114,7 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
-          <WhatsAppPreferences/>
-          <MeetingWhatsAppPreferences/>
-          <PushPreferences/>
+          <section className="panel mt-6 p-6 sm:p-8"><div className="eyebrow">Communications</div><h2 className="serif text-2xl mt-2">Notification preferences</h2><p className="mt-2 text-sm leading-6 text-slate-600">Manage email, WhatsApp and device delivery in one dedicated place.</p><Link href="/dashboard/notifications/preferences" className="btn btn-primary mt-4">Manage notification preferences</Link></section>
         </div>
       </main>
     </>

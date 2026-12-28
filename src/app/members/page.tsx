@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
+import DirectoryPositionSelect from "@/components/DirectoryPositionSelect";
 import { displayClubPosition, directoryPositionOptions, matchesDirectoryGroup, canonicalDirectoryGroup } from "@/lib/club-position";
 import { loadAllDirectoryMembers } from "@/app/dashboard/office/member-directory";
 import { signedAvatarUrls } from "@/lib/supabase/avatars";
@@ -181,12 +182,7 @@ export default async function MemberDirectoryPage({
                     className="field min-h-11"
                   />
                 </div>
-                <select
-                  name="group"
-                  aria-label="Filter club position"
-                  defaultValue={selectedGroup}
-                  className="rounded-xl border p-2"
-                >
+                <DirectoryPositionSelect key={selectedGroup} selectedGroup={selectedGroup}>
                   <option value="">All club positions ({directoryMembers.length})</option>
                   <optgroup label="Club positions">
                     {positions.map(position => <option key={position.value} value={position.value}>{position.label} ({position.count})</option>)}
@@ -196,7 +192,7 @@ export default async function MemberDirectoryPage({
                     <option value="account:member">Member accounts ({memberCount})</option>
                   </optgroup>
                   {!isKnownGroup&&<option value={selectedGroup}>Previously selected position</option>}
-                </select>
+                </DirectoryPositionSelect>
                 <input
                   type="hidden"
                   name="view"
@@ -212,7 +208,7 @@ export default async function MemberDirectoryPage({
             </div>
 
             {catalogueUnavailable&&<p role="status" className="mt-3 rounded-xl border p-3 text-sm">The complete club position catalogue is temporarily unavailable. Showing positions represented in the visible directory.</p>}
-            {positions.length>0&&<p className="mt-3 text-sm text-slate-600">Position counts reflect all visible members, before applying search. Roles without a current visible member remain selectable.</p>}
+            {positions.length>0&&<p className="mt-3 text-sm text-slate-600">Selecting a position automatically applies the filter. Counts reflect all visible members before applying search.</p>}
             <div className="flex flex-wrap items-center justify-between gap-4 py-4 text-xs font-medium uppercase tracking-[.12em] text-slate-500">
               <span aria-live="polite">
                 {(searchQuery || group)

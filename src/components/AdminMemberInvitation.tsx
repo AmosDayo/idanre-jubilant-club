@@ -29,8 +29,8 @@ export default function AdminMemberInvitation() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The invitation could not be sent.");
-      const address = result.member?.email || inviteEmail.trim();
-      setInviteSuccess(`Invitation sent to ${address} for a ${result.accountType === "test" ? "Test" : "Official"} account. They can use the email link to set up their account.${result.auditWarning ? ` ${result.auditWarning}` : ""}`);
+      const deliveredAddress = result.member?.email || address;
+      setInviteSuccess(`Invitation sent to ${deliveredAddress} for a ${result.accountType === "test" ? "Test" : "Official"} account. They can use the email link to set up their account.${result.auditWarning ? ` ${result.auditWarning}` : ""}`);
       setInviteName("");
       setInviteEmail("");
       setInvitePhone("");

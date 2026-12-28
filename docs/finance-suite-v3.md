@@ -6,3 +6,5 @@ Transactions and audit retain the full source data and CSV export while presenti
 Investments distinguish an as-of position from commencement year; maturity dates and outstanding principal derive from corrected ledger entries as of that date. Summary covers all holdings at that date; view and search affect list/export. Original maturity projections are not guarantees. Existing verified posting controls are collapsed until opened, and hash links open them. No database or permission changes.
 
 Validation: calculation regressions and existing security tests. Authenticated production visual acceptance on desktop and physical mobile remains required.
+
+The forecast and assurance panels include their own CSV and print controls; the portfolio uses a single integrated position banner. Browser geometry checks use rendered React fixtures with fictional records, not live member data.

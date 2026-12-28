@@ -465,7 +465,7 @@ export default function Finance({ section, postingOnly=false, reconciliation, in
             </Link>
           </header>
         )}
-        {!postingOnly&&!isLedgerOperations&&!["Overview","Refunds"].includes(tab) && (
+        {!postingOnly&&!isLedgerOperations&&!["Overview","Refunds","Investments"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
 

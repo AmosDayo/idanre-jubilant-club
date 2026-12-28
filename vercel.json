@@ -19,7 +19,8 @@
       "simplify-sign-in-recovery-20261227": false,
       "redesign-ledger-payment-review-20261228": false,
       "redesign-contribution-intake-20261228": false,
-      "unify-premium-design-system-20261228": false
+      "unify-premium-design-system-20261228": false,
+      "fix-provider-neutral-email-validation-20261228": false
     }
   }
 }

@@ -2,6 +2,7 @@ import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminAal2 } from "@/lib/server/admin-auth";
 import {sealConfirmationReference} from "@/lib/server/confirmation-reference.mjs";
+import {normalizeEmail,emailValidationMessage,signupErrorMessage} from "@/lib/email-validation.mjs";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -19,15 +20,15 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "A valid JSON request is required." }, { status: 400 });
   }
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const email = normalizeEmail(body.email);
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   const accountType = body.accountType === undefined ? "official" : body.accountType;
   if (accountType !== "official" && accountType !== "test") {
     return NextResponse.json({ error: "Choose Official or Test for the account type." }, { status: 400 });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+  if (!email) {
+    return NextResponse.json({ error: emailValidationMessage }, { status: 400 });
   }
   if (fullName.length < 2 || fullName.length > 160) {
     return NextResponse.json({ error: "Enter a member name between 2 and 160 characters." }, { status: 400 });
@@ -67,10 +68,10 @@ export async function POST(request: NextRequest) {
     redirectTo: invitationRedirect.toString()
   });
   if (error) {
-    console.error("Member invitation: Supabase could not send the invitation.", error);
+    console.error("Member invitation: Supabase could not send the invitation.", {code: error.code, status: error.status});
     const status = /already|registered|exists/i.test(error.message) ? 409 : 502;
     return NextResponse.json({
-      error: status === 409 ? "An account already exists for that email address." : "The invitation could not be sent. Check the invitation settings and try again."
+      error: status === 409 ? "An account already exists for that email address." : ["email_address_invalid","email_address_not_authorized","over_email_send_rate_limit","over_request_rate_limit"].includes(error.code || "") ? signupErrorMessage(error.code) : "The invitation could not be sent. Check the invitation settings and try again."
     }, { status });
   }
 

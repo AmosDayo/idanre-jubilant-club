@@ -28,7 +28,11 @@ export default function AccessField({
       <input
         id={id}
         name={secret ? "password" : kind}
-        type={(secret && shown) || kind === "name" ? "text" : kind}
+        type={(secret && shown) || kind === "name" || kind === "email" ? "text" : kind}
+        inputMode={kind === "email" ? "email" : undefined}
+        autoCapitalize={kind === "email" ? "none" : undefined}
+        autoCorrect={kind === "email" ? "off" : undefined}
+        spellCheck={kind === "email" ? false : undefined}
         placeholder=" "
         autoComplete={
           secret ? (signup ? "new-password" : "current-password") : kind
@@ -39,6 +43,7 @@ export default function AccessField({
         pattern={kind === "name" ? ".*\\S.*" : undefined}
         value={value}
         onChange={(e) => change(e.target.value)}
+        onBlur={kind === "email" ? (e) => change(e.currentTarget.value.trim()) : undefined}
       />
       <label htmlFor={id}>{label}</label>
       {secret && (

@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AccessField from "@/components/AccessField";
+import { normalizeEmail, emailValidationMessage } from "@/lib/email-validation.mjs";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 
 function getMemberReturnPath(): string {
@@ -70,7 +71,11 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(inFlight.current)return;inFlight.current=true;
+    if(inFlight.current)return;
+    const address = normalizeEmail(email);
+    if (!address) { setError(emailValidationMessage); return; }
+    inFlight.current=true;
+    setEmail(address);
     setError("");
     setNotice("");
     setCanResendConfirmation(false);
@@ -80,7 +85,7 @@ export default function LoginPage() {
       const supabase = createClient();
       const { data, error: signInError } =
         await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: address,
           password,
         });
       if (signInError || !data.user) {
@@ -119,7 +124,7 @@ export default function LoginPage() {
       }
 
       try {
-        if (remember) localStorage.setItem("ijc.rememberedEmail", email.trim());
+        if (remember) localStorage.setItem("ijc.rememberedEmail", address);
         else localStorage.removeItem("ijc.rememberedEmail");
       } catch {}
       router.replace(
@@ -142,12 +147,16 @@ export default function LoginPage() {
   }
 
   async function resendConfirmation() {
-    if(inFlight.current)return;inFlight.current=true;
+    if(inFlight.current)return;
+    const address = normalizeEmail(email);
+    if (!address) { setError(emailValidationMessage); return; }
+    inFlight.current=true;
+    setEmail(address);
     setError("");
     setNotice("");
     setResending(true);
     try {
-      const response=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"renew",email:email.trim()})});
+      const response=await fetch("/api/auth/confirmation-renewal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"renew",email:address})});
       if(!response.ok)throw new Error("Unable to request a confirmation link");
       setCanResendConfirmation(false);
       setNotice(

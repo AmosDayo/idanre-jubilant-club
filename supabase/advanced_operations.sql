@@ -28,7 +28,7 @@ begin
  if c.id is null or p_scope is null or p_scope not in ('project','welfare') or c.kind is distinct from (case when p_scope='project' then 'Project' else 'Welfare' end) then raise exception 'Access unavailable'; end if;
  if p_scope='welfare' and c.author is distinct from viewer and not (coalesce(auth.jwt()->>'aal'='aal2',false) and (public.is_admin() or coalesce(club_ops.permission_key()='welfare',false))) then raise exception 'Access unavailable'; end if;
  return coalesce((select jsonb_agg(to_jsonb(r)-'actor' order by r.created_at desc,r.id desc) from club_ops.operational_register r where r.scope=p_scope and r.case_id=p_case),'[]'::jsonb);
-end; $;
+end; $$;
 revoke all on function public.club_operational_register(text,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.club_operational_register(text,uuid) to authenticated;
 
@@ -78,7 +78,7 @@ begin
    insert into club_ops.operational_register(scope,case_id,item_id,actor,payload) values('welfare',p_case,gen_random_uuid(),viewer,jsonb_build_object('note',note_value,'source',case when c.author=viewer then 'Requester' else 'Reviewing officer' end)) returning id into new_id;
  else raise exception 'Invalid register'; end if;
  return new_id;
-end; $;
+end; $$;
 revoke all on function public.club_operational_record(text,uuid,jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.club_operational_record(text,uuid,jsonb) to authenticated;
 comment on table club_ops.operational_register is 'Append-only operational planning and follow-up records. No appointment or financial posting authority.';

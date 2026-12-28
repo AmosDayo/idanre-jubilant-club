@@ -1,0 +1,7 @@
+# Premium interface standardisation (Phase 1)
+- Executive overview: attention queue before charts, expandable detailed financial analysis, existing chart interactions, CSV/print and verified official ledger calculations preserved. Exact account counts use count-only queries instead of an unpaginated profile download.
+- Directory: heritage header, visible membership and represented/unrepresented position counts, A–Z/Z–A sorting, existing automatic position filters, list/card mode and search retained. Avatar signing is limited to matching visible members. Counts are not appointment certifications.
+- Account centre: six anchored sections, existing profile editor, privacy preferences, password-recovery link, verified admin MFA route, notification centre, accessibility and PWA installation. No new account session/revocation functionality.
+- Navigation: responsibilities entry, notification preferences workspace tab, mobile meeting shortcut, help and notifications available in the rail, 44px controls. Existing server-side permissions are unchanged. Ask Jubilant remains in quick access.
+- No database migrations, provider changes or new financial workflows. Run authenticated browser checks on desktop/mobile/dark mode. No preview deployment.
+- Remaining phases: member calendar/newsroom/resource refinement, operational reporting and controls, automation/provider verification and end-to-end security/recovery assurance. These are not claimed complete by Phase 1.

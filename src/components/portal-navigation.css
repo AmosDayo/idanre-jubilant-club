@@ -73,3 +73,13 @@ body:has(.ijc-nav.night) main :is(.view-switch,[role=tablist]) :is(button,[role=
 .ijc-nav .ijc-monogram .club-digital-mark{width:100%;height:100%;object-fit:contain}
 
 .ijc-nav .ijc-brand .ijc-monogram{border:0;border-radius:50%;background:transparent;box-shadow:none}
+
+/* Interface standardisation — readable labels and predictable 44px targets. */
+.ijc-nav aside .rail :is(a,button){min-height:44px;border-radius:var(--ijc-control-radius)}
+.ijc-nav .rail a[aria-current=page]{font-weight:700}
+.ijc-nav .rail-quick{margin-block:2px}
+.ijc-nav .workspace-tabs a{min-height:44px;display:inline-flex;align-items:center}
+.ijc-nav .ijc-dock :is(a,button){min-height:44px;min-width:0;line-height:1.25}
+.ijc-nav .ijc-dock [aria-current=page]{font-weight:700}
+.ijc-nav .ijc-dock :is(a,button):focus-visible{outline:2px solid var(--ijc-focus);outline-offset:-2px}
+@media(max-width:360px){.ijc-nav .ijc-dock :is(a,button){font-size:10px;padding-inline:3px}}

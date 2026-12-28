@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Search, Users } from "lucide-react";
+import { ArrowRight, Search, Users, ShieldCheck, UserRound, ClipboardList } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
 import DirectoryPositionSelect from "@/components/DirectoryPositionSelect";
+import DirectorySortSelect from "@/components/DirectorySortSelect";
+import "./directory-premium.css";
 import { displayClubPosition, directoryPositionOptions, matchesDirectoryGroup, canonicalDirectoryGroup } from "@/lib/club-position";
 import { loadAllDirectoryMembers } from "@/app/dashboard/office/member-directory";
 import { signedAvatarUrls } from "@/lib/supabase/avatars";
@@ -31,6 +33,7 @@ export default async function MemberDirectoryPage({
     q?: string | string[];
     view?: string;
     group?: string;
+    sort?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -38,6 +41,7 @@ export default async function MemberDirectoryPage({
     group = typeof params.group === "string" ? params.group.trim() : "";
   const queryValue = Array.isArray(params.q) ? params.q[0] : params.q;
   const searchQuery = queryValue?.trim() || "";
+  const sort=params.sort==="za"?"za":"az";
   const supabase = await createClient();
   const {
     data: { user },
@@ -82,10 +86,7 @@ export default async function MemberDirectoryPage({
   const isKnownGroup=!selectedGroup||Boolean(selectedPosition)||["account:admin","account:member"].includes(selectedGroup);
   const adminCount=directoryMembers.filter(m=>m.role==="admin").length;
   const memberCount=directoryMembers.filter(m=>m.role==="member").length;
-  const avatarUrls = await signedAvatarUrls(
-    supabase,
-    directoryMembers.map(({ id, avatar_url }) => ({ id, avatar_url })),
-  );
+  const leadership=positions.filter(position=>position.label!=="Member"&&position.label!=="Not assigned");
   const normalizedQuery = searchQuery.toLocaleLowerCase();
   const filteredMembers = (
     normalizedQuery
@@ -95,7 +96,8 @@ export default async function MemberDirectoryPage({
             .includes(normalizedQuery),
         )
       : directoryMembers
-  ).filter((m) => matchesDirectoryGroup(m,selectedGroup));
+  ).filter((m) => matchesDirectoryGroup(m,selectedGroup)).sort((a,b)=>(sort==="za"?-1:1)*((a.full_name||"").localeCompare(b.full_name||"","en",{sensitivity:"base"})||a.id.localeCompare(b.id)));
+  const avatarUrls=await signedAvatarUrls(supabase,filteredMembers.map(({id,avatar_url})=>({id,avatar_url})));
   const activityByMember = new Map<string, number>();
   for (const entry of (progress || []) as ProgressEntry[]) {
     activityByMember.set(
@@ -111,10 +113,10 @@ export default async function MemberDirectoryPage({
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-h-screen bg-[#f7f7f2]"
+        className="dp-page"
       >
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:py-10">
-          <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#102b3f] px-6 py-8 text-white shadow-xl sm:px-10 sm:py-11">
+        <div className="dp-shell">
+          <section className="dp-hero relative isolate overflow-hidden">
             <div
               aria-hidden="true"
               className="absolute -right-12 -top-16 h-64 w-64 rounded-full border border-[#d8bd76]/20 sm:right-6 sm:top-1/2 sm:h-80 sm:w-80 sm:-translate-y-1/2"
@@ -124,12 +126,9 @@ export default async function MemberDirectoryPage({
               className="absolute -right-3 top-0 h-48 w-48 rounded-full border border-[#d8bd76]/10 sm:right-15 sm:top-1/2 sm:h-64 sm:w-64 sm:-translate-y-1/2"
             />
             <div className="relative max-w-3xl">
-              <h1 className="serif text-4xl leading-tight tracking-tight sm:text-5xl">
-                The people behind{" "}
-                <span className="text-[#e4cf98] italic">our progress.</span>
-              </h1>
+              <span className="dp-kicker">IDANRE JUBILANT CLUB · MEMBERSHIP</span><h1>Member directory</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">
-                View official membership, contributions and service records.
+                Find fellow members, club officers and shared membership records.
               </p>
               <div className="mt-7 flex items-center gap-3 text-sm font-medium text-white/75">
                 <span className="h-px w-9 bg-[#d8bd76]" />
@@ -142,14 +141,17 @@ export default async function MemberDirectoryPage({
             </div>
           </section>
 
-          <section aria-labelledby="directory-title" className="mt-9">
+          <section className="dp-metrics" aria-label="Directory overview">
+            {[{label:"Visible members",value:directoryMembers.length,Icon:Users},{label:"Represented leadership positions",value:leadership.filter(p=>p.count>0).length,Icon:ShieldCheck},{label:"Unrepresented positions",value:catalogueUnavailable?"—":leadership.filter(p=>p.count===0).length,Icon:ClipboardList}].map(({label,value,Icon})=><div key={label} className="dp-metric"><span className="dp-icon"><Icon size={21}/></span><div><span>{label}</span><strong>{value}</strong></div></div>)}
+          </section>
+          <section aria-labelledby="directory-title" className="dp-panel">
             <div className="flex flex-col gap-5 border-b border-[#d8bd76]/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
                   id="directory-title"
                   className="serif text-2xl text-[#102b3f] sm:text-3xl"
                 >
-                  Member directory
+                  Browse members
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   Personal details are optional.{" "}
@@ -193,6 +195,7 @@ export default async function MemberDirectoryPage({
                   </optgroup>
                   {!isKnownGroup&&<option value={selectedGroup}>Previously selected position</option>}
                 </DirectoryPositionSelect>
+                <DirectorySortSelect key={sort} sort={sort}/>
                 <input
                   type="hidden"
                   name="view"
@@ -222,6 +225,7 @@ export default async function MemberDirectoryPage({
                   query: {
                     q: searchQuery,
                     group: selectedGroup,
+                    sort,
                     view: cards ? "list" : "cards",
                   },
                 }}
@@ -230,7 +234,7 @@ export default async function MemberDirectoryPage({
               </Link>
               {(searchQuery || group) && (
                 <Link
-                  href="/members"
+                  href={{pathname:"/members",query:{view:cards?"cards":"list",sort}}}
                   className="text-[#075e4b] hover:underline"
                 >
                   Clear search
@@ -239,11 +243,11 @@ export default async function MemberDirectoryPage({
             </div>
 
             <ol
-              aria-label="All club members"
+              aria-label="Matching club members"
               className={
                 cards
-                  ? "member-cards grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-                  : "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_35px_rgba(16,43,63,.06)]"
+                  ? "member-cards dp-card-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  : "dp-member-list overflow-hidden"
               }
             >
               {filteredMembers.map((member, index) => {
@@ -318,7 +322,8 @@ export default async function MemberDirectoryPage({
                 );
               })}
               {filteredMembers.length === 0 && (
-                <li className="px-5 py-12 text-center text-sm text-slate-500">
+                <li className="dp-empty">
+                  <UserRound size={30} aria-hidden="true"/>
                   {(searchQuery || group)
                     ? selectedPosition?.count===0 ? "No visible members currently hold the "+selectedPosition.label+" position." : "No members match the selected filters. Try another name or position."
                     : "No member profiles are available yet."}

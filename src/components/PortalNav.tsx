@@ -153,6 +153,9 @@ const icons: Record<string, LucideIcon> = {
   "Website management": Globe2,
   "System management": Settings,
   "My Account": UserRound,
+  "My responsibilities": ClipboardList,
+  "Notification preferences": Bell,
+  "Help": BookOpen,
   Accessibility,
   Payments: Receipt,
 };
@@ -336,6 +339,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       {label:"Meetings & minutes",tabs:[["Meetings",office+"/meetings"]]},
       {label:"Projects",tabs:[["Projects",office+"/projects"]]},
       {label:"Events",tabs:[["Events","/events"],...(admin?[["Manage events","/admin/events"]]:[])]},
+      ...(!admin?[{label:"My responsibilities",tabs:[["My responsibilities","/dashboard/actions"]]}]:[]),
       {label:"Club office",tabs:[["Club office",office]]}
     ],
     "Elections & governance":[
@@ -370,7 +374,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     return true;
   }
   const currentWorkspace=allWorkspaces.find(w=>w.tabs.some(([,href])=>exactCurrent(href)));
-  const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"]];
+  const accountTabs=[...(accountId?[["Profile","/members/"+accountId]]:[]),["Settings","/dashboard/settings"],["Notification preferences","/dashboard/notifications/preferences"]];
   const accountCurrent=accountTabs.some(([,href])=>exactCurrent(href));
   const activeTabs=currentWorkspace?.tabs??(accountCurrent?accountTabs:[]);
   function isCurrent(href:string){
@@ -398,7 +402,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ["Home", home, House],
     ["Finances", financeAccess.reviewsPayments ? "/dashboard/payments" : financeAccess.seesExpenseApprovals ? office+"/approvals" : "/dashboard/ledger", Wallet],
 
-    ["Ask Jubilant", "/dashboard/ask", Sparkles],
+    ["Meetings", office+"/meetings", CalendarDays],
     ["Alerts", "/dashboard/notifications", Bell],
   ] as const;
   return (
@@ -578,7 +582,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             );
           })}
           <div className="rail-section-label">{local("Quick access")}</div>
-          {direct.filter(([label])=>!["Profile","Notifications","Help"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
+          {direct.filter(([label])=>!["Profile"].includes(label)).map(([label,href])=>{const Icon=icons[label]||FileText;return <Link className="rail-quick" key={href} href={href} title={local(label)} aria-label={local(label)} aria-current={isCurrent(href)?"page":undefined}><Icon size={18}/><span>{local(label)}</span>{label==="Notifications"&&unread>0&&<b>{unread}</b>}</Link>;})}
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
@@ -587,7 +591,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <Link
             key={label}
             href={href}
-            aria-current={path === href ? "page" : undefined}
+            aria-current={isCurrent(href)||href===office+"/meetings"&&path.startsWith(href+"/")?"page":undefined}
           >
             <Icon size={20} />
             {local(label)}{label==="Alerts"&&unread>0&&<span aria-label={unread+" unread notifications"}> ({unread>99?"99+":unread})</span>}

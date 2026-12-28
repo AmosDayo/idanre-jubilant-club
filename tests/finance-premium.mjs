@@ -3,9 +3,9 @@ import {readFileSync} from "node:fs";
 const r=p=>readFileSync(p,"utf8"),p=r("src/components/PaymentSubmissions.tsx"),f=r("src/app/dashboard/finance/Finance.tsx"),s=r("src/app/dashboard/finance/Statements.tsx"),v=r("src/app/dashboard/finance/RefundPayment.tsx"),refund=r("src/app/dashboard/finance/Refunds.tsx"),sql=r("supabase/refund_workflow.sql"),nav=r("src/components/PortalNav.tsx");
 // Active members and verified finance officers share the submission queue.
 assert.doesNotMatch(p, /href="#submit-payment"/);
-assert.match(p,/\{\(member\|\|data\?\.can_approve\)&&<form id="submit-payment"/);
-assert.match(p,/if\(busy\|\|\(!member&&!data\?\.can_approve\)\)return/);
-assert.match(p,/r.member!==id&&r.submitted_by!==id/);
+assert.match(p, /\(member\s*\|\|\s*data\?\.can_approve\)\s*&&\s*\(?\s*<form\s+id="submit-payment"/);
+assert.match(p, /if\s*\(busy\s*\|\|\s*\(!member\s*&&\s*!data\?\.can_approve\)\)\s*return/);
+assert.match(p, /r.member\s*!==\s*id\s*&&\s*r.submitted_by\s*!==\s*id/);
 const independent=r("supabase/finance_notifications_and_independent_officer_submissions.sql");
 assert.match(independent,/p_member is distinct from actor and \(\(auth.jwt\(\)->>'aal'\) is distinct from 'aal2'/);
 assert.match(independent,/s.member=actor or s.submitted_by=actor then raise exception 'Own submission cannot be reviewed'/);

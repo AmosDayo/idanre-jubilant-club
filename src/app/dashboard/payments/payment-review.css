@@ -1,0 +1,161 @@
+.payment-review { display: grid; gap: 1rem; min-width: 0; }
+.payment-review-hero {
+  padding: clamp(1.1rem, 4vw, 2rem);
+  border: 1px solid #29475c;
+  border-radius: 1.25rem;
+  background: #102b3f;
+  color: white;
+}
+.payment-review-hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; }
+.payment-review-hero p { margin: .4rem 0 0; color: #dce9f2; }
+
+.payment-review-register, .payment-review-intake {
+  min-width: 0;
+  padding: clamp(.75rem, 2vw, 1.2rem);
+  border: 1px solid var(--fp-border);
+  border-radius: 1rem;
+  background: var(--fp-surface);
+}
+.payment-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+.payment-review-heading h2 { margin: 0; font-size: 1.18rem; }
+.payment-review-heading > span { font-size: .875rem; color: var(--fp-muted); }
+
+.payment-review-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+  gap: .6rem;
+  margin-block: .85rem;
+}
+.payment-review-search { position: relative; min-width: 0; }
+.payment-review-search svg { position: absolute; left: .7rem; top: .85rem; color: var(--fp-muted); pointer-events: none; }
+.payment-review-search input { padding-left: 2.1rem !important; }
+.payment-review :is(.payment-review-filters, .payment-review-decision) :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .55rem .65rem;
+  border: 1px solid var(--fp-border);
+  border-radius: .65rem;
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+  font-size: 1rem;
+}
+.payment-review textarea { resize: vertical; }
+.payment-review .payment-review-empty { color: var(--fp-muted); padding: .65rem 0; }
+
+.payment-review-table { width: 100%; border-collapse: collapse; text-align: left; }
+.payment-review-table :is(th, td) { padding: .6rem; vertical-align: middle; }
+.payment-review-table th { font-size: .82rem; }
+.payment-review-table td { border-bottom: 1px solid var(--fp-border); }
+.payment-review-table tbody tr:last-child td { border-bottom: 0; }
+.payment-review-table .payment-review-member { width: 36%; overflow-wrap: anywhere; }
+.payment-review-member small { display: block; margin-top: .2rem; color: var(--fp-muted); }
+.payment-review-amount { font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.payment-review-cell-label { display: none; }
+.payment-review-action { text-align: right; }
+.payment-review-table .finance-status { display: inline-block; max-width: 100%; white-space: normal; }
+
+.payment-review :is(.payment-review-primary, .payment-review-secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .5rem .7rem;
+  border: 1px solid var(--fp-border);
+  border-radius: .65rem;
+  font-weight: 650;
+  font-size: .875rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.payment-review .payment-review-primary { background: #e5c77f; border-color: #e5c77f; color: #172b39; }
+.payment-review .payment-review-secondary { background: var(--fp-surface); color: var(--fp-ink); }
+.payment-review :is(.payment-review-primary, .payment-review-secondary):disabled { opacity: .55; cursor: default; }
+.payment-review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: .4rem;
+}
+.payment-review-actions span { font-size: .875rem; }
+
+.payment-review-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(38rem, calc(100% - 1.25rem));
+  max-height: calc(100dvh - 1.25rem);
+  margin: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+  border: 1px solid var(--fp-border);
+  border-radius: 1rem;
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+}
+.payment-review-dialog::backdrop { background: #102b3fb3; }
+.payment-review-dialog-body { display: grid; gap: .8rem; padding: clamp(.8rem, 3vw, 1.4rem); overflow-wrap: anywhere; }
+.payment-review .payment-review-close { width: 44px; padding: .4rem; }
+.payment-review-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  padding: .65rem .75rem;
+  margin: 0;
+  border-radius: .65rem;
+  background: var(--fp-soft);
+  font-size: .9rem;
+}
+.payment-review-evidence dt { color: var(--fp-muted); }
+.payment-review-evidence dd { margin: .1rem 0 0; font-weight: 650; }
+.payment-review-allocation li {
+  display: flex;
+  justify-content: space-between;
+  gap: .65rem;
+  padding-block: .45rem;
+  border-bottom: 1px solid var(--fp-border);
+  font-size: .85rem;
+}
+.payment-review-allocation small { display: block; color: var(--fp-muted); }
+.payment-review-proof a { text-decoration: underline; }
+.payment-review-decision { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--fp-border); }
+.payment-review-decision label { font-weight: 650; font-size: .9rem; }
+.payment-review-decision p { color: var(--fp-muted); font-size: .875rem; }
+.payment-review-error { padding: .55rem; border-radius: .5rem; background: #faeed6; color: #674718 !important; }
+.payment-review-intake > summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 700; }
+
+@media (max-width: 720px) {
+  .payment-review-filters { grid-template-columns: minmax(0, 1fr); }
+  .payment-review-table, .payment-review-table tbody { display: block; }
+  .payment-review-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .payment-review-table tbody { display: grid; gap: .65rem; }
+  .payment-review-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+    padding: .7rem;
+    border: 1px solid var(--fp-border);
+    border-radius: .75rem;
+    background: var(--fp-surface);
+  }
+  .payment-review-table td { display: block; min-width: 0; border: 0; padding: 0; }
+  .payment-review-table :is(.payment-review-member, .payment-review-action, .payment-review-status-cell) { grid-column: 1 / -1; width: auto; text-align: left; }
+  .payment-review-cell-label { display: block; color: var(--fp-muted); margin-bottom: .15rem; font-size: .8rem; }
+  .payment-review-action button { width: 100%; }
+}

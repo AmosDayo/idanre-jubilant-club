@@ -10,7 +10,7 @@ import {
   Landmark as Bank,
   FileText,
   Settings,
-  Wallet, ShieldCheck,
+  Wallet, ShieldCheck, ArrowUpRight,
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -33,6 +33,7 @@ import {
 import "./finance.css";
 import "./finance-premium.css";
 import "./ledger-posting.css";
+import "./ledger-operations.css";
 import Overview from "./Overview";
 import Refunds from "./Refunds";
 import WelfareFund from "./WelfareFund";
@@ -61,7 +62,35 @@ const dateTime = (s: string) =>
     timeStyle: "short",
   }) + " WAT";
 const ledgerPageSize = 20;
-const postingTypes:Record<string,string[]>={manage:["Income","Opening","Reconcile","Reverse","Close","Import"],payments:["Payment"],billing:["Dues","Levy"],investments:["Investment","Interest","Redemption"]};
+const ledgerOperationGroups = [
+  { label: "Cash entries", kinds: ["Income", "Opening", "Reconcile"] },
+  { label: "Ledger maintenance", kinds: ["Reverse", "Close", "Import"] },
+];
+const entryLabels: Record<string, string> = {
+  Income: "Record income",
+  Opening: "Set opening balance",
+  Reconcile: "Reconcile bank balance",
+  Reverse: "Correct a ledger entry",
+  Close: "Close an accounting period",
+  Import: "Import a CSV file",
+  Payment: "Record payment",
+  Dues: "Charge dues",
+  Levy: "Create levy",
+  Investment: "Invest principal",
+  Interest: "Record interest",
+  Redemption: "Redeem principal",
+};
+const ledgerReviewLabels: Record<string, string> = {
+  Reverse: "Review reversal",
+  Close: "Review period close",
+  Import: "Review CSV import",
+};
+const postingTypes: Record<string, string[]> = {
+  manage: ledgerOperationGroups.flatMap(group => group.kinds),
+  payments: ["Payment"],
+  billing: ["Dues", "Levy"],
+  investments: ["Investment", "Interest", "Redemption"],
+};
 export default function Finance({ section, postingOnly=false, reconciliation }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
@@ -185,6 +214,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
   const tab = postingOnly?"Manage":["mine", "register"].includes(section)
     ? "Members"
     : tabs.find((t) => t.toLowerCase() === section) || "Overview";
+  const isLedgerOperations = !postingOnly && tab === "Manage" && section === "manage";
   const isDues = tab === "Dues" || tab === "Outstanding";
   const matches = (s: string) =>
     s.toLowerCase().includes(q.trim().toLowerCase());
@@ -291,6 +321,12 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
   const currentPage = Math.min(page, pageCount - 1);
   const firstVisibleRow = currentPage * ledgerPageSize;
 
+  function chooseEntry(next: string) {
+    pick(next);
+    say("");
+    token.current = "";
+  }
+
   async function submit(form: HTMLFormElement) {
     if (busy || error) { if (error) say("Waiting for automatic access verification."); return; }
     const fields = new FormData(form);
@@ -364,13 +400,19 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
             ? "Post all " +
                 items.length +
                 " rows? Check for duplicates before importing."
-            : items[0].kind === "Assign"
-              ? items[0].member
-                ? "Assign Financial Secretary access to " +
-                  (directory?.find((p) => p.id === items[0].member)?.full_name || "the selected member") +
-                  "?"
-                : "Remove Financial Secretary access?"
-              : "Confirm " + items[0].kind + " · " + items[0].note + "?",
+            : kind === "Import"
+              ? "Post this CSV entry? Check for duplicates before importing."
+              : items[0].kind === "Close"
+                ? "Permanently close the ledger through " + items[0].day + "? Entries through this date will be locked."
+                : items[0].kind === "Reverse"
+                  ? "Reverse ledger entry #" + items[0].target + "? Reason: " + items[0].note
+                  : items[0].kind === "Assign"
+                    ? items[0].member
+                      ? "Assign Financial Secretary access to " +
+                        (directory?.find((p) => p.id === items[0].member)?.full_name || "the selected member") +
+                        "?"
+                      : "Remove Financial Secretary access?"
+                    : "Confirm " + items[0].kind + " · " + items[0].note + "?",
         )
       )
         return;
@@ -426,12 +468,29 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
   }
 
   const Container=postingOnly?"section":"main";
+  const secretaryName = directory?.find(p => p.id === data.secretary)?.full_name
+    || data.people.find(p => p.id === data.secretary)?.name || "Unassigned or inactive";
+  const closedThrough = data.closed;
+  const reversalEntries = isLedgerOperations && closedThrough
+    ? entries.filter(entry => entry.day > closedThrough)
+    : entries;
   return (
-    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(["Manage","Refunds","Reports"].includes(tab)?" finance-task-workspace":"")} id={postingOnly?undefined:"main-content"}>
+    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(["Manage","Refunds","Reports"].includes(tab)?" finance-task-workspace":"")+(isLedgerOperations?" ledger-operations":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly && <p className="fm-print-mode">OFFICIAL financial report</p>}
-        {!postingOnly&&!["Overview","Refunds"].includes(tab) && (
+        {isLedgerOperations && (
+          <header className="ledger-operations-hero">
+            <div>
+              <h1 className="serif">Ledger operations</h1>
+              <p>Record income, reconcile bank balances and correct ledger entries.</p>
+            </div>
+            <Link className="ledger-operations-link" href="/dashboard/finance/transactions">
+              View transactions <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </header>
+        )}
+        {!postingOnly&&!isLedgerOperations&&!["Overview","Refunds"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
 
@@ -600,62 +659,49 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
         {(tab === "Manage" || tab==="Investments") && secretary && (
           <div className="manage-workspace">
-            {!postingOnly&&tab==="Manage"&&<><section className="manage-metrics" aria-label="Ledger summary">{[
-              ["Cash balance",money(sum(entries,cash))],["Outstanding dues",money(bills.reduce((n,b)=>n+b.due-b.paid,0))],["Invested principal",money(loans.reduce((n,l)=>n+l.balance,0))],["Posted records",String(entries.length)]
-            ].map(([label,amount])=><div key={label} className="manage-metric"><small>{label}</small><strong>{amount}</strong></div>)}</section>
-            </>}
-            <article className="manage-entry lp-workspace" id="ledger-entry"><header className="lp-heading"><span className="lp-emblem"><Receipt size={25} aria-hidden="true"/></span><div><h2>{section==="payments"?"Record a member payment":section==="billing"?"Individual dues & levies":section==="investments"?"Investment operations":"New ledger entry"}</h2><p>Select a transaction type and complete the details below.</p></div><span className="lp-security"><ShieldCheck size={16} aria-hidden="true"/> {editor?"Verified posting access":"Verification required"}</span></header>
-            {editor && <section className="lp-selection"><div className="lp-section-title"><h3>What would you like to record?</h3></div><div className="manage-entry-actions lp-types" aria-label="Choose entry type">{[["Payment","Record payment"],["Dues","Charge dues"],["Levy","Create levy"],["Income","Record income"],["Investment","Invest principal"],["Interest","Record interest"],["Redemption","Redeem principal"],["Opening","Opening balance"],["Reconcile","Reconcile bank"],["Reverse","Correct entry"],["Close","Close period"],["Import","Import CSV"]].filter(([k])=>allowedKinds.includes(k)).map(([k,label])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>{pick(k);say("");token.current="";}}><span>{label}</span><small>{k}</small></button>)}</div></section>}
+            <article className="manage-entry lp-workspace" id="ledger-entry">
+              {isLedgerOperations ? (
+                <header className="ledger-entry-heading">
+                  <div><h2>New ledger entry</h2></div>
+                  <span className="lp-security"><ShieldCheck size={16} aria-hidden="true" />{editor ? "Verified posting access" : "Verification required"}</span>
+                </header>
+              ) : (
+                <header className="lp-heading">
+                  <span className="lp-emblem"><Receipt size={25} aria-hidden="true" /></span>
+                  <div><h2>{section==="payments" ? "Record a member payment" : section==="billing" ? "Individual dues & levies" : section==="investments" ? "Investment operations" : "New ledger entry"}</h2><p>Select a transaction type and complete the details below.</p></div>
+                  <span className="lp-security"><ShieldCheck size={16} aria-hidden="true" />{editor ? "Verified posting access" : "Verification required"}</span>
+                </header>
+              )}
+              {editor && (isLedgerOperations ? (
+                <div className="ledger-operation-picker">
+                  <label htmlFor="ledger-operation">Operation</label>
+                  <select id="ledger-operation" value={kind} disabled={busy} onChange={event => chooseEntry(event.target.value)}>
+                    {ledgerOperationGroups.map(group => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.kinds.map(entryKind => <option key={entryKind} value={entryKind}>{entryLabels[entryKind]}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <section className="lp-selection">
+                  <div className="lp-section-title"><h3>What would you like to record?</h3></div>
+                  <div className="manage-entry-actions lp-types" aria-label="Choose entry type">
+                    {allowedKinds.map(entryKind => (
+                      <button key={entryKind} type="button" aria-pressed={kind===entryKind} onClick={() => chooseEntry(entryKind)}>
+                        <span>{entryLabels[entryKind]}</span><small>{entryKind}</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
             {data.admin && !data.secretary && (
               <p role="status">
                 No Financial Secretary is assigned. Verified administrators can post entries; pending submissions still require independent review.
               </p>
             )}
 
-            <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>
-            {editor && section==="manage" && (
-              <details className="manage-publish">
-                <summary>Public financial overview</summary>
-                <p>
-                  Publish a dated snapshot of club cash, invested capital and
-                  outstanding dues. Anyone can view it until you withdraw or
-                  replace it.
-                </p>
-                {[true, false].map((show) => (
-                  <button
-                    type="button"
-                    key={String(show)}
-                    onClick={async () => {
-                      if (
-                        !confirm(
-                          show
-                            ? "Publish these club totals on the public website?"
-                            : "Remove the public snapshot?",
-                        )
-                      )
-                        return;
-                      const { error } = await db.rpc("publish_totals", {
-                        show_totals: show,
-                      });
-                      alert(
-                        error
-                          ? "Unable to update. Verify your account and ledger."
-                          : show
-                            ? "Snapshot published"
-                            : "Snapshot removed",
-                      );
-                    }}
-                  >
-                    {show ? "Publish latest totals" : "Withdraw snapshot"}
-                  </button>
-                ))}
-              </details>
-            )}
-            <p>
-              Closed through {data.closed || "—"} · Financial Secretary:{" "}
-              {directory?.find((p) => p.id === data.secretary)?.full_name || data.people.find((p) => p.id === data.secretary)?.name ||
-                "Unassigned or inactive"}
-            </p>
+            {!isLedgerOperations && <p className="manage-ledger-note">Closed periods and independent approvals remain protected.</p>}
             <form
               className="lp-form"
               key={
@@ -670,7 +716,12 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                 void submit(e.currentTarget);
               }}
             >
-              <div className="lp-section-title lp-form-title"><h3>{editor?kind==="Import"?"Import ledger entries":kind+" details":"Verify posting access"}</h3><p>{editor?"Complete the required fields for this transaction.":"Confirm your identity before making ledger changes."}</p></div>
+              {(!isLedgerOperations || !editor) && (
+                <div className="lp-section-title lp-form-title">
+                  <h3>{editor ? kind==="Import" ? "Import ledger entries" : kind+" details" : "Verify posting access"}</h3>
+                  <p>{editor ? "Complete the required fields for this transaction." : "Use your authenticator to post ledger entries."}</p>
+                </div>
+              )}
               {!editor ? (
                 <>
                   {factor.secret && (
@@ -742,13 +793,16 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                       >
                         Member IDs
                       </button>
-                      <input type="file" name="file" accept=".csv" required />
+                      <label className="lp-description">
+                        CSV file
+                        <input type="file" name="file" accept=".csv" required />
+                      </label>
                     </>
                   ) : (
                     <>
                       {kind !== "Reverse" && (
                         <label>
-                          Effective date
+                          {isLedgerOperations && kind === "Close" ? "Close through" : "Effective date"}
                           <input
                             name="day"
                             type="date"
@@ -775,10 +829,10 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                       )}
                       {["Reverse", "Interest", "Redemption"].includes(kind) && (
                         <label>
-                          Related entry
+                          {isLedgerOperations && kind === "Reverse" ? "Ledger entry to reverse" : "Related entry"}
                           <select required name="target">
-                            <option value="">Select entry</option>
-                            {(kind === "Reverse" ? entries : loans).map((e) => (
+                            <option value="">{kind === "Reverse" && !reversalEntries.length ? "No entries in open periods" : "Select entry"}</option>
+                            {(kind === "Reverse" ? reversalEntries : loans).map((e) => (
                               <option key={e.seq} value={e.seq}>
                                 #{e.seq} {e.note} · {e.day} · {money(value(e))}
                               </option>
@@ -822,7 +876,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                         </label>
                       )}
                       <label className="lp-description">
-                        Description or reason · visible to members
+                        {isLedgerOperations && ["Reverse", "Close"].includes(kind) ? "Reason · visible to members" : "Description or reason · visible to members"}
                         <textarea
                           name="note"
                           required
@@ -837,18 +891,77 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                   )}
                 </>
               )}
-              <div className="lp-footer"><div><small>03 · FINAL REVIEW</small><p>{editor?"Confirm the details before posting. Closed periods and independent approval controls remain protected.":"Verification is required for financial posting."}</p></div><button disabled={busy || !!error} type="submit">
-                {busy
-                  ? "Working…"
-                  : editor
-                      ? "Post to ledger"
-                      : factor.id
-                        ? "Verify code"
-                        : "Set up or verify authenticator"}
-              </button></div>
+              <div className="lp-footer">
+                {!isLedgerOperations && <div><p>{editor ? "Confirm the details before posting." : "Verification is required for financial posting."}</p></div>}
+                <button disabled={busy || !!error || (isLedgerOperations && editor && kind === "Reverse" && !reversalEntries.length)} type="submit">
+                  {busy ? "Working…" : editor
+                    ? isLedgerOperations ? (ledgerReviewLabels[kind] ?? "Review and post") : "Post to ledger"
+                    : factor.id ? "Verify code" : "Set up or verify authenticator"}
+                </button>
+              </div>
             </form>
-            <p role="status" aria-live="polite">{notice}</p>
+            <p className={isLedgerOperations ? "ledger-entry-notice" : undefined} role="status" aria-live="polite">{notice}</p>
           </article>
+          {isLedgerOperations && (
+            <aside className="ledger-context" aria-label="Ledger information">
+              <section className="ledger-context-panel" aria-labelledby="ledger-current-position">
+                <h2 id="ledger-current-position">Ledger summary</h2>
+                <dl>
+                  <div className="ledger-cash"><dt>Cash balance</dt><dd>{money(sum(entries,cash))}</dd></div>
+                  <div><dt>Outstanding dues</dt><dd>{money(bills.reduce((n,b)=>n+b.due-b.paid,0))}</dd></div>
+                  <div><dt>Invested principal</dt><dd>{money(loans.reduce((n,l)=>n+l.balance,0))}</dd></div>
+                  <div><dt>Posted records</dt><dd>{entries.length.toLocaleString("en-NG")}</dd></div>
+                </dl>
+              </section>
+              <section className="ledger-context-panel" aria-labelledby="ledger-period-heading">
+                <h2 id="ledger-period-heading">Ledger controls</h2>
+                <dl>
+                  <div><dt>Closed through</dt><dd>{data.closed || "No closing date"}</dd></div>
+                  <div><dt>Financial Secretary</dt><dd>{secretaryName}</dd></div>
+                </dl>
+                <Link className="ledger-audit-link" href="/dashboard/finance/audit">View audit trail <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              </section>
+              {editor && (
+              <details className="manage-publish">
+                <summary>Public financial overview</summary>
+                <p>
+                  Publish a dated snapshot of club cash, invested capital and
+                  outstanding dues. Anyone can view it until you withdraw or
+                  replace it.
+                </p>
+                {[true, false].map((show) => (
+                  <button
+                    type="button"
+                    disabled={busy || !!error}
+                    key={String(show)}
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          show
+                            ? "Publish these club totals on the public website?"
+                            : "Remove the public snapshot?",
+                        )
+                      )
+                        return;
+                      const { error } = await db.rpc("publish_totals", {
+                        show_totals: show,
+                      });
+                      alert(
+                        error
+                          ? "Unable to update. Verify your account and ledger."
+                          : show
+                            ? "Snapshot published"
+                            : "Snapshot removed",
+                      );
+                    }}
+                  >
+                    {show ? "Publish latest totals" : "Withdraw snapshot"}
+                  </button>
+                ))}
+              </details>
+              )}
+            </aside>
+          )}
           {editor && section==="payments" && <article className="manage-queue"><h2>Member entry review</h2><p>Review pending member entries before they affect the ledger.</p><MemberEntries refresh={refresh}/></article>}
           </div>
         )}

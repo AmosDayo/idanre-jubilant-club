@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function useUnreadNotificationCount(userId?: string): number {
-  const [unreadCount, setUnreadCount] = useState(0);
+export function useUnreadNotificationCount(userId?: string, initialCount = 0, scope = "navigation"): number {
+  const [unreadCount, setUnreadCount] = useState(initialCount);
+  const instance=useId();
 
   useEffect(() => {
     let active = true;
@@ -47,7 +48,7 @@ export function useUnreadNotificationCount(userId?: string): number {
       timer=setInterval(sync,30000);
       window.addEventListener("ijc-notifications-updated",sync);
       channel = supabase
-        .channel(`member-notifications-${targetUserId}`)
+        .channel(`member-notifications-${targetUserId}-${scope}-${instance}`)
         .on("postgres_changes", {
           event: "*",
           schema: "public",
@@ -62,7 +63,7 @@ export function useUnreadNotificationCount(userId?: string): number {
       await refreshUnreadCount(targetUserId);
     }
 
-    setUnreadCount(0);
+    setUnreadCount(initialCount);
     void subscribe();
 
     return () => {
@@ -71,7 +72,7 @@ export function useUnreadNotificationCount(userId?: string): number {
       window.removeEventListener("ijc-notifications-updated",sync);
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [userId]);
+  }, [userId, initialCount, scope, instance]);
 
   return unreadCount;
 }

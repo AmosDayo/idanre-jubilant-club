@@ -56,10 +56,17 @@ export default function NotificationsList({userId,initial,initialTotal,initialUn
    busy.current=true;++revision.current;setSaving(true);setError("");setNotice("");
    try{
      const db=createClient(),readAt=read?new Date().toISOString():null;
-     let update=db.from("notifications").update({read_at:readAt}).eq("user_id",userId);
-     if(all){update=update.is("read_at",null).lte("created_at",new Date().toISOString());}
-     else {update=update.in("id",ids);update=read?update.is("read_at",null):update.not("read_at","is",null);}
-     const result=await update;if(result.error)throw result.error;
+     if(all){
+       const result=await db.from("notifications").update({read_at:readAt}).eq("user_id",userId).is("read_at",null).lte("created_at",new Date().toISOString());
+       if(result.error)throw result.error;
+     }else{
+       // Keep the PostgREST URL bounded even when many older pages are loaded.
+       for(let offset=0;offset<ids.length;offset+=pageSize){
+         let update=db.from("notifications").update({read_at:readAt}).eq("user_id",userId).in("id",ids.slice(offset,offset+pageSize));
+         update=read?update.is("read_at",null):update.not("read_at","is",null);
+         const result=await update;if(result.error)throw result.error;
+       }
+     }
      // Refresh the exact counts and all loaded pages after the mutation.
      await refresh();
      window.dispatchEvent(new Event("ijc-notifications-updated"));

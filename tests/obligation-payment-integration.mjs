@@ -86,7 +86,7 @@ await db.exec(financeWrapper.slice(
 ));
 const delivery = read("delivery_integrations.sql");
 await db.exec(delivery.slice(0, delivery.indexOf("create table if not exists public.club_push_subscriptions")));
-await db.exec(read("migrations/20261228110000_billing_workspace.sql"));
+await db.exec(read("migrations/20261228102315_billing_workspace.sql"));
 
 const billing = async (month = period) => (await db.query("select public.club_billing_read($1) as data", [month])).rows[0].data;
 const correct = (seq, token = crypto.randomUUID()) => db.query(

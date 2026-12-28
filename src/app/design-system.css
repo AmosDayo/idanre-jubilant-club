@@ -1,0 +1,55 @@
+/* Shared presentation layer; deliberately avoids changing layouts, print,
+   control semantics, danger actions, or public photographic overlays. */
+@media screen {
+  body { background-color: var(--ijc-bg); color: var(--ijc-ink); font-family: var(--font-club-sans), Arial, sans-serif; }
+  h1,.serif,.public-site h2 { font-family: var(--font-club-display), Georgia, serif; }
+  body:has(.ijc-nav) main :is(h2,h3):not(.serif) { font-family: var(--font-club-sans), Arial, sans-serif; }
+  body:has(.ijc-nav) :is(main,.admin-workspace) :is(.panel,.premium-panel,.premium-kpi,.finance-surface,.manage-entry,.manage-queue,.aw-section,.office-record-card,.role-register,.role-appointment-panel,.club-workspace-card,.contribution-panel,.contribution-form,.contribution-history,.contribution-empty) {
+    border-radius: var(--ijc-card-radius);
+    box-shadow: var(--ijc-shadow);
+  }
+  body:has(.ijc-nav) :is(main,.admin-workspace) :is(.manage-metric,.finance-statement-metric,.pd-kpi) {
+    border-top: 1px solid var(--ijc-line);
+    border-radius: var(--ijc-card-radius);
+  }
+  body:has(.ijc-nav) :is(main,.admin-workspace) :is(.finance-banner,.premium-hero,.club-workspace-hero,.pd-intro,.payment-review-hero) { border-radius: var(--ijc-banner-radius); }
+  :is(.public-site,.membership-access,body:has(.ijc-nav)) :is(.field,.access-field input) { border-radius: var(--ijc-control-radius); }
+  body:has(.ijc-nav) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=submit],[type=button]),select,textarea),
+  :is(.public-site,.membership-access) :is(.field,.access-field input) {
+    border-color: var(--ijc-control-line);
+  }
+  body:has(.ijc-nav.night) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=submit],[type=button]),select,textarea) {
+    border-color: var(--ijc-control-line) !important;
+  }
+  :is(.btn,.contribution-submit,.payment-review-primary,.payment-review-secondary) { border-radius: var(--ijc-control-radius); transition: background-color var(--ijc-transition),border-color var(--ijc-transition),color var(--ijc-transition); }
+  body:has(.ijc-nav) :is(main,.admin-workspace) .btn-primary,
+  .public-main .btn-primary {
+    background: var(--ijc-primary-bg);
+    color: var(--ijc-primary-ink);
+    border: 1px solid var(--ijc-primary-bg);
+  }
+  body:has(.ijc-nav) :is(main,.admin-workspace) .btn-primary:hover:not(:disabled),
+  .public-main .btn-primary:hover:not(:disabled) { background: var(--ijc-hover); border-color: var(--ijc-hover); transform: none; }
+  body:has(.ijc-nav) :is(main,.admin-workspace) .btn-outline { border-color: var(--ijc-control-line); }
+  body:has(.ijc-nav) :is(main,.admin-workspace) table :is(td,th) { border-color: var(--ijc-divider); }
+  body:has(.ijc-nav) :is(main,.admin-workspace) :is(.pd-page,.premium-admin,.club-workspace,.contribution-intake) { gap: var(--ijc-gap); }
+  .ijc-nav aside .rail :is(a,button) { min-height: var(--ijc-touch); }
+  .ijc-nav aside nav.rail .branch a { min-height: var(--ijc-touch); }
+  .public-main .panel { border-radius: var(--ijc-card-radius); border-color: var(--ijc-line); box-shadow: var(--ijc-shadow); }
+  :is(.finance-status,.pd-status,.membership-status)[data-state=Pending],:is(.finance-status,.pd-status,.membership-status)[data-status=Pending] { background: var(--ijc-warning-bg); color: var(--ijc-warning-ink); }
+  :is(.finance-status,.pd-status,.membership-status):is([data-state=Approved],[data-state=Completed],[data-state=Posted],[data-status=Approved],[data-status=Completed],[data-status=Active],[data-status="Dues Paid"]) { background: var(--ijc-success-bg); color: var(--ijc-success-ink); }
+  :is(.finance-status,.pd-status,.membership-status):is([data-state=Rejected],[data-status=Rejected],[data-status=Suspended]) { background: var(--ijc-danger-bg); color: var(--ijc-danger-ink); }
+  :is(.finance-status,.pd-status,.membership-status):is([data-state=Draft],[data-status=Draft]) { background: var(--ijc-neutral-bg); color: var(--ijc-neutral-ink); }
+  :is(.finance-status,.pd-status,.membership-status):is([data-state="In progress"],[data-status="In progress"]) { background: var(--ijc-info-bg); color: var(--ijc-info-ink); }
+  /* A dark page still needs a light focus ring; do not suppress forced-colour or large-text settings. */
+  :focus-visible { outline-color: var(--ijc-focus); }
+  @media(max-width: 640px) {
+    body:has(.ijc-nav) :is(main,.admin-workspace) :is(.pd-page,.premium-admin,.club-workspace,.contribution-intake) { gap: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.btn,.contribution-submit,.payment-review-primary,.payment-review-secondary) { transition-duration: .01ms !important; }
+  }
+  @media (forced-colors: active) {
+    :is(.btn,.contribution-submit,.payment-review-primary,.payment-review-secondary) { border: 1px solid ButtonText !important; }
+  }
+}

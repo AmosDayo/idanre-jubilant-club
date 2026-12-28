@@ -1,0 +1,68 @@
+/* Idanre Jubilant Club — Heritage & Executive Design System v1.0.
+   Brand colours are stable; semantic surface tokens adapt to the portal theme.
+   Keep status colours separate from branding and preserve high-contrast/print modes. */
+:root {
+  --ijc-navy: #102B3F;
+  --ijc-gold: #E5C77F;
+  --ijc-emerald: #075E4B;
+  --ijc-white: #FFFFFF;
+  --ijc-platinum: #F4F7F8;
+  --ijc-silver: #DCE6E8;
+  --ijc-slate: #536B78;
+  --ijc-bg: var(--ijc-platinum);
+  --ijc-surface: var(--ijc-white);
+  --ijc-ink: var(--ijc-navy);
+  --ijc-muted: var(--ijc-slate);
+  --ijc-line: var(--ijc-silver);
+  --ijc-control-line: #8497A0;
+  --ijc-divider: #E8EDF0;
+  --ijc-soft: #EDF5F2;
+  --ijc-accent: var(--ijc-emerald);
+  --ijc-focus: var(--ijc-emerald);
+  --ijc-hover: #F0D89E;
+  --ijc-primary-bg: var(--ijc-gold);
+  --ijc-primary-ink: var(--ijc-navy);
+  --ijc-shadow: 0 5px 20px #102b3f08;
+  --ijc-card-radius: 16px;
+  --ijc-control-radius: 10px;
+  --ijc-banner-radius: 20px;
+  --ijc-gap: 24px;
+  --ijc-card-padding: clamp(16px, 2.5vw, 24px);
+  --ijc-touch: 44px;
+  --ijc-transition: 180ms ease;
+  --ijc-success-bg: #DCFCE7;
+  --ijc-success-ink: #166534;
+  --ijc-warning-bg: #FEF3C7;
+  --ijc-warning-ink: #92400E;
+  --ijc-danger-bg: #FEE2E2;
+  --ijc-danger-ink: #991B1B;
+  --ijc-neutral-bg: #F1F5F9;
+  --ijc-neutral-ink: #475569;
+  --ijc-info-bg: #DBEAFE;
+  --ijc-info-ink: #1E40AF;
+}
+@media screen {
+  body:has(.ijc-nav.night) {
+    --ijc-bg: #101F29;
+    --ijc-surface: #192F3B;
+    --ijc-ink: #EDF5F5;
+    --ijc-muted: #BBCED7;
+    --ijc-line: #375361;
+    --ijc-control-line: #8299A9;
+    --ijc-divider: #375361;
+    --ijc-soft: #203E48;
+    --ijc-accent: #A3E4CE;
+    --ijc-focus: var(--ijc-gold);
+    --ijc-shadow: 0 5px 20px #0002;
+    --ijc-success-bg: #18443A;
+    --ijc-success-ink: #B5F0CD;
+    --ijc-warning-bg: #49391E;
+    --ijc-warning-ink: #F4D68E;
+    --ijc-danger-bg: #512D35;
+    --ijc-danger-ink: #FFD0D0;
+    --ijc-neutral-bg: #293E4C;
+    --ijc-neutral-ink: #DFEAF0;
+    --ijc-info-bg: #243C59;
+    --ijc-info-ink: #C2DDFF;
+  }
+}

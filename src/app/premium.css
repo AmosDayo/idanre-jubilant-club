@@ -1,6 +1,6 @@
-:root{--navy:#0b1f33;--paper:#f7f8fa;--emerald:#065f52;--gold:#c9a96e;--rule:#dce5e6}
-body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#172b3a;line-height:1.55}
-h1,h2,h3,.serif{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.025em}
+:root{--navy:var(--ijc-navy);--paper:var(--ijc-bg);--emerald:var(--ijc-emerald);--gold:var(--ijc-gold);--rule:var(--ijc-line)}
+body{font-family:var(--font-club-sans),ui-sans-serif,system-ui,sans-serif;color:var(--ijc-ink);line-height:1.55}
+h1,h2,h3,.serif{font-family:var(--font-club-display),Georgia,serif;letter-spacing:-.025em}
 .panel,.fin .wrap article{border:1px solid var(--rule);border-radius:19px;box-shadow:0 5px 20px #12364808}
 body :is(input,select,textarea):focus-visible{outline:2px solid #0e8778;outline-offset:2px}
 body :is(button,summary,select){cursor:pointer}

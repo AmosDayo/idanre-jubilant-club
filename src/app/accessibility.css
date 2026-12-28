@@ -5,8 +5,8 @@ html[data-ijc-text=large]{font-size:112.5%}
 html[data-ijc-text=extra]{font-size:125%}
 body{font-size:1rem;line-height:1.55}
 main{min-width:0;overflow-wrap:anywhere}
-:focus-visible{outline:3px solid #075e4b!important;outline-offset:3px;box-shadow:0 0 0 2px white}
-body:has(.ijc-nav.night) :focus-visible{outline-color:#f5da8a!important;box-shadow:0 0 0 2px #142b3d}
+:focus-visible{outline:3px solid var(--ijc-focus)!important;outline-offset:3px;box-shadow:0 0 0 2px white}
+body:has(.ijc-nav.night) :focus-visible{outline-color:var(--ijc-focus)!important;box-shadow:0 0 0 2px #142b3d}
 main :is(.btn,.access-primary),.ijc-nav .ijc-dock :is(a,button){min-height:44px;min-width:44px}
 main :is(.btn,.access-primary){white-space:normal;overflow-wrap:anywhere}
 body:has(.ijc-nav) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color]),select,textarea){font-size:max(16px,1rem)}
@@ -77,3 +77,7 @@ body:has(.ijc-nav.night) .ijc-access-panel{--pref-line:#46616e;--pref-soft:#2038
 .ijc-language-select select{width:100%;min-height:44px;padding:.3rem .45rem;border:1px solid currentColor;border-radius:.65rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .ijc-language-select option{color:#102b3f;background:#fff}
 .ijc-language-select-labelled>span{font-weight:600}
+
+@media screen {
+html[data-ijc-contrast=true] body:has(.ijc-nav) main :is(.panel,.premium-panel,.premium-kpi,.pd-kpi,.contribution-panel,.contribution-form,.contribution-history,.club-workspace-card,.field,input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color]),select,textarea){border-color:currentColor!important;box-shadow:none!important}
+}

@@ -2,8 +2,8 @@
 .payment-review-hero {
   padding: clamp(1.1rem, 4vw, 2rem);
   border: 1px solid #29475c;
-  border-radius: 1.25rem;
-  background: #102b3f;
+  border-radius: var(--ijc-banner-radius);
+  background: var(--ijc-navy);
   color: white;
 }
 .payment-review-hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; }
@@ -13,7 +13,7 @@
   min-width: 0;
   padding: clamp(.75rem, 2vw, 1.2rem);
   border: 1px solid var(--fp-border);
-  border-radius: 1rem;
+  border-radius: var(--ijc-card-radius);
   background: var(--fp-surface);
 }
 .payment-review-heading {
@@ -76,7 +76,7 @@
   line-height: 1.3;
   cursor: pointer;
 }
-.payment-review .payment-review-primary { background: #e5c77f; border-color: #e5c77f; color: #172b39; }
+.payment-review .payment-review-primary { background: var(--ijc-primary-bg); border-color: var(--ijc-primary-bg); color: var(--ijc-primary-ink); }
 .payment-review .payment-review-secondary { background: var(--fp-surface); color: var(--fp-ink); }
 .payment-review :is(.payment-review-primary, .payment-review-secondary):disabled { opacity: .55; cursor: default; }
 .payment-review-actions {
@@ -98,7 +98,7 @@
   padding: 0;
   overscroll-behavior: contain;
   border: 1px solid var(--fp-border);
-  border-radius: 1rem;
+  border-radius: var(--ijc-card-radius);
   background: var(--fp-surface);
   color: var(--fp-ink);
 }

@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --accent: #f59e0b;
-  --navy: #0f172a;
-  --gold: #f59e0b;
-  --paper: #f8fafc;
+  --accent: var(--ijc-gold);
+  --navy: var(--ijc-navy);
+  --gold: var(--ijc-gold);
+  --paper: var(--ijc-bg);
 }
 * {
   box-sizing: border-box;
@@ -28,7 +28,7 @@ html {
 body {
   margin: 0;
   background: var(--paper);
-  color: #172b32;
+  color: var(--ijc-ink);
   font-family: Arial, Helvetica, sans-serif;
 }
 h1,
@@ -52,13 +52,13 @@ select {
 }
 .panel {
   background: white;
-  border: 1px solid #e8e8df;
+  border: 1px solid var(--ijc-line);
   border-radius: 18px;
   box-shadow: 0 8px 30px rgba(16, 43, 63, 0.045);
 }
 .field {
   width: 100%;
-  border: 1px solid #d9e0dc;
+  border: 1px solid var(--ijc-control-line);
   border-radius: 10px;
   padding: 12px 14px;
   background: #fff;
@@ -234,8 +234,8 @@ select {
 }
 
 .ijc-nav {
-  --ink: #102b3f;
-  --sand: #edcf8b;
+  --ink: var(--ijc-navy);
+  --sand: var(--ijc-gold);
 }
 .ijc-nav aside {
   position: fixed;
@@ -540,9 +540,9 @@ select {
 }
 @media screen {
   body:has(.ijc-nav.night) {
-    background: #101d28;
-    color: #e0e9ef;
-    --paper: #101d28;
+    background: var(--ijc-bg);
+    color: var(--ijc-ink);
+    --paper: var(--ijc-bg);
   }
   body:has(.ijc-nav.night)
     :is(
@@ -567,9 +567,9 @@ select {
       [class*="bg-gray-"],
       .fin .card
     ) {
-    background-color: #162938 !important;
-    color: #edf5fa !important;
-    border-color: #39505f !important;
+    background-color: var(--ijc-surface) !important;
+    color: var(--ijc-ink) !important;
+    border-color: var(--ijc-line) !important;
   }
   body:has(.ijc-nav.night)
     :is(
@@ -1038,7 +1038,7 @@ select {
   body:has(.ijc-nav.night) .chat-window,
   body:has(.ijc-nav.night) .chat-content button.bg-white {
     background: #162938 !important;
-    color: #edf5fa !important;
+    color: var(--ijc-ink) !important;
   }
   body:has(.ijc-nav.night) .chat-content article a {
     color: #8fdfca;

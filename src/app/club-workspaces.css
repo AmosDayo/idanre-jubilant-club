@@ -1,17 +1,17 @@
 /* Shared layout for member workspaces. */
 .club-workspace{display:grid;gap:1.2rem;min-width:0}
-.club-workspace-hero{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;min-width:0;padding:clamp(1.1rem,4vw,2.6rem);border-radius:1.35rem;background:linear-gradient(130deg,#102b3f 15%,#164654 100%);color:#fff;box-shadow:0 16px 36px #0b283827}
+.club-workspace-hero{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;min-width:0;padding:clamp(1.1rem,4vw,2.6rem);border-radius:var(--ijc-banner-radius);background:linear-gradient(130deg,#102b3f 15%,#164654 100%);color:#fff;box-shadow:0 16px 36px #0b283827}
 .club-workspace-hero h1{margin:0;color:inherit;font-family:var(--font-club-display),Georgia,serif;font-size:clamp(1.85rem,4vw,3.1rem);line-height:1.13}
 .club-workspace-hero p{max-width:60ch;margin:.7rem 0 0;color:#e5eef0;line-height:1.5}
-.club-workspace-hero .club-workspace-note{display:flex;align-items:flex-start;gap:.5rem;color:#f2d79b;font-size:.875rem}
+.club-workspace-hero .club-workspace-note{display:flex;align-items:flex-start;gap:.5rem;color:var(--ijc-gold);font-size:.875rem}
 .club-workspace-note svg{flex:none;margin-top:.15rem}
-.club-workspace-emblem{display:grid;place-items:center;flex:none;width:68px;height:68px;border:1px solid #d6bd7a66;border-radius:1.15rem;background:#ffffff12;color:#f2d79b}
+.club-workspace-emblem{display:grid;place-items:center;flex:none;width:68px;height:68px;border:1px solid #d6bd7a66;border-radius:1.15rem;background:#ffffff12;color:var(--ijc-gold)}
 .club-workspace-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.55rem;padding:.45rem;border:1px solid var(--ui-line,#d5e2e4);border-radius:1rem;background:var(--ui-field,#fff)}
 .club-workspace-tabs a{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.55rem .75rem;border:1px solid transparent;border-radius:.72rem;text-align:center;color:var(--ui-ink,#102b3f);font-weight:650}
 .club-workspace-tabs a:hover{border-color:#729897;text-decoration:underline}
 .club-workspace-tabs a[aria-current=page]{background:#075e4b;color:#fff}
 .club-workspace-tabs svg{flex:none}
-.club-workspace-card,.club-workspace-empty{min-width:0;padding:clamp(1rem,2.5vw,1.5rem);border:1px solid var(--ui-line,#d5e2e4);border-radius:1rem;background:var(--ui-field,#fff);box-shadow:0 5px 18px #122d3b0b;color:var(--ui-ink,#102b3f)}
+.club-workspace-card,.club-workspace-empty{min-width:0;padding:var(--ijc-card-padding);border:1px solid var(--ui-line,#d5e2e4);border-radius:var(--ijc-card-radius);background:var(--ui-field,#fff);box-shadow:0 5px 18px #122d3b0b;color:var(--ui-ink,#102b3f)}
 .club-workspace-empty{display:grid;justify-items:center;gap:.55rem;text-align:center;padding-block:clamp(1.5rem,5vw,3rem)}
 .club-workspace-empty h3,.club-workspace-heading h2,.club-workspace-record-title{margin:0;font-family:var(--font-club-display),Georgia,serif;font-size:clamp(1.25rem,2.2vw,1.75rem);line-height:1.25}
 .club-workspace-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem}

@@ -9,6 +9,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-club-sans"});
 const playfair=Playfair_Display({subsets:["latin"],display:"swap",variable:"--font-club-display"});
 import "./globals.css";
+import "./design-tokens.css";
 import "./premium.css";
 import "./responsive.css";
 import "./mobile-system.css";
@@ -17,6 +18,7 @@ import "./portal-design.css";
 import "./accessibility.css";
 import "./club-workspaces.css";
 import "./pwa-install.css";
+import "./design-system.css";
 
 export const viewport: Viewport = {themeColor:"#102b3f",width:"device-width",initialScale:1,viewportFit:"cover"};
 

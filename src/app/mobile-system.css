@@ -1,7 +1,7 @@
 /* Shared compact portal design system. Screen only; print is unaffected. */
 @media screen {
-body:has(.ijc-nav){--ui-field:#fff;--ui-ink:#193348;--ui-muted:#607485;--ui-line:#d5e0e4;--ui-soft:#f3f7f7;--ui-accent:#075e4b;--ui-radius:11px;--ui-control:44px;color-scheme:light}
-body:has(.ijc-nav.night){--ui-field:#182d3d;--ui-ink:#e7f0f5;--ui-muted:#b2c8d6;--ui-line:#395363;--ui-soft:#122736;--ui-accent:#9de4cd;color-scheme:dark}
+body:has(.ijc-nav){--ui-field:var(--ijc-surface);--ui-ink:var(--ijc-ink);--ui-muted:var(--ijc-muted);--ui-line:var(--ijc-line);--ui-soft:var(--ijc-soft);--ui-accent:var(--ijc-accent);--ui-radius:var(--ijc-control-radius);--ui-control:var(--ijc-touch);color-scheme:light}
+body:has(.ijc-nav.night){--ui-field:var(--ijc-surface);--ui-ink:var(--ijc-ink);--ui-muted:var(--ijc-muted);--ui-line:var(--ijc-line);--ui-soft:var(--ijc-soft);--ui-accent:var(--ijc-accent);color-scheme:dark}
 body:has(.ijc-nav) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=submit],[type=button]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%;border:1px solid var(--ui-line);border-radius:var(--ui-radius);background-color:var(--ui-field);color:var(--ui-ink);box-shadow:none;padding:10px 12px;font-size:14px;line-height:1.4}
 body:has(.ijc-nav) main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=submit],[type=button]),select){min-height:var(--ui-control)}
 body:has(.ijc-nav) main :is(input,textarea)::placeholder{color:var(--ui-muted);opacity:1}

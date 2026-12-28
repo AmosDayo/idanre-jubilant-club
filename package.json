@@ -37,5 +37,9 @@
     "typescript": "^5.8.0",
     "@electric-sql/pglite-pgvector": "0.1.0",
     "@types/web-push": "3.6.4"
+  },
+  "overrides": {
+    "@typescript-eslint/parser": "8.77.0",
+    "@typescript-eslint/eslint-plugin": "8.77.0"
   }
 }

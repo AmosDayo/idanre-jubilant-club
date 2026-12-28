@@ -41,13 +41,13 @@ export default async function MemberSettingsPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="ac-page"
+        className="acct-page"
       >
-        <div className="ac-shell">
-          <header className="ac-hero"><div><span className="ac-kicker"><PageIcon size={17}/> IDANRE JUBILANT CLUB · MY ACCOUNT</span><h1 id="settings-title" tabIndex={-1}>Account settings</h1><p>Manage your profile, privacy, security and communication preferences.</p><span className="ac-identity">{profile.full_name||"Member"} · {displayClubPosition(positionRecord?.club_position)}</span></div><Link href="/members/"+user.id className="ac-hero-link">View member profile<ArrowRight size={17}/></Link></header>
-          <nav className="ac-index" aria-label="Account settings sections">{[{label:"Profile",href:"#account-profile",Icon:UserRound},{label:"Privacy",href:"#account-privacy",Icon:ShieldCheck},{label:"Security",href:"#account-security",Icon:LockKeyhole},{label:"Notifications",href:"#account-notifications",Icon:Bell},{label:"Accessibility",href:"#account-accessibility",Icon:Accessibility},{label:"Devices",href:"#account-devices",Icon:Smartphone}].map(({label,href,Icon})=><a href={href} key={href}><Icon size={20}/>{label}</a>)}</nav>
-          <div className="ac-grid">
-          <section id="account-profile" className="ac-card settings-profile-panel"><div className="ac-head"><span className="ac-icon"><UserRound size={22}/></span><div><h2>Personal information</h2><p>Maintain your official member profile and contact details.</p></div></div>
+        <div className="acct-shell">
+          <header className="acct-hero"><div><span className="acct-kicker"><PageIcon size={17}/> IDANRE JUBILANT CLUB · MY ACCOUNT</span><h1 id="settings-title" tabIndex={-1}>Account settings</h1><p>Manage your profile, privacy, security and communication preferences.</p><span className="acct-identity">{profile.full_name||"Member"} · {displayClubPosition(positionRecord?.club_position)}</span></div><Link href={"/members/"+user.id} className="acct-hero-link">View member profile<ArrowRight size={17}/></Link></header>
+          <nav className="acct-index" aria-label="Account settings sections">{[{label:"Profile",href:"#account-profile",Icon:UserRound},{label:"Privacy",href:"#account-privacy",Icon:ShieldCheck},{label:"Security",href:"#account-security",Icon:LockKeyhole},{label:"Notifications",href:"#account-notifications",Icon:Bell},{label:"Accessibility",href:"#account-accessibility",Icon:Accessibility},{label:"Devices",href:"#account-devices",Icon:Smartphone}].map(({label,href,Icon})=><a href={href} key={href}><Icon size={20}/>{label}</a>)}</nav>
+          <div className="acct-grid">
+          <section id="account-profile" className="acct-card settings-profile-panel"><div className="acct-head"><span className="acct-icon"><UserRound size={22}/></span><div><h2>Personal information</h2><p>Maintain your official member profile and contact details.</p></div></div>
             <ProfileEditor
               memberId={user.id}
               initialAvatarPreviewUrl={avatarPreviewUrl}
@@ -70,7 +70,7 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
-          <section id="account-privacy" className="ac-card"><div className="ac-head"><span className="ac-icon"><ShieldCheck size={22}/></span><div><h2>Privacy settings</h2><p>Choose which optional details appear to other members.</p></div></div>
+          <section id="account-privacy" className="acct-card"><div className="acct-head"><span className="acct-icon"><ShieldCheck size={22}/></span><div><h2>Privacy settings</h2><p>Choose which optional details appear to other members.</p></div></div>
             <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
               Contact, emergency, and demographic details stay private. All
               active members and verified administrators can see membership
@@ -96,11 +96,11 @@ export default async function MemberSettingsPage() {
               }}
             />
           </section>
-          <section id="account-security" className="ac-card"><div className="ac-head"><span className="ac-icon"><LockKeyhole size={22}/></span><div><h2>Account security</h2><p>Recover your password using the verified account email.</p></div></div><Link href="/forgot-password" className="ac-action">Request password reset<ArrowRight size={17}/></Link>{profile.role==="admin"&&<Link href="/admin-security" className="ac-action">Administrator verification<ArrowRight size={17}/></Link>}</section>
-          <section id="account-notifications" className="ac-card"><div className="ac-head"><span className="ac-icon"><Bell size={22}/></span><div><h2>Notifications</h2><p>Manage email, WhatsApp and per-device delivery.</p></div></div><Link href="/dashboard/notifications/preferences" className="ac-action">Manage notification preferences<ArrowRight size={17}/></Link></section>
-          <section id="account-accessibility" className="ac-card"><div className="ac-head"><span className="ac-icon"><Accessibility size={22}/></span><div><h2>Accessibility</h2><p>Adjust language, text size, contrast, motion and simple mode.</p></div></div><Link href="/help/accessibility" className="ac-action"><SiteText>Accessibility settings</SiteText><ArrowRight size={17}/></Link></section>
-          <section id="account-devices" className="ac-card"><div className="ac-head"><span className="ac-icon"><Smartphone size={22}/></span><div><h2>App and devices</h2><p>Install the club app on supported devices.</p></div></div><InstallClubApp/><Link href="/dashboard/notifications/preferences" className="ac-action">Device notification controls<ArrowRight size={17}/></Link></section>
-          </div><Link href="/dashboard/help" className="ac-action ac-help"><HelpCircle size={18}/><SiteText>Help</SiteText><ArrowRight size={17}/></Link>
+          <section id="account-security" className="acct-card"><div className="acct-head"><span className="acct-icon"><LockKeyhole size={22}/></span><div><h2>Account security</h2><p>Recover your password using the verified account email.</p></div></div><Link href="/forgot-password" className="acct-action">Request password reset<ArrowRight size={17}/></Link>{profile.role==="admin"&&<Link href="/admin-security" className="acct-action">Administrator verification<ArrowRight size={17}/></Link>}</section>
+          <section id="account-notifications" className="acct-card"><div className="acct-head"><span className="acct-icon"><Bell size={22}/></span><div><h2>Notifications</h2><p>Manage email, WhatsApp and per-device delivery.</p></div></div><Link href="/dashboard/notifications/preferences" className="acct-action">Manage notification preferences<ArrowRight size={17}/></Link></section>
+          <section id="account-accessibility" className="acct-card"><div className="acct-head"><span className="acct-icon"><Accessibility size={22}/></span><div><h2>Accessibility</h2><p>Adjust language, text size, contrast, motion and simple mode.</p></div></div><Link href="/help/accessibility" className="acct-action"><SiteText>Accessibility settings</SiteText><ArrowRight size={17}/></Link></section>
+          <section id="account-devices" className="acct-card"><div className="acct-head"><span className="acct-icon"><Smartphone size={22}/></span><div><h2>App and devices</h2><p>Install the club app on supported devices.</p></div></div><InstallClubApp/><Link href="/dashboard/notifications/preferences" className="acct-action">Device notification controls<ArrowRight size={17}/></Link></section>
+          </div><Link href="/dashboard/help" className="acct-action acct-help"><HelpCircle size={18}/><SiteText>Help</SiteText><ArrowRight size={17}/></Link>
         </div>
       </main>
     </>

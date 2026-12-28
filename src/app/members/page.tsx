@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
-import { displayClubPosition } from "@/lib/club-position";
+import { displayClubPosition, directoryPositionOptions, matchesDirectoryGroup, canonicalDirectoryGroup } from "@/lib/club-position";
 import { loadAllDirectoryMembers } from "@/app/dashboard/office/member-directory";
 import { signedAvatarUrls } from "@/lib/supabase/avatars";
 
@@ -48,6 +48,7 @@ export default async function MemberDirectoryPage({
     { data: viewer, error: viewerError },
     { data: members, error: membersError },
     { data: progress, error: progressError },
+    { data: catalogue, error: catalogueError },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -59,6 +60,7 @@ export default async function MemberDirectoryPage({
       .select("id,full_name,avatar_url,bio,occupation,join_date,role,membership_number,membership_status,club_position", { count: "exact" })
       .order("full_name").order("id").range(from, to)),
     supabase.from("member_shared_progress").select("member_id"),
+    supabase.rpc("directory_club_positions"),
   ]);
   if (viewerError || membersError || progressError) {
     console.error("Unable to load the member directory.", {
@@ -71,7 +73,14 @@ export default async function MemberDirectoryPage({
   if (!viewer) redirect("/login");
 
   const directoryMembers = (members || []) as Member[];
-  const positions = Array.from(new Set(directoryMembers.map(m => displayClubPosition(m.club_position)))).sort((a,b) => a.localeCompare(b));
+  const catalogueUnavailable=Boolean(catalogueError)||!Array.isArray(catalogue);
+  if(catalogueUnavailable)console.error("Unable to load directory position catalogue.",{code:catalogueError?.code});
+  const positions=directoryPositionOptions(catalogueUnavailable?null:catalogue,directoryMembers);
+  const selectedGroup=canonicalDirectoryGroup(group,positions);
+  const selectedPosition=positions.find(position=>position.value===selectedGroup);
+  const isKnownGroup=!selectedGroup||Boolean(selectedPosition)||["account:admin","account:member"].includes(selectedGroup);
+  const adminCount=directoryMembers.filter(m=>m.role==="admin").length;
+  const memberCount=directoryMembers.filter(m=>m.role==="member").length;
   const avatarUrls = await signedAvatarUrls(
     supabase,
     directoryMembers.map(({ id, avatar_url }) => ({ id, avatar_url })),
@@ -85,7 +94,7 @@ export default async function MemberDirectoryPage({
             .includes(normalizedQuery),
         )
       : directoryMembers
-  ).filter((m) => !group || (group === "admin" ? m.role === "admin" : group === "member" ? m.role === "member" : displayClubPosition(m.club_position) === group));
+  ).filter((m) => matchesDirectoryGroup(m,selectedGroup));
   const activityByMember = new Map<string, number>();
   for (const entry of (progress || []) as ProgressEntry[]) {
     activityByMember.set(
@@ -175,12 +184,18 @@ export default async function MemberDirectoryPage({
                 <select
                   name="group"
                   aria-label="Filter club position"
-                  defaultValue={group}
+                  defaultValue={selectedGroup}
                   className="rounded-xl border p-2"
                 >
-                  <option value="">All club positions</option>
-                  {positions.map(position => <option key={position} value={position}>{position}</option>)}
-                  <optgroup label="Account access"><option value="admin">Administrators</option><option value="member">Member accounts</option></optgroup>
+                  <option value="">All club positions ({directoryMembers.length})</option>
+                  <optgroup label="Club positions">
+                    {positions.map(position => <option key={position.value} value={position.value}>{position.label} ({position.count})</option>)}
+                  </optgroup>
+                  <optgroup label="Account access">
+                    <option value="account:admin">Administrators ({adminCount})</option>
+                    <option value="account:member">Member accounts ({memberCount})</option>
+                  </optgroup>
+                  {!isKnownGroup&&<option value={selectedGroup}>Previously selected position</option>}
                 </select>
                 <input
                   type="hidden"
@@ -196,7 +211,9 @@ export default async function MemberDirectoryPage({
               </form>
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-4 text-xs font-medium uppercase tracking-[.12em] text-slate-500">
+            {catalogueUnavailable&&<p role="status" className="mt-3 rounded-xl border p-3 text-sm">The complete club position catalogue is temporarily unavailable. Showing positions represented in the visible directory.</p>}
+            {positions.length>0&&<p className="mt-3 text-sm text-slate-600">Position counts reflect all visible members, before applying search. Roles without a current visible member remain selectable.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-4 py-4 text-xs font-medium uppercase tracking-[.12em] text-slate-500">
               <span aria-live="polite">
                 {(searchQuery || group)
                   ? `${filteredMembers.length} of ${directoryMembers.length} members`
@@ -208,7 +225,7 @@ export default async function MemberDirectoryPage({
                   pathname: "/members",
                   query: {
                     q: searchQuery,
-                    group,
+                    group: selectedGroup,
                     view: cards ? "list" : "cards",
                   },
                 }}
@@ -307,7 +324,7 @@ export default async function MemberDirectoryPage({
               {filteredMembers.length === 0 && (
                 <li className="px-5 py-12 text-center text-sm text-slate-500">
                   {(searchQuery || group)
-                    ? "No members match that search. Try another name or occupation."
+                    ? selectedPosition?.count===0 ? "No visible members currently hold the "+selectedPosition.label+" position." : "No members match the selected filters. Try another name or position."
                     : "No member profiles are available yet."}
                 </li>
               )}

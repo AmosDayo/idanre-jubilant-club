@@ -22,7 +22,8 @@
       "unify-premium-design-system-20261228": false,
       "fix-provider-neutral-email-validation-20261228": false,
       "premium-notification-centre-20261228": false,
-      "premium-member-dashboard-20261228": false
+      "premium-member-dashboard-20261228": false,
+      "fix-directory-position-catalogue-20261228": false
     }
   }
 }

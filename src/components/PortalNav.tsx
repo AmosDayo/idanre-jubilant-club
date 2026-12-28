@@ -333,7 +333,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       ]}]:[]),
       {label:"Financial ledger",tabs:[["Transactions",finance+"/transactions"],["Ledger audit",finance+"/audit"]]},
       {label:"Investments",tabs:[["Investments",finance+"/investments"]]},
-      {label:"Reports",tabs:[["Reports",finance+"/reports"]]}
+      {label:"Reports",tabs:[["Reporting centre","/dashboard/reports"],["Reports",finance+"/reports"]]}
     ],
     "Club operations":[
       {label:"Meetings & minutes",tabs:[["Meetings",office+"/meetings"]]},

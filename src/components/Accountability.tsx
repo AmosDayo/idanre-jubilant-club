@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { isTransientRefresh } from "@/lib/refresh-errors";
 import { money, today } from "@/app/dashboard/finance/ledger";
+import "../app/member-experience.css";
 type Person = {
   id: string;
   name: string;
@@ -99,7 +100,7 @@ export default function Accountability({ id }: { id?: string }) {
   return (
     <section
       id="official"
-      className="my-6 space-y-5 rounded-3xl border border-slate-200 bg-white p-5 text-[#102b3f]"
+      className="mx-accountability mx-panel my-6 space-y-5"
     >
       <div className="portal-filterbar accountability-filterbar">
         {id && (
@@ -140,6 +141,7 @@ export default function Accountability({ id }: { id?: string }) {
             <select
               className={field}
               aria-label="Membership status"
+              value={standing}
               onChange={(e) => set(e.target.value)}
             >
               <option value="">All active members</option>
@@ -149,6 +151,7 @@ export default function Accountability({ id }: { id?: string }) {
             <select
               className={field}
               aria-label="Payment status"
+              value={paid}
               onChange={(e) => payment(e.target.value)}
             >
               <option value="">All payment statuses</option>
@@ -159,6 +162,7 @@ export default function Accountability({ id }: { id?: string }) {
             <select
               className={field}
               aria-label="Attendance"
+              value={attendance}
               onChange={(e) => attend(e.target.value)}
             >
               <option value="">All attendance</option>
@@ -166,11 +170,12 @@ export default function Accountability({ id }: { id?: string }) {
               <option value="Low">Below 75%</option>
               <option value="None">No events</option>
             </select>
+            <button className="mx-control" type="button" onClick={()=>{search("");set("");payment("");attend("");}}>Clear filters</button>
           </>
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      {!data && !error && <p>Loading official records…</p>}
+      {!data && !error && <p role="status">Loading official records…</p>}
       {data && !id && (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -188,8 +193,9 @@ export default function Accountability({ id }: { id?: string }) {
               </article>
             ))}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
+          {!list.length&&<p role="status" className="mx-note">No members match these filters.</p>}
+          <div className="mx-table overflow-x-auto" tabIndex={0} role="region" aria-label="Member accountability table">
+            <table className="w-full text-left text-sm whitespace-nowrap"><caption className="sr-only">Official member accountability records for the selected year and filters</caption>
               <thead>
                 <tr>
                   {[
@@ -201,7 +207,7 @@ export default function Accountability({ id }: { id?: string }) {
                     "Attendance",
                     "Projects",
                   ].map((h) => (
-                    <th className="p-3" key={h}>
+                    <th scope="col" className="p-3" key={h}>
                       {h}
                     </th>
                   ))}

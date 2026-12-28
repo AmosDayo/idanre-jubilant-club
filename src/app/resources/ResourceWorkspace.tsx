@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import RoleNavigation from "@/components/RoleNavigation";
+import {safeResourceUrl} from "@/lib/member-experience.mjs";
+import "../member-experience.css";
 
 type Resource = {
   id: string;
@@ -39,7 +41,7 @@ export async function ResourceWorkspace({
       .from("club_resources")
       .select("id,title,description,category,url,created_at")
       .order("category")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false }).order("id"),
   ]);
   if (profileError || resourcesError) {
     console.error("Unable to load member resources.", {
@@ -77,9 +79,9 @@ export async function ResourceWorkspace({
   return (
     <>
       <RoleNavigation userId={user.id} role={profile.role} />
-      <main id="main-content" tabIndex={-1} className="club-workspace mx-auto max-w-6xl px-4 py-7 pb-28 sm:px-6 sm:py-10">
+      <main id="main-content" tabIndex={-1} className="club-workspace mx-resource mx-auto max-w-6xl px-4 py-7 pb-28 sm:px-6 sm:py-10">
         <header className="club-workspace-hero">
-          <div>
+          <div><span className="mx-kicker">IDANRE JUBILANT CLUB · RESOURCES</span>
             <h1>{constitutionOnly ? "Club constitution" : "Document library"}</h1>
             <p>{constitutionOnly
               ? "Read the latest constitution and open previous versions from the archive."
@@ -91,6 +93,7 @@ export async function ResourceWorkspace({
           <Link href="/resources" aria-current={constitutionOnly ? undefined : "page"}><FolderOpen size={18} aria-hidden="true" /> Document library</Link>
           <Link href="/resources/constitution" aria-current={constitutionOnly ? "page" : undefined}><BookOpen size={18} aria-hidden="true" /> Constitution</Link>
         </nav>
+        <section className="mx-metrics" aria-label="Document summary">{[["Current documents",titles.size],["Categories",categories.length],["Archived versions",Math.max(0,visibleResources.length-titles.size)]].map(([label,value])=><article key={label} className="mx-panel"><span>{label}</span><strong>{value}</strong></article>)}</section>
         {!constitutionOnly && (
           <form action="/resources" method="get" className="document-filters club-workspace-card">
             <label>
@@ -101,7 +104,7 @@ export async function ResourceWorkspace({
               Category
               <select className="field" name="category" defaultValue={category}>
                 <option value="">All categories</option>
-                {categories.map(name => <option key={name} value={name}>{name || "Uncategorised"}</option>)}
+                {categories.map(name => <option key={name} value={name}>{name || "Uncategorised"} ({Array.from(titles.values()).filter(versions=>versions[0].category===name).length})</option>)}
               </select>
             </label>
             <div className="document-filter-actions">
@@ -131,23 +134,23 @@ export async function ResourceWorkspace({
                     <span className="document-icon"><FileText size={22} aria-hidden="true" /></span>
                     <div>
                       <h4>{current.title}</h4>
-                      <p>Published <time dateTime={current.created_at}>{current.created_at.slice(0, 10)}</time></p>
+                      <p><span className="mx-label">Latest listed version</span> · Published <time dateTime={current.created_at}>{current.created_at.slice(0, 10)}</time></p>
                     </div>
                   </div>
                   {current.description && <p className="document-description">{current.description}</p>}
-                  <a href={current.url} target="_blank" rel="noopener noreferrer"
+                  {safeResourceUrl(current.url)?<a href={safeResourceUrl(current.url)!} target="_blank" rel="noopener noreferrer"
                     className="btn btn-primary document-open" aria-label={`Open document: ${current.title}`}>
                     Open document <ExternalLink size={15} aria-hidden="true" />
-                  </a>
+                  </a>:<p role="status">Document link unavailable or insecure. Contact the club office.</p>}
                   {previous.length > 0 && (
                     <details className="document-archive">
                       <summary><History size={16} aria-hidden="true" /> Previous versions ({previous.length})</summary>
                       <ul>
                         {previous.map(version => (
                           <li key={version.id}>
-                            <a href={version.url} target="_blank" rel="noopener noreferrer">
+                            {safeResourceUrl(version.url)?<a href={safeResourceUrl(version.url)!} target="_blank" rel="noopener noreferrer">
                               <time dateTime={version.created_at}>{version.created_at.slice(0, 10)}</time> · {version.description || version.title}
-                            </a>
+                            </a>:<span>Archived version · {version.created_at.slice(0,10)} · Link unavailable</span>}
                           </li>
                         ))}
                       </ul>

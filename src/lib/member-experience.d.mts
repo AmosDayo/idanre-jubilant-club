@@ -1,0 +1,10 @@
+export type CalendarEvent={id:string;title:string;description:string|null;event_date:string;venue:string|null};
+export type CalendarMeeting={meeting_id:string;title:string;start_at:string;venue:string;started_at:string|null;ended_at:string|null};
+export type CalendarItem={kind:"event"|"meeting";id:string;title:string;description:string|null;when:string;venue:string|null;live?:boolean};
+export function watDay(value:string|number|Date):string;
+export function moveMonth(month:string,offset:number):string;
+export function calendarDays(month:string):(string|null)[];
+export function visibleSchedule(events:CalendarEvent[],meetings:CalendarMeeting[],filters?:{past?:boolean;query?:string;month?:string;day?:string;now?:number}):CalendarItem[];
+export function meetingSummaries(rows:unknown):CalendarMeeting[];
+export function safeResourceUrl(value:unknown):string|null;
+export function archivePage(value:unknown,total:number,size:number):number;

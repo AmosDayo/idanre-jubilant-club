@@ -7,9 +7,9 @@ import RoleNavigation from "@/components/RoleNavigation";
 
 const helpTopics = [
   ["How do I check my dues?", "Open your statement to see outstanding dues and levies.", "/dashboard/ledger", "My statement"],
-  ["How do I submit a payment?", "Make your bank payment first. Enter the amount, date and reference, select the obligation and submit for verification.", "/dashboard/payments", "Submit payment"],
+  ["How do I submit a payment?", "Make your bank payment first. Enter the amount, date and reference, select the obligation and submit for verification.", "/dashboard/ledger#submit-payment", "Submit payment"],
   ["How do I make text easier to read?", "Open Accessibility to change text size, contrast and motion.", "/help/accessibility", "Accessibility settings"],
-  ["How do I see club announcements?", "Open notifications or announcements to see updates.", "/dashboard/notifications", "Notifications"],
+  ["How do I see club announcements?", "Open notifications or announcements to see updates.", "/updates", "Club announcements"],
   ["How do I recover my password?", "Use password recovery and follow the email instructions.", "/forgot-password", "Reset password"],
 ];
 
@@ -28,7 +28,7 @@ export default async function HelpPage() {
           <h1 className="serif text-3xl sm:text-4xl"><SiteText>Help using Jubilant</SiteText></h1>
           <p className="mt-2 max-w-prose leading-6 text-slate-200"><SiteText>Find help with dues, payments, accessibility and your member account.</SiteText></p>
         </header>
-        <Link href="/help/accessibility" className="btn btn-outline mt-5"><SiteText>Accessibility</SiteText></Link>
+        
         <MemberWelcomeGuide memberId={user.id} />
         <section aria-labelledby="help-questions" className="panel mt-5 p-4 sm:p-6">
           <h2 id="help-questions" className="mb-3 text-2xl"><SiteText>Common questions</SiteText></h2>

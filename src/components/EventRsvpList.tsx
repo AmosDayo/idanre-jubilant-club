@@ -16,6 +16,17 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp,mee
   const [error, setError] = useState("");
   const [view,setView]=useState("agenda"),[period,setPeriod]=useState("upcoming"),[query,setQuery]=useState(""),[month,setMonth]=useState(watDay(initialNow).slice(0,7)),[day,setDay]=useState(""),[now,setNow]=useState(Date.parse(initialNow));
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(timer);},[]);
+  useEffect(()=>{
+    const openEvent=()=>{
+      const hash=window.location.hash;
+      if(!hash.startsWith("#event-"))return;
+      const target=events.find(e=>"event-"+e.id===hash.slice(1));
+      if(!target)return;
+      setView("agenda");setQuery("");setDay("");setPeriod(Date.parse(target.event_date)<Date.now()?"past":"upcoming");
+      requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("event-"+target.id)?.scrollIntoView({block:"start"})));
+    };
+    openEvent();window.addEventListener("hashchange",openEvent);return()=>window.removeEventListener("hashchange",openEvent);
+  },[events]);
   const items=visibleSchedule(events,meetings,{past:period==="past",query,month:view==="calendar"?month:"",day:view==="calendar"?day:"",now});
   const monthItems=visibleSchedule(events,meetings,{past:period==="past",query,month,now});
   useEffect(()=>{if(!savingId)setRsvps(responses);},[responses]);

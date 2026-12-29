@@ -10,7 +10,6 @@ import {
   UserRound,
   IdCard,
   Receipt,
-  Settings,
   CalendarDays,
   Handshake,
   ShieldCheck,
@@ -345,7 +344,7 @@ export default async function MemberDetailPage({
                 }}
               />
               <Link
-                href="/dashboard/settings"
+                href="/dashboard/settings#account-profile"
                 className="text-sm font-semibold text-emerald-800 underline underline-offset-4"
               >
                 Profile settings
@@ -353,7 +352,7 @@ export default async function MemberDetailPage({
             </div>
           )}
 
-          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/payments",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt},{label:"Edit profile",href:"/dashboard/settings",Icon:Settings}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
+          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/ledger#submit-payment",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
           {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/members"><UserRound size={20}/>Manage membership</Link><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
           {isOwn&&activeMember&&officialNumber&&<section id="membership-card" className="profile-card-section panel mt-5 p-5"><h2 className="serif text-2xl">Membership identification</h2><MemberCard id={id} name={member.full_name} number={officialNumber} position={clubPosition}/></section>}
           <section

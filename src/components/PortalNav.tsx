@@ -299,7 +299,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       const db = createClient();
       const [docs, events, news, people, meetings] = await Promise.all([
         db.from("club_resources").select("title,category"),
-        db.from("events").select("title").is("cancelled_at", null),
+        db.from("events").select("id,title").is("cancelled_at", null),
         db.from("announcements").select("title"),
         db.from("member_directory").select("id,full_name,club_position").ilike("full_name", "%" + term.replace(/[%_]/g,"") + "%").limit(10),
         db.rpc("portal_topics"),
@@ -307,8 +307,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       const matches: string[][] = [];
       for (const r of docs.data || [])
         matches.push([r.title, "/resources?q=" + encodeURIComponent(r.title)]);
-      for (const r of events.data || []) matches.push([r.title, "/events"]);
-      for (const r of news.data || []) matches.push([r.title, "/updates"]);
+      for (const r of events.data || []) matches.push([r.title, "/events#event-" + r.id]);
+      for (const r of news.data || []) matches.push([r.title, "/updates?q=" + encodeURIComponent(r.title)]);
       for (const r of people.data || [])
         matches.push([r.full_name + (r.club_position ? " · " + displayClubPosition(r.club_position) : ""), "/members/" + r.id]);
       for (const r of meetings.data || [])
@@ -408,7 +408,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const suggestions = Array.from(new Map(
     [...searchLinks, ...searchHits]
       .filter(({ label, display }) => label?.toLowerCase().includes(searchTerm) || display?.toLowerCase().includes(searchTerm))
-      .map(item => [item.label + "|" + item.href, item]),
+      .map(item => [item.href, item]),
   ).values()).slice(0, 12);
   const crumb = activeTabs.find(([,href])=>exactCurrent(href))?.[0] || links.find(([,href])=>exactCurrent(href))?.[0] || (path.startsWith("/members/") ? "Member profile" : path.startsWith("/dashboard/ledger/") ? "Payment receipt" : path.split("/").pop()?.replaceAll("-"," "));
   const groupLanding = activeGroup ? groups[activeGroup]?.[0] : undefined;

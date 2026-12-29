@@ -53,3 +53,19 @@
     :is(.btn,.contribution-submit,.payment-review-primary,.payment-review-secondary) { border: 1px solid ButtonText !important; }
   }
 }
+
+/* Consistency v5: shared semantic treatment for existing workspace components.
+   Leave specialised layouts, financial tables, public photo overlays and the viewport dock intact. */
+@media screen{
+ body:has(.ijc-nav) :is(main,.admin-workspace) :is(.fo-box,.fs-panel,.md-panel,.es-panel,.prefs-group,.profile-metric,.dp-card,.mx-panel,.acct-panel){
+  border-radius:var(--ijc-card-radius);box-shadow:var(--ijc-shadow);min-width:0
+ }
+ body:has(.ijc-nav) :is(main,.admin-workspace) :is(.fo-banner,.md-hero,.es-hero,.dp-hero,.mx-hero,.acct-hero,.profile-identity){border-radius:var(--ijc-banner-radius)}
+ body:has(.ijc-nav) :is(main,.admin-workspace) :is(.btn,.field){min-height:var(--ijc-touch)}
+ body:has(.ijc-nav) :is(main,.admin-workspace) :is(.btn,.field,.premium-panel,.panel){overflow-wrap:anywhere}
+ body:has(.ijc-nav) main :is(h1,h2,h3){overflow-wrap:anywhere}
+ @media(max-width:1049px){
+  body:has(.ijc-nav) :is(main,.admin-workspace) :is(.btn,.field){max-width:100%}
+  body:has(.ijc-nav) :is(main,.admin-workspace) .btn{white-space:normal;line-height:1.35}
+ }
+}

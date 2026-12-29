@@ -35,7 +35,8 @@ import "./finance-premium.css";
 import "./ledger-posting.css";
 import "./ledger-operations.css";
 import Overview from "./Overview";
-import FinanceAssurance from "@/components/FinanceAssurance";
+import {FinancialReports,FinancialLedger,InvestmentPortfolio} from "./FinanceSuite";
+import "./finance-suite.css";
 import Refunds from "./Refunds";
 import WelfareFund from "./WelfareFund";
 
@@ -92,7 +93,7 @@ const postingTypes: Record<string, string[]> = {
   billing: ["Dues", "Levy"],
   investments: ["Investment", "Interest", "Redemption"],
 };
-export default function Finance({ section, postingOnly=false, reconciliation }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode }) {
+export default function Finance({ section, postingOnly=false, reconciliation, initialReport }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode; initialReport?: string }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
   const [postingPeople,setPostingPeople]=useState<Snapshot["people"]>([]);
@@ -112,6 +113,8 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
     [mine, personal] = useState(false);
   const [transactionType, setTransactionType] = useState("");
   const [page, setPage] = useState(0);
+  const [investmentOperationsOpen,setInvestmentOperationsOpen]=useState(false);
+  useEffect(()=>{if(section!=="investments")return;const openFromHash=()=>{if(location.hash==="#ledger-entry")setInvestmentOperationsOpen(true);};openFromHash();window.addEventListener("hashchange",openFromHash);return()=>window.removeEventListener("hashchange",openFromHash);},[section]);
   const [kind, pick] = useState(allowedKinds[0]),
     [notice, say] = useState(""),
     [factor, enrol] = useState({ id: "", secret: "" });
@@ -242,16 +245,10 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
         (!mine || e.member === data.me),
     )
     .sort((a, b) => b.day.localeCompare(a.day) || b.seq - a.seq);
-  const portfolio = loans.filter(
-    (e) => e.day.startsWith(period) && matches(e.note),
-  );
   const movement=cashMovement(list.filter(e=>!reversed.has(e.seq)));
   const flow = (_rows: typeof entries, dir: number) => dir===1?movement.inflows:movement.outflows;
-  const start = period.length === 4 ? period + "-01-01" : period + "-01";
-  const opening = sum(
-    entries.filter((e) => e.day < start),
-    cash,
-  );
+
+
   const report = isDues
     ? [
         ["Member", "Billing month", "Charged", "Paid", "Outstanding", "Status"],
@@ -264,30 +261,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
           b.paid === b.due ? "Paid" : b.paid ? "Partial" : "Unpaid",
         ]),
       ]
-    : tab === "Investments"
-      ? [
-          [
-            "Investment",
-            "Start",
-            "Maturity",
-            "Annual %",
-            "Principal",
-            "Remaining",
-            "Interest received",
-            "Original projection",
-          ],
-          ...portfolio.map((e) => [
-            e.note,
-            e.day,
-            e.maturity!,
-            e.rate!,
-            e.amount,
-            e.balance / 100,
-            e.received / 100,
-            e.projected / 100,
-          ]),
-        ]
-      : [
+    : [
           [
             "ID",
             "Effective date",
@@ -476,7 +450,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
     ? entries.filter(entry => entry.day > closedThrough)
     : entries;
   return (
-    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(["Manage","Refunds","Reports"].includes(tab)?" finance-task-workspace":"")+(isLedgerOperations?" ledger-operations":"")} id={postingOnly?undefined:"main-content"}>
+    <Container className={"fin finance-premium"+(postingOnly?" lp-embedded-container":"")+(["Manage","Refunds","Reports"].includes(tab)?" finance-task-workspace":"")+(isLedgerOperations?" ledger-operations":"")+(!postingOnly&&["Reports","Transactions","Audit","Investments"].includes(tab)?" finance-suite-v3":"")} id={postingOnly?undefined:"main-content"}>
       {error && <div role="alert" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">{error}</div>}
       <div className={"wrap"+(postingOnly?" lp-embedded":"")}>
         {!postingOnly && <p className="fm-print-mode">OFFICIAL financial report</p>}
@@ -491,12 +465,12 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
             </Link>
           </header>
         )}
-        {!postingOnly&&!isLedgerOperations&&!["Overview","Refunds"].includes(tab) && (
+        {!postingOnly&&!isLedgerOperations&&!["Overview","Refunds","Investments"].includes(tab) && (
           <section className="finance-page-hero" aria-labelledby="finance-hero-title">
             <div className="finance-hero-copy">
 
-              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab}</h1>
-              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Reports:"Review and export cash statements.",Investments:"Monitor principal, returns and maturity dates.",Audit:"Review the complete posting and reversal history.",Manage:"Record income, reconcile the bank balance, and correct ledger entries.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
+              <h1 id="finance-hero-title">{tab==="Members"?(section==="mine"?"My statement":section==="register"?"Financial register":"Member statements"):tab==="Manage"?"Ledger operations":tab==="Audit"?"Audit trail":tab==="Outstanding"?"Outstanding balances":tab==="Reports"?"Financial reports":tab==="Transactions"?"Financial ledger":tab==="Investments"?"Investment portfolio":tab}</h1>
+              <p>{({Members:"View individual balances and the financial register.",Transactions:"Track posted income, expenses and member payments.",Dues:"Monitor monthly dues and levies.",Outstanding:"Identify unpaid member balances.",Reports:"Financial performance, position and assurance.",Investments:"Monitor recorded principal, realised interest and maturities.",Audit:"Review the complete posting and reversal history.",Manage:"Record income, reconcile the bank balance, and correct ledger entries.",Refunds:"Request, approve and record member refunds."} as Record<string,string>)[tab]}</p>
               <div className="finance-hero-meta"><span role="status"><RefreshCw size={14} aria-hidden="true"/>{error?"Reconnecting":live?"Live updates":"Automatic updates · 30s"}</span><span>{data.events.length?"Last ledger entry · "+dateTime(data.events[0].created_at):"No records posted yet"}</span></div>
             </div>
             <div className="finance-hero-emblem" aria-hidden="true"><Landmark size={36}/></div>
@@ -512,12 +486,16 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
             live={live}
           />
         ) : tab === "Reports" ? (
-          <>{reconciliation}<FinanceAssurance data={data} unavailable={Boolean(error)}/><Statements entries={entries} /></>
+          <FinancialReports data={data} budgets={budgets} unavailable={Boolean(error)} reconciliation={reconciliation} initialReport={initialReport}/>
+        ) : tab === "Transactions" || tab === "Audit" ? (
+          <FinancialLedger data={data} audit={tab==="Audit"} stale={Boolean(error)}/>
+        ) : tab === "Investments" ? (
+          <InvestmentPortfolio data={data} stale={Boolean(error)} canOperate={secretary}/>
         ) : tab === "Refunds" ? (
           <Refunds data={data} entries={entries} onChanged={refresh} paused={!!error}/>
         ) : tab !== "Manage" ? (
           <>
-            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:tab==="Investments"?[["Investments",String(portfolio.length)],["Principal outstanding",money(portfolio.reduce((n,l)=>n+l.balance,0))],["Interest received",money(portfolio.reduce((n,l)=>n+l.received,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
+            <section className="pd-kpis" aria-label="Filtered ledger summary">{(isDues?[["Billing records",String(dueRows.length)],["Charged",money(dueRows.reduce((n,b)=>n+b.due,0))],["Paid",money(dueRows.reduce((n,b)=>n+b.paid,0))],["Outstanding",money(dueRows.reduce((n,b)=>n+b.due-b.paid,0))]]:[["Records",String(list.length)],["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]]).map(([label,v])=><div className="pd-kpi" key={label}><small>{label}</small><strong>{v}</strong></div>)}</section>
             <div id="contributions" className="controls portal-filterbar">
               <input
                 type="search"
@@ -555,7 +533,7 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                   <option>Unpaid</option>
                 </select>
               )}
-              {tab !== "Investments" && (
+              {(
                 <label>
                   <input
                     type="checkbox"
@@ -575,51 +553,6 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                 Print / PDF
               </button>
             </div>
-            {tab === "Transactions" && (
-              <article className="finance-cash-summary">
-                {tab === "Transactions" &&
-                  !mine &&
-                  !q.trim() &&
-                  !transactionType &&
-                  /^\d{4}(-(?:0[1-9]|1[0-2]))?$/.test(period) && (
-                    <p>
-                      {period} · Opening cash {money(opening)} · Closing cash{" "}
-                      {money(opening + sum(list, cash))}
-                    </p>
-                  )}
-                <div className="finance-summary-grid">{[["Cash inflows",money(flow(list,1))],["Cash outflows",money(flow(list,-1))],["Net cash movement",money(movement.net)]].map(([label,amount])=><div key={label}><span>{label}</span><strong>{amount}</strong></div>)}</div>
-              </article>
-            )}
-            {tab === "Investments" ? (
-              <div className="finance-investments-grid">
-                {portfolio.map((e) => (
-                  <article key={e.seq}>
-                    <small>
-                      #{e.seq} · {e.day} → {e.maturity}
-                    </small>
-                    <h3>{e.note}</h3>
-                    <strong>{money(e.balance)}</strong>
-                    <p>
-                      {!e.balance
-                        ? "Redeemed"
-                        : e.maturity! <= today()
-                          ? "Matured"
-                          : Math.round(
-                              (Date.parse(e.maturity!) - Date.parse(today())) /
-                                86400000,
-                            ) + " days remaining"}{" "}
-                      · {e.rate}% annual
-                    </p>
-                    <p>
-                      Original principal {money(value(e))} · Projected maturity{" "}
-                      {money(e.projected)} (simple, actual/365 before
-                      withdrawals)
-                    </p>
-                    <p>Interest received {money(e.received)}</p>
-                  </article>
-                ))}
-              </div>
-            ) : (
               <>
               <div className="scroll finance-table">
                 <table>
@@ -653,14 +586,14 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
                 </div>
               )}
               </>
-            )}
-            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${tab==="Investments"?"investments":isDues?"billing records":"transactions"} recorded.`}</p>}
+            {report.length === 1 && <p className="panel p-6 text-center" role="status">{error?"Records unavailable.":q||period||status||mine||transactionType?"No records match the selected filters.":`No official ${isDues?"billing records":"transactions"} recorded.`}</p>}
           </>
         ) : null}
         {tab === "Manage" && !secretary && data.admin && <article><Link href="/admin/roles">Manage Financial Secretary appointment in Roles & Permissions →</Link></article>}
         {(tab === "Manage" || tab==="Investments") && secretary && (
           <div className="manage-workspace">
-            <article className="manage-entry lp-workspace" id="ledger-entry">
+            {tab==="Investments"&&<button type="button" className="fs-operation-toggle" aria-expanded={investmentOperationsOpen} aria-controls="ledger-entry" onClick={()=>setInvestmentOperationsOpen(v=>!v)}>{investmentOperationsOpen?"Hide investment operations":"Open investment operations"}</button>}
+            <article hidden={tab==="Investments"&&!investmentOperationsOpen} className="manage-entry lp-workspace" id="ledger-entry">
               {isLedgerOperations ? (
                 <header className="ledger-entry-heading">
                   <div><h2>New ledger entry</h2></div>
@@ -971,91 +904,3 @@ export default function Finance({ section, postingOnly=false, reconciliation }: 
   );
 }
 
-function Statements({ entries }: { entries: Snapshot["events"] }) {
-  const [year, setYear] = useState(today().slice(0, 4)),
-    [month, setMonth] = useState("");
-  const period = year + (month ? "-" + month : "");
-  const rows = entries.filter((e) => e.day.startsWith(period));
-  const opening = sum(
-    entries.filter((e) => e.day < period),
-    cash,
-  );
-  const amounts: [string, number][] = [
-    ["Opening cash", opening],
-    ...[
-      "Opening",
-      "Income",
-      "Payment",
-      "Interest",
-      "Expense",
-      "Refund",
-      "Investment",
-      "Redemption",
-    ].map((k): [string, number] => [
-      k === "Opening" ? "Opening balance entered" : k,
-      sum(
-        rows.filter((e) => e.kind === k),
-        cash,
-      ),
-    ]),
-    ["Closing cash", opening + sum(rows, cash)],
-  ];
-  const years = Array.from(
-    new Set([today().slice(0, 4), ...entries.map((e) => e.day.slice(0, 4))]),
-  )
-    .sort()
-    .reverse();
-  return (
-    <article>
-      <div className="controls">
-        <select
-          aria-label="Statement year"
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-        >
-          {years.map((y) => (
-            <option key={y}>{y}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Statement month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-        >
-          <option value="">Full year</option>
-          {Array.from({ length: 12 }, (_, i) => (
-            <option key={i} value={String(i + 1).padStart(2, "0")}>
-              {new Date(2020, i, 1).toLocaleString("en", { month: "long" })}
-            </option>
-          ))}
-        </select>
-        <button
-          onClick={() =>
-            download(
-              [
-                ["Period", "Cash movement", "NGN"],
-                ...amounts.map(([k, v]) => [period, k, v / 100]),
-              ],
-              "official-"+period,
-            )
-          }
-        >
-          Excel CSV
-        </button>
-        <button onClick={() => window.print()}>Print / PDF</button>
-      </div>
-      <h3>OFFICIAL · Cash statement · {period}</h3>
-      <p>Shared ledger only. Outflows appear as negative amounts.</p>
-      {amounts.map(([k, v]) => (
-        <div
-          key={k}
-          className="flex justify-between border-b border-slate-200 py-3"
-        >
-          <span>{k}</span>
-          <b>{money(v)}</b>
-        </div>
-      ))}
-      <p>{rows.length} ledger entries in this period</p>
-    </article>
-  );
-}

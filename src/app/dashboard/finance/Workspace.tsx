@@ -61,7 +61,7 @@ export default async function FinancePage({
         </p>
       )}
       <RoleNavigation role={data.role} userId={user.id} />
-      <Finance key={section} section={section} reconciliation={reconciliation} />
+      <Finance key={section} section={section} reconciliation={reconciliation} initialReport={reconciliationPeriod&&reconciliation?"reconciliation":undefined} />
     </>
   );
 }

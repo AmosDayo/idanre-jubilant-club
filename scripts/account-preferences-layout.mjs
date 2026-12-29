@@ -3,7 +3,7 @@ import {chromium} from "playwright";
 import {createRequire} from "node:module";
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join,resolve} from "node:path";
+import {join} from "node:path";
 import assert from "node:assert/strict";
 const require=createRequire(import.meta.url),read=p=>readFileSync(p,"utf8"),tmp=mkdtempSync(join(tmpdir(),"ijc-settings-")),bundle=join(tmp,"fixture.js"),results=[];
 const fixture=String.raw`
@@ -20,7 +20,7 @@ const stubs={
  "next/link":'import React from "react";export default function Link({children,...props}){return <a {...props}>{children}</a>}',
  "next/image":'import React from "react";export default function Image({fill,sizes,...props}){return <img {...props}/>}',
  "next/navigation":'export function redirect(){throw Error("Unexpected redirect")}export function useRouter(){return {refresh(){}}}',
- "@/components/RoleNavigation":'import React from "react";export default function RoleNavigation(){return <div className={"ijc-nav"+(document.documentElement.dataset.fixtureDark==="true"?" night":"")}/ >}',
+ "@/components/RoleNavigation":'import React from "react";export default function RoleNavigation(){return <div className={"ijc-nav"+(document.documentElement.dataset.fixtureDark==="true"?" night":"")}/>}',
  "@/components/ClubMark":'import React from "react";export default function ClubMark(){return <span aria-hidden="true">IJC</span>}',
  "@/lib/supabase/client":fixture,"@/lib/supabase/server":fixture,"@/lib/supabase/avatars":fixture
 };
@@ -42,7 +42,7 @@ try{
      const privacy=page.locator("#account-privacy");await privacy.locator("summary").first().waitFor();
      await page.waitForFunction(()=>document.querySelector("#account-privacy")?.open===true);
      const photo=page.getByRole("switch",{name:/Profile photograph/});await photo.waitFor();
-     await photo.click();await page.waitForFunction(()=>window.fixture.profile.share_avatar===true);assert.equal(await photo.isChecked(),true);
+     await photo.click();await page.waitForFunction(()=>window.fixture.profile.share_avatar===true);await page.waitForFunction(()=>document.querySelector('#account-privacy input[role="switch"]')?.checked===true);
      await page.evaluate(()=>window.fixture.rejectNext=true);await photo.click();await page.getByRole("alert").filter({hasText:"Could not confirm"}).waitFor();assert.equal(await photo.isChecked(),true);
      const birthday=page.getByRole("switch",{name:/Birthday sharing/});await birthday.waitFor();await birthday.click();await page.waitForFunction(()=>window.fixture.birthday.sharing===true);assert.equal(await page.evaluate(()=>window.fixture.birthday.notices),true);
      assert.equal(await page.getByRole("switch",{name:/Birthday & celebration alerts/}).count(),0);

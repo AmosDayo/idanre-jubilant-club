@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const r=p=>readFileSync(p,"utf8");
+const profile=r("src/app/members/[id]/page.tsx"),chart=r("src/app/dashboard/finance/IncomeExpenseChart.tsx"),overview=r("src/app/dashboard/finance/Overview.tsx"),settings=r("src/components/AccountSettingsPanel.tsx"),css=r("src/app/portal-design.css");
+assert.match(profile,/isOwn&&<div id="profile-settings"/);
+assert.match(profile,/canViewPrivate = isAdmin \|\| isOwn/);
+assert.match(profile,/className="profile-metrics"/);
+assert.match(overview,/onSelect=\{m=>period\(year,month===m\?"":m\)\}/);
+assert.match(chart,/money\(detail\.income\)/);
+assert.match(chart,/money\(detail\.expense\)/);
+assert.match(chart,/disabled=\{disabled\}/);
+assert.match(chart,/aria-pressed=\{isSelected\}/);
+assert.equal((settings.match(/<ChevronDown\b/g)||[]).length,1);
+assert.match(settings,/data-disclosure-icon="custom"/);
+assert.match(css,/summary\[data-disclosure-icon=custom\]::after\{content:none!important;display:none!important\}/);
+console.log("Premium interface 4.0 source contracts passed.");

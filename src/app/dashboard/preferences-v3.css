@@ -3,3 +3,9 @@
 @media(max-width:760px){.prefs-page .prefs-shell{gap:12px}.prefs-page{padding:12px max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) 24px}.prefs-row,.prefs-channel{gap:9px;padding:12px;min-height:68px}.prefs-icon{width:36px;height:36px}.prefs-group>h2{padding:12px 12px 8px}.prefs-body{padding:0 12px 12px}.prefs-page .prefs-hero .nc-hero-actions{width:100%}.prefs-page .prefs-hero .acct-hero-link{justify-content:center;width:100%}.prefs-copy small{font-size:.78rem}.prefs-state{font-size:.68rem;padding:4px 5px}.prefs-nested{padding-inline:8px}}
 @media(max-width:350px){.prefs-channel{gap:7px}.prefs-icon{width:32px;height:32px}.prefs-copy strong{font-size:.87rem}.prefs-switch{gap:8px}.prefs-row{flex-wrap:wrap}.prefs-row .prefs-state{white-space:normal}.prefs-nested{padding-inline:6px}}
 @media(forced-colors:active){.prefs-switch input[type=checkbox]{appearance:auto!important}.prefs-switch input[type=checkbox]::after{display:none}.prefs-row,.prefs-group,.prefs-icon{border-color:CanvasText}}@media(prefers-reduced-motion:reduce){.prefs-page *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Use the component chevron exactly once and retain the compact settings-row layout. */
+body:has(.ijc-nav) main .prefs-disclosure>summary.prefs-row{gap:12px;align-items:center;min-height:68px;padding:14px 16px!important;border-radius:0!important;border-top:1px solid var(--ijc-divider)!important}
+body:has(.ijc-nav) main .prefs-disclosure>summary.prefs-row::after{content:none!important;display:none!important}
+.prefs-disclosure>summary .prefs-chevron{flex:none;margin-inline-start:auto;transition:transform .18s ease}
+@media(max-width:760px){body:has(.ijc-nav) main .prefs-disclosure>summary.prefs-row{padding:12px!important;gap:9px;flex-wrap:nowrap}.prefs-disclosure>summary .prefs-chevron{width:18px;height:18px}}

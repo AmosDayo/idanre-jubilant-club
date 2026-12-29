@@ -264,17 +264,17 @@ export default async function MemberDetailPage({
       </a>
       
       <RoleNavigation userId={user.id} role={viewer.role}/>
-      <main id="main-content" tabIndex={-1} className="member-profile-premium min-h-screen pb-24">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" tabIndex={-1} className="member-profile-premium profile-page min-h-screen">
+        <div className="profile-shell">
           <div className="profile-context"><Link href={isAdmin?"/admin/members":"/members"}><ArrowLeft size={17}/> {isAdmin?"Manage members":"Member directory"}</Link><span>{isOwn?"Your profile":isAdmin?"Administrator view":"Member profile"}</span></div>
           <section
             id="member-overview"
             tabIndex={-1}
-            className="profile-identity relative scroll-mt-6 overflow-hidden rounded-3xl p-6 text-white sm:p-10"
+            className="profile-identity"
           >
-            <div className="absolute -right-12 -top-20 h-72 w-72 rounded-full border border-white/10" />
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#d8bd76] bg-white/10 text-3xl text-[#e4cf98]">
+            <div className="profile-identity-ring" aria-hidden="true" />
+            <div className="profile-identity-row">
+              <div className="profile-avatar">
                 {avatarPreviewUrl ? (
                   <Image
                     src={avatarPreviewUrl}
@@ -287,56 +287,41 @@ export default async function MemberDetailPage({
                   (member.full_name || "Member").trim().split(/\s+/).slice(0,2).map(n=>n[0]?.toUpperCase()).join("")
                 )}
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-[#e0c77f]">
+              <div className="profile-identity-copy">
+                <span className="profile-kicker">IDANRE JUBILANT CLUB · MEMBER PROFILE</span>
+                <p className="profile-role">
                   <span className="club-position-badge">{clubPosition}</span>
                   {member.role === "admin" && <span className="ml-2 text-xs">Administrator access</span>}
                 </p>
-                <h1 className="serif mt-2 text-4xl sm:text-5xl">
+                <h1 className="profile-name">
                   {member.full_name || "Club member"}
                 </h1>
-                <div className="mt-3 flex flex-wrap gap-2"><span className="profile-status">{member.membership_status || "Pending"}</span>{officialNumber&&<span className="profile-status">ID · {officialNumber}</span>}</div>
-                <p className="mt-3 text-white/85">
+                <div className="profile-badges"><span className="profile-status" data-active={["Active","Dues Paid"].includes(member.membership_status)}><ShieldCheck size={15} aria-hidden="true"/>{member.membership_status || "Pending"}</span>{officialNumber&&<span className="profile-status"><IdCard size={15} aria-hidden="true"/>ID · {officialNumber}</span>}</div>
+                <p className="profile-meta">
                   {member.occupation || "Idanre Jubilant Club"}
                   {member.join_date
                     ? ` · Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}`
                     : ""}
                 </p>
               </div>
+              {isOwn&&<div id="profile-settings" className="profile-hero-actions"><Link href="/dashboard/settings#account-profile" className="profile-edit"><UserRound size={17} aria-hidden="true"/>Edit profile</Link></div>}
             </div>
             {member.bio && (
-              <p className="relative mt-7 max-w-3xl leading-7 text-white/90">
+              <p className="profile-bio">
                 {member.bio}
               </p>
             )}
             {!canViewPrivate && (
-              <p className="relative mt-5 text-sm text-white/85">
+              <p className="profile-visibility">
                 Official records are visible to active members. Photos,
                 occupation and introductions are optional.
               </p>
             )}
           </section>
 
-          {isOwn && (
-            <div
-              id="profile-settings"
-              className="panel mt-5 p-5 flex scroll-mt-6 flex-wrap items-center gap-4"
-            >
-              <Link
-                href="/dashboard/settings#account-profile"
-                className="btn btn-outline"
-              >
-                Edit personal information
-              </Link>
-            </div>
-          )}
-
-          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/ledger#submit-payment",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
-          {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
-          {isOwn&&activeMember&&officialNumber&&<section id="membership-card" className="profile-card-section panel mt-5 p-5"><h2 className="serif text-2xl">Membership identification</h2><MemberCard id={id} name={member.full_name} number={officialNumber} position={clubPosition}/></section>}
           <section
             aria-label="Member engagement summary"
-            className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="profile-metrics"
           >
             <Summary
               icon={<ShieldCheck />}
@@ -372,9 +357,12 @@ export default async function MemberDetailPage({
             />
           </section>
 
+          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/ledger#submit-payment",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
+          {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
+          {isOwn&&activeMember&&officialNumber&&<section id="membership-card" className="profile-card-section panel mt-5 p-5"><h2 className="serif text-2xl">Membership identification</h2><MemberCard id={id} name={member.full_name} number={officialNumber} position={clubPosition}/></section>}
           <nav
             aria-label="Member profile sections"
-            className="profile-section-nav mt-6 flex gap-2 overflow-x-auto rounded-2xl p-2"
+            className="profile-section-nav"
           >
             <a
               href="#member-overview"
@@ -418,18 +406,18 @@ export default async function MemberDetailPage({
 
           {activeMember&&<section id="responsibilities" className="panel mt-6 p-5 profile-responsibilities"><div className="eyebrow">Club position</div><h2 className="serif text-2xl mt-2">{clubPosition}</h2>{duties?<><p className="mt-2">{duties.description}</p><ul className="mt-3 space-y-2 list-disc pl-5">{String(duties.duties).split(/[;\n]+/).map(d=>d.trim()).filter(Boolean).map((d,i)=><li key={i}>{d}</li>)}</ul><p className="mt-3 text-sm">Reports to: {duties.reports_to||"Not specified"}</p></>:<p className="mt-2">Responsibilities have not been recorded for this position.</p>}<Link href="/dashboard/office/officers" className="btn btn-outline mt-4">View club leadership</Link></section>}
           {activeMember&&<Accountability id={id}/>}
-          <div className="mt-6 grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
+          <div className="profile-detail-grid">
             {canViewPrivate && (
               <section
                 id="member-details"
                 tabIndex={-1}
-                className="panel scroll-mt-24 p-6"
+                className="panel profile-personal scroll-mt-24 p-6"
               >
                 <div className="eyebrow">Private information</div><h2 className="serif mt-2 text-2xl">Personal details</h2><p className="mt-2 text-sm">Only you and authorised administrators can see these details.</p><div className="mt-5">
                   <h3 className="text-sm font-semibold text-[#102b3f]">
                     Private member information
                   </h3>
-                  <dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
+                  <dl className="profile-fields">
                     {memberDetails.map(([label, value]) => (
                       <div key={label}>
                         <dt className="text-xs text-slate-500">{label}</dt>
@@ -587,12 +575,9 @@ function Summary({
   value: string;
 }) {
   return (
-    <div className="panel p-5">
-      <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>{label}</span>
-        <span className="text-[#075e4b]">{icon}</span>
-      </div>
-      <div className="serif mt-4 text-2xl text-[#102b3f]">{value}</div>
-    </div>
+    <article className="profile-metric">
+      <span className="profile-metric-icon" aria-hidden="true">{icon}</span>
+      <div className="profile-metric-copy"><span>{label}</span><strong>{value || "Not recorded"}</strong></div>
+    </article>
   );
 }

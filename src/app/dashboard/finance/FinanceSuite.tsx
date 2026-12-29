@@ -3,7 +3,7 @@ import {useState,type ReactNode} from "react";
 import Link from "next/link";
 import {ArrowDownLeft,ArrowUpRight,Landmark,Wallet,FileText,CalendarDays,Download,Printer,Search,ChevronDown,ShieldCheck} from "lucide-react";
 import {cash,money,today,value,ledger,position,download,type Snapshot,type Entry} from "./ledger";
-import {cashStatement,filterLedger,entryStatus,investmentPosition} from "./suite-model";
+import {cashStatement,filterLedger,entryStatus,investmentPosition,emptyLedgerFilters,operatingCategories,type LedgerFilters} from "./suite-model";
 import FinanceAssurance from "@/components/FinanceAssurance";
 
 const dateTime=(s:string)=>new Date(s).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+" WAT";
@@ -35,15 +35,15 @@ export function FinancialReports({data,budgets,unavailable,reconciliation,initia
  {panel==="assurance"&&<FinanceAssurance data={data} unavailable={unavailable} view="assurance"/>}
  </div>;
 }
-const emptyFilters={q:"",from:"",to:"",kind:"",member:"",status:""};
-export function FinancialLedger({data,audit,stale}:{data:Snapshot;audit:boolean;stale:boolean}){
- const [filters,setFilters]=useState(emptyFilters),[page,setPage]=useState(0),[advanced,setAdvanced]=useState(false);
- const result=filterLedger(data,audit,filters),base=audit?data.events:ledger(data).live,types=[...new Set(base.map(e=>e.kind))].sort(),pages=Math.max(1,Math.ceil(result.rows.length/20)),current=Math.min(page,pages-1);
+const emptyFilters=emptyLedgerFilters;
+export function FinancialLedger({data,audit,stale,initialFilters=emptyFilters}:{data:Snapshot;audit:boolean;stale:boolean;initialFilters?:LedgerFilters}){
+ const [filters,setFilters]=useState(initialFilters),[page,setPage]=useState(0),[advanced,setAdvanced]=useState(Boolean(initialFilters.kind||initialFilters.from||initialFilters.to));
+ const result=filterLedger(data,audit,filters),base=audit?data.events:ledger(data).live,types=[...new Set([...operatingCategories,...base.map(e=>e.kind),...(filters.kind?[filters.kind]:[])])],pages=Math.max(1,Math.ceil(result.rows.length/20)),current=Math.min(page,pages-1);
  const update=(key:keyof typeof filters,v:string)=>{setFilters(f=>({...f,[key]:v}));setPage(0);};
  const status=(e:Entry)=>entryStatus(e,result.reversed);
  const exportRows=()=>download([["Reference","Effective date","Type","Description","Member","Billing period","Amount NGN","Original cash change NGN","Related reference","Recorded by","Posted at","Status"],...result.rows.map(e=>["IJC-"+e.seq,e.day,e.kind,e.note,e.person||"",e.period||"",e.amount,cash(e)/100,e.target||"",e.author,dateTime(e.created_at),status(e)])],"official-"+(audit?"audit":"transactions"));
  return <div className="fs-stack">
- <div className="fs-switches fs-no-print" role="navigation" aria-label="Ledger views"><Link aria-current={!audit?"page":undefined} href={root+"transactions"}>Transactions</Link><Link aria-current={audit?"page":undefined} href={root+"audit"}>Audit trail</Link>{data.verified&&(data.admin||data.me===data.secretary)&&<Link href={root+"manage"}>Ledger operations <ArrowUpRight size={14}/></Link>}</div>
+
  <Metrics items={[{label:"Matching records",value:result.rows.length,icon:FileText},{label:"Cash inflows",value:money(result.inflows),icon:ArrowDownLeft},{label:"Cash outflows",value:money(result.outflows),icon:ArrowUpRight},{label:"Net cash movement",value:money(result.net),icon:Wallet}]}/>
  <section className="fs-panel fs-stack"><div className="fs-heading"><h2>{audit?"Posting and reversal history":"Posted transactions"}</h2><Exports onExport={exportRows}/></div>
  <div className="fs-search-row fs-no-print"><label className="fs-search"><Search size={17}/><input type="search" aria-label="Search ledger" placeholder="Search transactions…" value={filters.q} onChange={e=>update("q",e.target.value)}/></label><button type="button" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>Filters <ChevronDown size={16}/></button><button type="button" onClick={()=>{setFilters(emptyFilters);setPage(0);}}>Reset</button></div>

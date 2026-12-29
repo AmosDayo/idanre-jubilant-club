@@ -10,7 +10,6 @@ import {
   UserRound,
   IdCard,
   Receipt,
-  Settings,
   CalendarDays,
   Handshake,
   ShieldCheck,
@@ -20,7 +19,6 @@ import { createClient } from "@/lib/supabase/server";
 import MemberProgressManager, {
   type ProgressEntry,
 } from "@/components/MemberProgressManager";
-import ProfileEditor from "@/components/ProfileEditor";
 import RoleNavigation from "@/components/RoleNavigation";
 import MemberCard from "@/components/MemberCard";
 import HistoricalReceipts, { type HistoricalReceipt as Contribution } from "@/components/HistoricalReceipts";
@@ -324,37 +322,17 @@ export default async function MemberDetailPage({
               id="profile-settings"
               className="panel mt-5 p-5 flex scroll-mt-6 flex-wrap items-center gap-4"
             >
-              <ProfileEditor
-                memberId={member.id}
-                initialAvatarPreviewUrl={avatarPreviewUrl}
-                initial={{
-                  full_name: member.full_name,
-                  phone: member.phone,
-                  bio: member.bio,
-                  occupation: member.occupation,
-                  home_address: member.home_address,
-                  avatar_url: member.avatar_url,
-                  date_of_birth: member.date_of_birth,
-                  gender: member.gender,
-                  marital_status: member.marital_status,
-                  nationality: member.nationality,
-                  state_of_origin: member.state_of_origin,
-                  local_government: member.local_government,
-                  emergency_contact_name: member.emergency_contact_name,
-                  emergency_contact_phone: member.emergency_contact_phone,
-                }}
-              />
               <Link
-                href="/dashboard/settings"
-                className="text-sm font-semibold text-emerald-800 underline underline-offset-4"
+                href="/dashboard/settings#account-profile"
+                className="btn btn-outline"
               >
-                Profile settings
+                Edit personal information
               </Link>
             </div>
           )}
 
-          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/payments",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt},{label:"Edit profile",href:"/dashboard/settings",Icon:Settings}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
-          {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/members"><UserRound size={20}/>Manage membership</Link><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
+          {isOwn && activeMember && <section className="profile-actions panel mt-5 p-5"><h2 className="serif text-2xl">Quick actions</h2><p>Manage your membership in a few taps.</p><div className="profile-action-grid">{[{label:"Submit a payment",href:"/dashboard/ledger#submit-payment",Icon:Wallet},{label:"My statement",href:"/dashboard/ledger",Icon:Receipt}].map(({label,href,Icon})=><Link key={href} href={href}><Icon size={20}/><span>{label}</span></Link>)}{officialNumber&&<a href="#membership-card"><IdCard size={20}/><span>Membership card</span></a>}</div></section>}
+          {isAdmin&&!isOwn&&<section className="panel mt-5 p-5 profile-actions"><h2 className="serif text-2xl">Membership administration</h2><div className="profile-action-grid"><Link href="/admin/roles"><ShieldCheck size={20}/>Manage officer roles</Link></div></section>}
           {isOwn&&activeMember&&officialNumber&&<section id="membership-card" className="profile-card-section panel mt-5 p-5"><h2 className="serif text-2xl">Membership identification</h2><MemberCard id={id} name={member.full_name} number={officialNumber} position={clubPosition}/></section>}
           <section
             aria-label="Member engagement summary"

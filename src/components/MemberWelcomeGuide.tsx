@@ -4,7 +4,7 @@ import Link from "next/link";
 import {readPreferences,preferenceEvent} from "@/lib/accessibility";
 const steps=[
  {en:["Check your dues","Your statement shows charges and payments already verified by the club."],yo:["Ṣàyẹ̀wò owó ẹgbẹ́ rẹ","Àkọsílẹ̀ rẹ fi owó tí o jẹ àti owó tí ẹgbẹ́ ti jẹ́rìí sí hàn."],href:"/dashboard/ledger"},
- {en:["Submit a payment","After paying by bank transfer, submit the date, reference and amount for verification."],yo:["Fi ẹ̀rí ìsanwó ránṣẹ́","Lẹ́yìn tí o bá san owó nípasẹ̀ báńkì, fi ọjọ́, nọ́mbà ìtọ́kasí àti iye owó ránṣẹ́."],href:"/dashboard/payments"},
+ {en:["Submit a payment","After paying by bank transfer, submit the date, reference and amount for verification."],yo:["Fi ẹ̀rí ìsanwó ránṣẹ́","Lẹ́yìn tí o bá san owó nípasẹ̀ báńkì, fi ọjọ́, nọ́mbà ìtọ́kasí àti iye owó ránṣẹ́."],href:"/dashboard/ledger#submit-payment"},
  {en:["Stay informed","Read club notifications and announcements."],yo:["Mọ ohun tó ń ṣẹlẹ̀","Ka àwọn ìfitónilétí àti ìkéde ẹgbẹ́."],href:"/dashboard/notifications"},
  {en:["Make the site easier to use","Open Accessibility to change text size and other display preferences."],yo:["Mú kí lílo ojúlé rọrùn","Yí ìwọ̀n ọ̀rọ̀ àti àwọn àṣàyàn ìrànlọ́wọ́ padà."],href:"/help/accessibility"}
 ];

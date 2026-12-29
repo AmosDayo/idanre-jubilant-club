@@ -7,7 +7,7 @@ export function safeNoticeHref(href){
   try{const url=new URL(href,"https://club.invalid");return url.origin==="https://club.invalid"?href:null;}catch{return null;}
 }
 export function presentation(item){
-  const href=safeNoticeHref(item.href)||"", title=String(item.title||"").toLowerCase(), type=String(item.type||"");
+  const rawHref=safeNoticeHref(item.href)||"", href=rawHref.replace(/^\/events\/([0-9a-f-]{36})$/i,"/events#event-$1"), title=String(item.title||"").toLowerCase(), type=String(item.type||"");
   let category="Announcements";
   if(type==="birthday"||type==="birthday_wish")return {category:"Birthdays & Celebrations",priority:"Informational",label:type==="birthday_wish"?"Read birthday wishes":"Celebrate with members",href};
   if(/^\/dashboard\/(?:payments|ledger|finance)(?:[/?#]|$)/.test(href)||/^\/admin\/(?:finance|payments)(?:[/?#]|$)/.test(href))category="Finance";

@@ -980,7 +980,7 @@ export default async function PublicSite({
             <Link href="/" className="serif public-footer-wordmark"><ClubMark size={44}/><span>Idanre Jubilant Club</span></Link>
             <p>Heritage, fellowship and service.</p>
             {info.crest?.startsWith("https://") && <div className="public-official-crest"><Image src={info.crest} alt="Club crest" width={44} height={44} unoptimized/><span><SiteText>Club crest</SiteText></span></div>}
-            {(contact || socialDestinations.length > 0) && (
+            {section !== "contact" && (contact || socialDestinations.length > 0) && (
               <nav aria-label="Email and social media" className="public-socials">
                 {contact && <PublicContactIconLink email={contact} />}
                 {socialDestinations.map(({ label, key, href }) => (
@@ -990,7 +990,7 @@ export default async function PublicSite({
             )}
           </div>
           <nav aria-label="Discover the club"><h2><SiteText>Discover</SiteText></h2>{publicNavigationLinks.filter(item=>["/club/about","/club/leadership","/club/projects","/club/events","/club/gallery","/club/finances"].includes(item.href)).map(item=><Link key={item.href} href={item.href}><SiteText>{item.label}</SiteText></Link>)}</nav>
-          <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link><a href="/ijc-public-guide.html"><SiteText>Public help guide</SiteText></a><InstallAppLink className="public-install-footer"/>{extra.filter(item=>!["/signup","/login","/privacy"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
+          <nav aria-label="Membership and support"><h2><SiteText>Membership</SiteText></h2><Link href="/club/membership"><SiteText>Membership information</SiteText></Link><Link href="/signup"><SiteText>Apply for membership</SiteText></Link><Link href="/login"><SiteText>Member sign in</SiteText></Link><Link href="/club/contact"><SiteText>Contact us</SiteText></Link><Link href="/privacy"><SiteText>Privacy policy</SiteText></Link><Link href="/help/accessibility"><SiteText>Accessibility</SiteText></Link><a href="/ijc-public-guide.html"><SiteText>Public help guide</SiteText></a><InstallAppLink className="public-install-footer"/>{extra.filter(item=>!["/","/signup","/login","/privacy","/club/membership","/club/contact","/help/accessibility","/install","/ijc-public-guide.html"].includes(item.href)).map(item=><a key={item.href} href={item.href}>{item.label}</a>)}</nav>
         </div><div className="public-footer-bottom">© {new Date().getFullYear()} Idanre Jubilant Club</div>
       </footer>
     </div>

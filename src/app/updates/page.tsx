@@ -28,7 +28,7 @@ export default async function MemberUpdatesPage({searchParams}:{searchParams:Pro
  {featured&&<article className="mx-feature"><span className="mx-kicker">LATEST ANNOUNCEMENT</span><h2>{featured.title}</h2><time dateTime={featured.published_at}>{format(featured.published_at)}</time><p>{featured.body}</p></article>}
  <section className="mx-panel mx-stack" aria-label="Announcement archive"><div className="mx-toolbar"><h2>{term?"Search results":"Announcement archive"}</h2><span className="mx-muted">{total} published · Page {page} of {pages}</span></div>
  {items.filter(item=>item.id!==featured?.id).map(item=><article className="mx-news" key={item.id}><span className="mx-kicker">CLUB ANNOUNCEMENT</span><h3>{item.title}</h3><time dateTime={item.published_at}>{format(item.published_at)}</time><details><summary>Read announcement <ArrowRight size={17}/></summary><p>{item.body}</p></details></article>)}
- {!items.length&&<div className="mx-empty"><Newspaper size={30}/><h3>{term?"No matching announcements":"No announcements published yet"}</h3>{term&&<Link className="mx-control" href="/updates">Clear search</Link>}</div>}
+ {!items.length&&<div className="mx-empty"><Newspaper size={30}/><h3>{term?"No matching announcements":"No announcements published yet"}</h3>{term&&<p>Change or clear the search above.</p>}</div>}
  <nav className="mx-toolbar" aria-label="Announcement archive pages">{page>1?<Link className="mx-control" href={href(page-1)}><ChevronLeft size={16}/>Previous</Link>:<span className="mx-muted">First page</span>}{page<pages?<Link className="mx-control" href={href(page+1)}>Next<ChevronRight size={16}/></Link>:<span className="mx-muted">Last page</span>}</nav>
  </section></div></main></>;
 }

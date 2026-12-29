@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
           <Mail size={17} aria-hidden="true"/>{loading ? "Sending reset link…" : "Send reset link"}
         </button>
       </form>
-      <p className="mt-7 text-center text-sm text-slate-500">Remember your password? <Link href="/login" className="font-semibold text-[#075e4b]">Sign in</Link></p>
+      
     </section>
   </main>;
 }

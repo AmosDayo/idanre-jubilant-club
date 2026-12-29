@@ -45,7 +45,7 @@ export default function ConfirmationRenewalPage(){
          <button className="btn btn-primary w-full !py-3" type="submit"><Mail size={17} aria-hidden="true"/>{state==="accepted"?"Try another confirmation request":"Send new confirmation link"}</button>
          <p className="text-xs leading-5 text-slate-500">For security, renewal attempts are limited to one every five minutes. Use the newest email.</p>
        </form>
-       <div className="mt-6 text-center text-sm"><Link href="/login" className="font-semibold text-[#075e4b]">Already confirmed? Sign in</Link></div>
+       
      </>}
    </section>
  </main>;

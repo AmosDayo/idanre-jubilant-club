@@ -22,7 +22,7 @@ export default async function NotificationsPage() {
     <a className="skip-link" href="#notification-title">Skip to notifications</a>
     <RoleNavigation userId={user.id} role={profile.data.role}/>
     <main id="main-content" tabIndex={-1} className="nc-page">
-      <NotificationsList userId={user.id} initial={inbox.data||[]} initialTotal={inbox.count??0} initialUnread={unread.count??0}/>
+      <NotificationsList admin={profile.data.role==="admin"} userId={user.id} initial={inbox.data||[]} initialTotal={inbox.count??0} initialUnread={unread.count??0}/>
     </main>
   </>;
 }

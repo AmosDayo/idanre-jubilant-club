@@ -80,7 +80,7 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
       </div>
       {invalid ? <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm">Choose valid dates. The From date must not be later than the To date.</p> :
         unavailable ? <p role="alert" className="panel p-4">Execution history unavailable. Automatic reconnection is enabled.</p> :
-        !rows.length ? <div className="premium-empty"><Workflow size={28}/><strong>{from || to ? "No executions match this date range." : "No monitored executions yet."}</strong>{(from || to) && <Link href={historyHref("", "")} className="underline">Clear date filter</Link>}</div> :
+        !rows.length ? <div className="premium-empty"><Workflow size={28}/><strong>{from || to ? "No executions match this date range." : "No monitored executions yet."}</strong>{(from || to) && <p>Reset the date filters above.</p>}</div> :
         <div className="overflow-hidden rounded-xl border border-current/10">
           <div className="ac-history-columns border-b border-current/10 bg-current/[0.04] px-4 py-3 text-xs font-semibold" aria-hidden="true">
             <span>Executed (WAT)</span><span>Workflow / source</span><span>Status</span><span>Duration</span><span/>

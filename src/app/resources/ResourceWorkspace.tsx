@@ -121,7 +121,7 @@ export async function ResourceWorkspace({
           <section className="club-workspace-empty">
             <FolderOpen size={28} aria-hidden="true" />
             <h3>{constitutionOnly ? "No constitution published yet" : q || category ? "No matching documents" : "No documents published yet"}</h3>
-            {!constitutionOnly && (q || category) && <Link className="btn btn-outline" href="/resources">Clear search</Link>}
+            {!constitutionOnly && (q || category) && <p>Change or reset the filters above.</p>}
           </section>
         )}
         {Array.from(groups.entries()).map(([name, items]) => (

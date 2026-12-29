@@ -53,8 +53,9 @@ export function InstallAppLink({className="",onNavigate}:{className?:string;onNa
  return <Link href="/install" className={className} onClick={onNavigate}><Download size={17} aria-hidden="true"/><span>Install app</span></Link>;
 }
 
-export default function InstallClubApp({dedicated=false}:{dedicated?:boolean}){
+export default function InstallClubApp({dedicated=false,compact=false}:{dedicated?:boolean;compact?:boolean}){
  const {ready,installed,available,busy,platform,notice,install}=useContext(InstallContext);
+ if(compact)return <div className="prefs-install"><strong>{!ready?"Checking installation…":installed?"App mode or installation accepted":"Install Jubilant"}</strong><p>{installed?"Open Jubilant from your home screen or launcher.":"Use the same secure club account in a standalone app window."}</p>{ready&&!installed&&available&&<button type="button" className="btn btn-primary" disabled={busy} onClick={()=>void install()}>{busy?"Opening…":"Install app"}</button>}{ready&&!installed&&!available&&<Link href="/install" className="acct-action">Installation instructions <Download size={16}/></Link>}{notice&&<p role="status">{notice}</p>}</div>;
  if(installed&&!dedicated)return null;
  return <section className={dedicated?"ijc-install-card":"panel p-4 my-4 ijc-install-card"} aria-labelledby={dedicated?"club-install-title":"club-settings-install-title"}>
   <div className="ijc-install-identity">

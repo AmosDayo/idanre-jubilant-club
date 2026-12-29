@@ -1,15 +1,15 @@
 "use client";
-import {useState,type FormEvent} from "react";
-import {Save} from "lucide-react";
+import {useState,useRef} from "react";
 import {createClient} from "@/lib/supabase/client";
-export default function EmailDeliveryPreference({memberId,initial}:{memberId:string;initial:boolean}){
- const [enabled,setEnabled]=useState(initial),[saved,setSaved]=useState(initial),[busy,setBusy]=useState(false),[status,setStatus]=useState<{ok:boolean;text:string}|null>(null);
- async function save(e:FormEvent<HTMLFormElement>){
- e.preventDefault();if(busy||enabled===saved)return;setBusy(true);setStatus(null);
+import PreferenceSwitch from "./PreferenceSwitch";
+export default function EmailDeliveryPreference({memberId,initial,verified}:{memberId:string;initial:boolean;verified:boolean}){
+ const [saved,setSaved]=useState(initial),[busy,setBusy]=useState(false),[status,setStatus]=useState<{ok:boolean;text:string}|null>(null),lock=useRef(false);
+ async function save(enabled:boolean){
+ if(lock.current||enabled===saved)return;lock.current=true;setBusy(true);setStatus(null);
  try{const db=createClient(),{data:{user},error}=await db.auth.getUser();if(error||user?.id!==memberId)throw Error();
  const result=await db.from("profiles").update({email_notifications_enabled:enabled}).eq("id",memberId).select("email_notifications_enabled").single();
- if(result.error||!result.data)throw Error();const value=result.data.email_notifications_enabled===true;setSaved(value);setEnabled(value);setStatus({ok:true,text:"Email preference saved."});
- }catch{setStatus({ok:false,text:"Email preference could not be saved. Try again."});}finally{setBusy(false);}
+ if(result.error||!result.data)throw Error();setSaved(result.data.email_notifications_enabled===true);setStatus({ok:true,text:"Email preference saved."});
+ }catch{setStatus({ok:false,text:"Email preference save could not be confirmed. Reopen this page before retrying."});}finally{lock.current=false;setBusy(false);}
  }
- return <form className="grid gap-3" onSubmit={save}><p>Receive supported event, announcement, meeting and generic financial update emails when delivery is configured. In-app notices remain available.</p><label className="nc-switch">Email me club updates<input type="checkbox" role="switch" checked={enabled} disabled={busy} onChange={e=>{setEnabled(e.target.checked);setStatus(null);}}/></label>{status&&<p role={status.ok?"status":"alert"} className="nc-feedback" data-error={!status.ok}>{status.text}</p>}<button className="nc-button nc-primary" disabled={busy||enabled===saved}><Save size={17}/>{busy?"Saving…":"Save email preference"}</button></form>;
+ return <PreferenceSwitch label="Email notifications" description={verified?"Receive supported club updates at your verified account email, when delivery is configured.":"Account email is not yet verified. Delivery requires verification and a configured service."} checked={saved} disabled={busy} onChange={v=>void save(v)} status={busy?<p role="status" className="prefs-feedback">Saving…</p>:status?<p role={status.ok?"status":"alert"} className="prefs-feedback">{status.text}</p>:null}/>;
 }

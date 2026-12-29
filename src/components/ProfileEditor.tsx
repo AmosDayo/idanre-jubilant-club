@@ -64,6 +64,7 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
 
   function handleDialogKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.key === "Escape") {
+      if(saving){event.preventDefault();return;}
       event.preventDefault();
       closeEditor();
       return;
@@ -160,20 +161,26 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
       {notice && <span role="status" className="text-sm text-emerald-700">{notice}</span>}
     </div>
     {open && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#102b3f]/60 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
-      <form ref={dialogRef} onKeyDown={handleDialogKeyDown} onSubmit={save} style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem)" }} className="my-auto w-full max-w-3xl space-y-5 overflow-y-auto overscroll-contain rounded-3xl bg-white p-4 shadow-2xl sm:space-y-6 sm:p-8">
-        <div className="flex items-start justify-between gap-4"><div><div className="eyebrow">Your membership</div><h2 id="profile-editor-title" className="serif mt-2 text-3xl text-[#102b3f]">Personal profile details</h2><p className="mt-2 text-sm text-slate-500">Your contact and emergency details are visible only to you and club administrators.</p></div>        <button type="button" onClick={closeEditor} aria-label="Close profile editor" className="rounded-xl p-2 hover:bg-slate-100"><X size={20}/></button></div>
+      <form ref={dialogRef} onKeyDown={handleDialogKeyDown} onSubmit={save} style={{ maxHeight: "calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem)" }} className="prefs-profile-editor my-auto w-full max-w-3xl space-y-5 overflow-y-auto overscroll-contain rounded-3xl bg-white p-4 shadow-2xl sm:space-y-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4"><div><div className="eyebrow">Your membership</div><h2 id="profile-editor-title" className="serif mt-2 text-3xl text-[#102b3f]">Personal profile details</h2><p className="mt-2 text-sm text-slate-500">Your contact and emergency details are visible only to you and club administrators.</p></div>        <button type="button" onClick={closeEditor} disabled={saving} aria-label="Close profile editor" className="rounded-xl p-2 hover:bg-slate-100"><X size={20}/></button></div>
         <div className="flex items-center gap-4"><div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#e8f1ec] text-2xl text-[#075e4b]">{avatarPreviewUrl ? <Image src={avatarPreviewUrl} alt="Your profile photo" fill sizes="80px" className="object-cover"/> : "IJ"}</div><label className="btn btn-outline cursor-pointer"><Camera size={16}/>Change photo<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label></div>
-        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Personal information</legend><div className="grid gap-4 sm:grid-cols-2">
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Identity</legend><div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">Full name<input className="field mt-2" autoComplete="name" required minLength={2} maxLength={160} value={profile.full_name} onChange={(event) => update("full_name", event.target.value)}/></label>
-          <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" required maxLength={40} value={profile.phone || ""} onChange={(event) => update("phone", event.target.value)}/></label>
           <label className="text-sm font-medium">Date of birth<input className="field mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={profile.date_of_birth || ""} onChange={(event) => update("date_of_birth", event.target.value)}/></label>
+        </div></fieldset>
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Demographic details (optional)</legend><div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">Gender<select className="field mt-2" value={profile.gender || ""} onChange={(event) => update("gender", event.target.value || null)}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Self-describe</option></select></label>
           <label className="text-sm font-medium">Marital status<select className="field mt-2" value={profile.marital_status || ""} onChange={(event) => update("marital_status", event.target.value || null)}><option value="">Prefer not to say</option><option>Single</option><option>Married</option><option>Separated</option><option>Divorced</option><option>Widowed</option></select></label>
-          <label className="text-sm font-medium">Occupation<input className="field mt-2" autoComplete="organization-title" maxLength={120} value={profile.occupation || ""} onChange={(event) => update("occupation", event.target.value)}/></label>
           <label className="text-sm font-medium">Nationality<input className="field mt-2" autoComplete="country-name" maxLength={100} value={profile.nationality || ""} onChange={(event) => update("nationality", event.target.value)}/></label>
           <label className="text-sm font-medium">State of origin<input className="field mt-2" maxLength={100} value={profile.state_of_origin || ""} onChange={(event) => update("state_of_origin", event.target.value)}/></label>
           <label className="text-sm font-medium">Local government area<input className="field mt-2" maxLength={120} value={profile.local_government || ""} onChange={(event) => update("local_government", event.target.value)}/></label>
+        </div></fieldset>
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Contact information</legend><div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Phone number<input className="field mt-2" type="tel" autoComplete="tel" required maxLength={40} value={profile.phone || ""} onChange={(event) => update("phone", event.target.value)}/></label>
           <label className="text-sm font-medium sm:col-span-2">Home address<textarea className="field mt-2 min-h-20" autoComplete="street-address" maxLength={300} value={profile.home_address || ""} onChange={(event) => update("home_address", event.target.value)}/></label>
+        </div></fieldset>
+        <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Personal introduction (optional)</legend><div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">Occupation<input className="field mt-2" autoComplete="organization-title" maxLength={120} value={profile.occupation || ""} onChange={(event) => update("occupation", event.target.value)}/></label>
           <label className="text-sm font-medium sm:col-span-2">Short introduction<textarea className="field mt-2 min-h-20" maxLength={600} value={profile.bio || ""} onChange={(event) => update("bio", event.target.value)}/></label>
         </div></fieldset>
         <fieldset className="space-y-4"><legend className="mb-3 text-sm font-semibold text-[#102b3f]">Emergency contact</legend><div className="grid gap-4 sm:grid-cols-2">
@@ -181,7 +188,7 @@ export default function ProfileEditor({ memberId, initial, initialAvatarPreviewU
           <label className="text-sm font-medium">Contact phone<input className="field mt-2" type="tel" autoComplete="off" maxLength={40} value={profile.emergency_contact_phone || ""} onChange={(event) => update("emergency_contact_phone", event.target.value)}/></label>
         </div></fieldset>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-        <div className="flex justify-end gap-3"><button type="button" onClick={closeEditor} className="btn btn-outline">Cancel</button><button disabled={saving} className="btn btn-primary disabled:opacity-60">{saving ? "Saving…" : "Save profile"}</button></div>
+        <div className="flex justify-end gap-3"><button type="button" onClick={closeEditor} disabled={saving} className="btn btn-outline">Cancel</button><button disabled={saving} className="btn btn-primary disabled:opacity-60">{saving ? "Saving…" : "Save profile"}</button></div>
       </form>
     </div>}
   </>;

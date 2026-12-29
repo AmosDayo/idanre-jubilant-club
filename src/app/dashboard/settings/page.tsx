@@ -1,14 +1,18 @@
-import { SiteText } from "@/components/SiteLanguage";
 import InstallClubApp from "@/components/InstallClubApp";
-import { displayClubPosition } from "@/lib/club-position";
-import { Settings as PageIcon,UserRound,ShieldCheck,LockKeyhole,Bell,Accessibility,Smartphone,ArrowRight,HelpCircle } from "lucide-react";
+import {displayClubPosition} from "@/lib/club-position";
+import {Settings as PageIcon,UserRound,ShieldCheck,LockKeyhole,Bell,Accessibility,Smartphone,ArrowRight,HelpCircle} from "lucide-react";
 import "./account-centre.css";
+import "@/app/dashboard/preferences-v3.css";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import Image from "next/image";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
 import ProfileEditor from "@/components/ProfileEditor";
 import MemberPreferences from "@/components/MemberPreferences";
-import { signedAvatarUrl } from "@/lib/supabase/avatars";
+import BirthdayPreferences from "@/components/BirthdayPreferences";
+import AppearanceTheme from "@/components/AppearanceTheme";
+import {SettingsPanel,SettingsLink} from "@/components/AccountSettingsPanel";
+import {signedAvatarUrl} from "@/lib/supabase/avatars";
 import RoleNavigation from "@/components/RoleNavigation";
 
 export default async function MemberSettingsPage() {
@@ -31,23 +35,18 @@ export default async function MemberSettingsPage() {
   const { data: positionRecord } = await supabase.from("member_directory").select("club_position").eq("id", user.id).maybeSingle();
   const avatarPreviewUrl = await signedAvatarUrl(supabase, profile.avatar_url);
 
-  return (
-    <>
-      <a className="skip-link" href="#settings-title">
-        Skip to profile settings
-      </a>
-      
-      <RoleNavigation userId={user.id} role={profile.role} />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="acct-page"
-      >
-        <div className="acct-shell">
-          <header className="acct-hero"><div><span className="acct-kicker"><PageIcon size={17}/> IDANRE JUBILANT CLUB · MY ACCOUNT</span><h1 id="settings-title" tabIndex={-1}>Account settings</h1><p>Manage your profile, privacy, security and communication preferences.</p><span className="acct-identity">{profile.full_name||"Member"} · {displayClubPosition(positionRecord?.club_position)}</span></div><Link href={"/members/"+user.id} className="acct-hero-link">View member profile<ArrowRight size={17}/></Link></header>
-          <nav className="acct-index" aria-label="Account settings sections">{[{label:"Profile",href:"#account-profile",Icon:UserRound},{label:"Privacy",href:"#account-privacy",Icon:ShieldCheck},{label:"Security",href:"#account-security",Icon:LockKeyhole},{label:"Notifications",href:"#account-notifications",Icon:Bell},{label:"Accessibility",href:"#account-accessibility",Icon:Accessibility},{label:"Devices",href:"#account-devices",Icon:Smartphone}].map(({label,href,Icon})=><a href={href} key={href}><Icon size={20}/>{label}</a>)}</nav>
-          <div className="acct-grid">
-          <section id="account-profile" className="acct-card settings-profile-panel"><div className="acct-head"><span className="acct-icon"><UserRound size={22}/></span><div><h2>Personal information</h2><p>Maintain your official member profile and contact details.</p></div></div>
+
+  const completed=[profile.full_name,profile.phone,profile.date_of_birth].filter(v=>typeof v==="string"&&v.trim()).length;
+  const initials=(profile.full_name||"Member").split(/\s+/).filter(Boolean).slice(0,2).map((v:string)=>v[0]).join("").toUpperCase();
+  const assurance=profile.role==="admin"?await supabase.auth.mfa.getAuthenticatorAssuranceLevel():null;
+  return <>
+    <a className="skip-link" href="#settings-title">Skip to account settings</a>
+    <RoleNavigation userId={user.id} role={profile.role}/>
+    <main id="main-content" tabIndex={-1} className="acct-page prefs-page"><div className="acct-shell prefs-shell">
+      <header className="acct-hero prefs-hero"><div><span className="acct-kicker"><PageIcon size={16}/> IDANRE JUBILANT CLUB · MY ACCOUNT</span><h1 id="settings-title" tabIndex={-1}>Account settings</h1><p>Manage your identity, privacy and personal experience.</p><div className="prefs-identity"><span className="prefs-avatar">{avatarPreviewUrl?<Image src={avatarPreviewUrl} alt="" fill sizes="56px" className="object-cover"/>:initials}</span><span><strong>{profile.full_name||"Member"}</strong><small>{displayClubPosition(positionRecord?.club_position)}{profile.membership_number?" · "+profile.membership_number:""}</small><small>{profile.membership_status||"Membership status unavailable"}</small></span></div></div><Link href={"/members/"+user.id} className="acct-hero-link">View member profile <ArrowRight size={17}/></Link></header>
+      <section className="prefs-group" aria-labelledby="account-personal-title"><h2 id="account-personal-title">Personal account</h2>
+        <SettingsPanel id="account-profile" title="Personal information" description="Profile, contact details and birthday" icon={<UserRound size={22}/>}>
+          <div className="prefs-completion"><div><strong>Basic profile completion</strong><span>{completed} of 3 recorded</span></div><progress aria-label="Basic profile completion" value={completed} max={3}/><p>Name, phone and date of birth. Other profile details are optional for this indicator.</p>{!profile.date_of_birth&&<p className="prefs-note">Add your birthday to take part in club celebrations. Birth year and age remain private.</p>}</div>
             <ProfileEditor
               memberId={user.id}
               initialAvatarPreviewUrl={avatarPreviewUrl}
@@ -69,40 +68,28 @@ export default async function MemberSettingsPage() {
                   profile.emergency_contact_phone || null,
               }}
             />
-          </section>
-          <section id="account-privacy" className="acct-card"><div className="acct-head"><span className="acct-icon"><ShieldCheck size={22}/></span><div><h2>Privacy settings</h2><p>Choose which optional details appear to other members.</p></div></div>
-            <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
-              Contact, emergency, and demographic details stay private. All
-              active members and verified administrators can see membership
-              numbers, joining dates, attendance, club service, dues, historical
-              contributions and outstanding balances. Personal sharing choices
-              do not hide official records. Receipt references stay private.
-            </p>
-            <Link
-              href="/dashboard/community#birthdays"
-              className="mb-4 inline-block underline"
-            >
-              Manage birthday sharing (day and month only)
-            </Link>
-            <MemberPreferences
-              memberId={user.id}
-              privacyOnly
-              initial={{
-                share_avatar: profile.share_avatar ?? false,
-                share_bio: profile.share_bio ?? false,
-                share_occupation: profile.share_occupation ?? false,
-                email_notifications_enabled:
-                  profile.email_notifications_enabled ?? true,
-              }}
-            />
-          </section>
-          <section id="account-security" className="acct-card"><div className="acct-head"><span className="acct-icon"><LockKeyhole size={22}/></span><div><h2>Account security</h2><p>Recover your password using the verified account email.</p></div></div><Link href="/forgot-password" className="acct-action">Request password reset<ArrowRight size={17}/></Link>{profile.role==="admin"&&<Link href="/admin-security" className="acct-action">Administrator verification<ArrowRight size={17}/></Link>}</section>
-          <section id="account-notifications" className="acct-card"><div className="acct-head"><span className="acct-icon"><Bell size={22}/></span><div><h2>Notifications</h2><p>Manage email, WhatsApp and per-device delivery.</p></div></div><Link href="/dashboard/notifications/preferences" className="acct-action">Manage notification preferences<ArrowRight size={17}/></Link></section>
-          <section id="account-accessibility" className="acct-card"><div className="acct-head"><span className="acct-icon"><Accessibility size={22}/></span><div><h2>Accessibility</h2><p>Adjust language, text size, contrast, motion and simple mode.</p></div></div><Link href="/help/accessibility" className="acct-action"><SiteText>Accessibility settings</SiteText><ArrowRight size={17}/></Link></section>
-          <section id="account-devices" className="acct-card"><div className="acct-head"><span className="acct-icon"><Smartphone size={22}/></span><div><h2>App and devices</h2><p>Install the club app on supported devices.</p></div></div><InstallClubApp/><Link href="/dashboard/notifications/preferences" className="acct-action">Device notification controls<ArrowRight size={17}/></Link></section>
-          </div><Link href="/dashboard/help" className="acct-action acct-help"><HelpCircle size={18}/><SiteText>Help</SiteText><ArrowRight size={17}/></Link>
-        </div>
-      </main>
-    </>
-  );
+
+        </SettingsPanel>
+        <SettingsPanel id="account-privacy" title="Privacy & visibility" description="Choose what other members can see" icon={<ShieldCheck size={22}/>}>
+          <MemberPreferences memberId={user.id} initial={{share_avatar:profile.share_avatar??false,share_bio:profile.share_bio??false,share_occupation:profile.share_occupation??false}}/>
+          <BirthdayPreferences mode="sharing"/>
+          <details className="prefs-policy"><summary>What stays private?</summary><p>Contact, emergency and demographic details stay private. Active members and verified administrators can see membership numbers, joining dates, attendance, club service, dues, historical contributions and outstanding balances. Personal sharing choices do not hide official records. Receipt references, birth years and ages stay private.</p></details>
+        </SettingsPanel>
+        <SettingsPanel id="account-security" title="Account security" description="Password recovery and verification" icon={<LockKeyhole size={22}/>}>
+          <p>Account email: {user.email_confirmed_at?"Verified":"Not verified"}</p>
+          {profile.role==="admin"&&<p>Administrator session: {assurance?.error?"Verification status unavailable":assurance?.data?.currentLevel==="aal2"?"MFA verified":"Additional verification required"}</p>}
+          <Link href="/forgot-password" className="acct-action">Request password reset <ArrowRight size={17}/></Link>
+          {profile.role==="admin"&&<Link href="/admin-security" className="acct-action">Administrator verification <ArrowRight size={17}/></Link>}
+        </SettingsPanel>
+      </section>
+      <section className="prefs-group" aria-labelledby="account-experience-title"><h2 id="account-experience-title">Personal preferences</h2>
+        <SettingsLink id="account-notifications" title="Notification preferences" description="Email, device push, WhatsApp and birthday alerts" icon={<Bell size={22}/>} href="/dashboard/notifications/preferences"/>
+        <SettingsPanel id="account-accessibility" title="Appearance & accessibility" description="Theme, language, text size, contrast and motion" icon={<Accessibility size={22}/>}>
+          <AppearanceTheme/><Link href="/help/accessibility" className="acct-action">Accessibility and language controls <ArrowRight size={17}/></Link>
+        </SettingsPanel>
+        <SettingsPanel id="account-devices" title="App & installation" description="Install the app or check installation status" icon={<Smartphone size={22}/>}><InstallClubApp compact/></SettingsPanel>
+      </section>
+      <section className="prefs-group" aria-labelledby="account-support-title"><h2 id="account-support-title">Support</h2><SettingsLink title="Help & support" description="Find guidance for using the club portal" icon={<HelpCircle size={22}/>} href="/dashboard/help"/></section>
+    </div></main>
+  </>;
 }

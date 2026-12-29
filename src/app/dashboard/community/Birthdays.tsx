@@ -5,7 +5,6 @@ import Link from "next/link";
 import {createClient} from "@/lib/supabase/client";
 import {startAutoRefresh} from "@/lib/auto-refresh";
 import {readCelebrations,nextThirty,displayDate,type CelebrationData,type Birthday} from "@/lib/birthday-centre";
-import BirthdayPreferences from "@/components/BirthdayPreferences";
 import "./celebrations.css";
 function WishForm({birthday,onSaved}:{birthday:Birthday;onSaved:()=>void}){
  const [reaction,setReaction]=useState("🎉"),[message,setMessage]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),lock=useRef(false);
@@ -23,6 +22,6 @@ export default function Birthdays(){
  <section className="bc-panel"><h2><Cake size={23}/> Today’s celebrants</h2>{celebrants.length?<div className="bc-grid">{celebrants.map(b=><article id={"birthday-"+b.member} className="bc-celebrant" key={b.member}><span className="bc-avatar"><Cake size={32}/></span><span className="bc-kicker">HAPPY BIRTHDAY</span><h3>{b.mine?"Happy birthday to you!":b.name}</h3><p>{b.day} · Wishing you joy, good health and many more wonderful years.</p><Link href={"/members/"+b.member}>Member profile <ArrowRight size={16}/></Link>{!b.mine&&<WishForm birthday={b} onSaved={()=>void load()}/>}</article>)}</div>:<p className="bc-note">No shared birthdays today.</p>}</section>
  <section className="bc-panel"><h2><CalendarDays size={22}/> Birthday calendar</h2><div className="bc-filters" role="group" aria-label="Birthday calendar period">{[["upcoming","Next 30 days"],["month","This month"],["all","All birthdays"]].map(([k,label])=><button type="button" key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>{list.length?<ul className="bc-list">{list.map(b=><li id={"birthday-"+b.member} key={b.member}><span className="bc-date">{b.day}</span><div><Link href={"/members/"+b.member}>{b.name}</Link><small>{b.mine?"Your birthday · ":""}Next celebration: {displayDate(b.next_date)}</small></div></li>)}</ul>:<p className="bc-note">No shared birthdays in this view.</p>}</section>
  <section id="birthday-wishes" className="bc-panel"><h2><Gift size={22}/> My birthday wishes</h2><p>Private to you · latest 100 wishes</p>{data.wishes.length?<ul className="bc-list">{data.wishes.map(w=><li key={w.id}><span className="bc-reaction">{w.reaction}</span><div><strong>{w.name}</strong><small>{w.year} celebration</small>{w.message&&<p className="whitespace-pre-wrap">{w.message}</p>}</div></li>)}</ul>:<p className="bc-note">No birthday wishes received yet.</p>}</section></>}
- <BirthdayPreferences onChange={()=>void load()}/>
+ <section className="bc-panel"><h2>Celebration preferences</h2><p>Manage birthday sharing in account privacy and celebration alerts in notification preferences.</p><Link href="/dashboard/settings#account-privacy">Birthday visibility <ArrowRight size={16}/></Link><Link href="/dashboard/notifications/preferences#notification-topics">Birthday alerts <ArrowRight size={16}/></Link></section>
  </div>;
 }

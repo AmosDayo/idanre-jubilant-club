@@ -2,16 +2,22 @@
    Do not size fixed drawers with 100dvh AND top/bottom insets.
    Keep desktop sidebar sizing, pinch zoom, page print and local table scrolling intact. */
 @media screen and (max-width:1049px){
- html:has(body .ijc-nav){margin:0;inline-size:100%;max-inline-size:100%;overflow-x:clip;scrollbar-gutter:auto}
+ html{box-sizing:border-box;width:100%;max-width:100%;margin:0;padding-inline:0;scrollbar-gutter:auto!important;overflow-x:clip}
+ html:has(body .ijc-nav){scrollbar-width:none;scrollbar-gutter:auto!important;scroll-padding-bottom:calc(var(--portal-dock-height,calc(72px + env(safe-area-inset-bottom,0px))) + 12px)}
+ html:has(body .ijc-nav)::-webkit-scrollbar{width:0;height:0}
  body:has(.ijc-nav){
-   box-sizing:border-box;inline-size:100%;max-inline-size:none;min-inline-size:0;margin:0;
-   padding-inline:0;padding-block-end:calc(72px + env(safe-area-inset-bottom,0px));
+   box-sizing:border-box;width:100%;inline-size:100%;max-width:100%;max-inline-size:100%;min-inline-size:0;margin:0!important;
+   padding-inline:0!important;padding-left:0!important;padding-right:0!important;
+   padding-block-end:calc(var(--portal-dock-height,calc(72px + env(safe-area-inset-bottom,0px))) + 12px);
    --portal-gutter:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
    --portal-gap:12px;--portal-card-padding:12px;--portal-page-y:12px;
  }
  body:has(.ijc-nav) :is(.ijc-nav,.portal-bar,.workspace-tabs-bar,#admin-page-content,main.dp-page,main.mx-page,main.acct-page,main){box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
  body:has(.ijc-nav) :is(.ijc-nav,.portal-bar,.workspace-tabs-bar,#admin-page-content,main.dp-page,main.mx-page,main.acct-page){inline-size:100%;margin-inline:0}
+ body:has(.ijc-nav) :is(main,#admin-page-content,#member-overview,.admin-workspace,.fin,.ijc-nav,.portal-bar,.workspace-tabs-bar){width:100%;max-width:100%;margin-inline:auto;min-width:0}
+ body:has(.ijc-nav) :is(.dp-shell,.mx-shell,.acct-shell,.fin .wrap,#member-overview>.max-w-7xl,#admin-page-content>main,main>:is(.max-w-5xl,.max-w-6xl,.max-w-7xl)){box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-inline:auto}
  body:has(.ijc-nav) main.dp-page{padding:12px var(--portal-gutter) 24px}
+ body:has(.ijc-nav) .dp-shell{grid-template-columns:minmax(0,1fr)}
  body:has(.ijc-nav) .ijc-nav .portal-bar{padding:8px var(--portal-gutter);gap:6px;min-height:0}
  body:has(.ijc-nav) .ijc-nav .portal-bar:has(.portal-search){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center}
  body:has(.ijc-nav) .ijc-nav .portal-bar .portal-breadcrumb{grid-column:1/-1;min-width:0;max-width:100%;margin:0;font-size:.78rem}
@@ -26,11 +32,19 @@
  body:has(.ijc-nav) .ijc-nav .workspace-tabs-bar{padding-inline:var(--portal-gutter)}
  body:has(.ijc-nav) .ijc-nav .ijc-dock{
    position:fixed;inset:auto 0 0;inline-size:auto;max-inline-size:none;box-sizing:border-box;
-   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;
+   overflow:clip;overscroll-behavior:none;touch-action:pinch-zoom;scrollbar-width:none;
+   margin:0;transform:none;z-index:40;
    min-height:calc(64px + env(safe-area-inset-bottom,0px));
    padding:5px max(5px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(5px,env(safe-area-inset-left,0px));
  }
- body:has(.ijc-nav) .ijc-nav .ijc-dock>*{min-width:0;min-height:48px;width:100%;padding:5px 2px;font-size:clamp(10px,2.8vw,12px);overflow-wrap:anywhere}
+ body:has(.ijc-nav) .ijc-nav .ijc-dock>*{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;width:100%;margin:0;padding:5px 2px;font-size:clamp(10px,2.8vw,12px);line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center;touch-action:pinch-zoom}
+ body:has(.ijc-nav) .ijc-dock-icon{position:relative;display:grid;place-items:center;flex:none;width:24px;height:22px}
+ body:has(.ijc-nav) .ijc-dock-icon svg{flex:none;width:20px;height:20px}
+ body:has(.ijc-nav) .ijc-dock-label{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere}
+ body:has(.ijc-nav) .ijc-dock-count{position:absolute;top:-4px;right:-10px;min-width:16px;padding:1px 3px;border:1px solid var(--ijc-surface,#fff);border-radius:9px;background:#075e4b;color:#fff;font:700 9px/12px Arial,sans-serif;white-space:nowrap}
+ body:has(.ijc-nav) .ijc-dock :is(a,button):focus-visible{outline-offset:-3px!important}
+ body:has(.ijc-nav) .ijc-offline{bottom:var(--portal-dock-height,calc(72px + env(safe-area-inset-bottom,0px)))}
  html:has(.ijc-nav.expanded){overflow:hidden;overscroll-behavior:none}
  body:has(.ijc-nav.expanded){overscroll-behavior:none}
  body:has(.ijc-nav.expanded) .ijc-nav.expanded .veil{position:fixed;inset:0;inline-size:auto;block-size:auto;max-width:none;max-height:none;margin:0;z-index:1100;touch-action:none}
@@ -47,7 +61,7 @@
  body:has(.ijc-nav.expanded) .ijc-nav.expanded aside#portal-sidebar .rail-account-footer{flex:0 0 auto;margin-top:auto;padding-bottom:8px}
  body:has(.ijc-nav.expanded) :is(.chat-launch,.chat-window,.ijc-bell,.ijc-ask){display:none!important}
  body:has(.ijc-nav.expanded) .ijc-nav .ijc-dock{visibility:hidden;pointer-events:none}
- body:has(.ijc-nav) .chat-launch:not([hidden]){bottom:calc(76px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px))}
+ body:has(.ijc-nav) .chat-launch:not([hidden]){bottom:calc(var(--portal-dock-height,calc(72px + env(safe-area-inset-bottom,0px))) + 12px);right:max(12px,env(safe-area-inset-right,0px))}
  body:has(.ijc-nav) :is(.overflow-x-auto,.portal-table-shell,.table-wrap,.audit-table-wrap,.fin .scroll){max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 }
 /* Touch screens do not need a permanently reserved desktop scrollbar gutter. */

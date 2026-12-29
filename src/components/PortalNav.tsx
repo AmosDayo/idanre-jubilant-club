@@ -171,6 +171,23 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const [position, setPosition] = useState<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const mobileMenu = useRef<HTMLButtonElement>(null);
+  const mobileDock = useRef<HTMLElement>(null);
+  // Reserve the rendered dock height, including safe areas and accessible text sizes.
+  useEffect(() => {
+    const dock=mobileDock.current;
+    if(!dock)return;
+    const root=document.documentElement;
+    const measure=()=>{
+      const height=Math.ceil(dock.getBoundingClientRect().height);
+      if(height>0)root.style.setProperty("--portal-dock-height",`${height}px`);
+      else root.style.removeProperty("--portal-dock-height");
+    };
+    measure();
+    if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",measure);return ()=>{window.removeEventListener("resize",measure);root.style.removeProperty("--portal-dock-height");};}
+    const observer=new ResizeObserver(measure);
+    observer.observe(dock);
+    return ()=>{observer.disconnect();root.style.removeProperty("--portal-dock-height");};
+  }, []);
   const drawer = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState(0);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -603,15 +620,16 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
-      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" lang={language} inert={open}>
+      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" ref={mobileDock} lang={language} inert={open}>
         {shortcuts.map(([label, href, Icon]) => (
           <Link
             key={label}
             href={href}
             aria-current={isCurrent(href)||href===office+"/meetings"&&path.startsWith(href+"/")?"page":undefined}
           >
-            <Icon size={20} />
-            {local(label)}{label==="Alerts"&&unread>0&&<span aria-label={unread+" unread notifications"}> ({unread>99?"99+":unread})</span>}
+            <span className="ijc-dock-icon"><Icon size={20} aria-hidden="true"/>{label==="Alerts"&&unread>0&&<span className="ijc-dock-count" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>
+            <span className="ijc-dock-label">{local(label)}</span>
+            {label==="Alerts"&&unread>0&&<span className="sr-only"> ({unread} {local("unread notifications")})</span>}
           </Link>
         ))}
         <button
@@ -622,8 +640,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
             toggle(!open);
           }}
         >
-          <Menu size={20} />
-          {local("More")}
+          <span className="ijc-dock-icon"><Menu size={20} aria-hidden="true"/></span>
+          <span className="ijc-dock-label">{local("More")}</span>
         </button>
       </nav>
     </div>

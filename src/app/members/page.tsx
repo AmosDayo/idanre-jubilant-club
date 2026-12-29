@@ -54,6 +54,7 @@ export default async function MemberDirectoryPage({
     { data: members, error: membersError },
     { data: progress, error: progressError },
     { data: catalogue, error: catalogueError },
+    birthdayResult,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -66,6 +67,7 @@ export default async function MemberDirectoryPage({
       .order("full_name").order("id").range(from, to)),
     supabase.from("member_shared_progress").select("member_id"),
     supabase.rpc("directory_club_positions"),
+    supabase.rpc("club_birthday_centre"),
   ]);
   if (viewerError || membersError || progressError) {
     console.error("Unable to load the member directory.", {
@@ -77,6 +79,7 @@ export default async function MemberDirectoryPage({
   }
   if (!viewer) redirect("/login");
 
+  const birthdayMap=new Map<string,string>((!birthdayResult.error&&Array.isArray(birthdayResult.data?.birthdays)?birthdayResult.data.birthdays:[]).map((b:{member:string;day:string})=>[b.member,b.day]));
   const directoryMembers = (members || []) as Member[];
   const catalogueUnavailable=Boolean(catalogueError)||!Array.isArray(catalogue);
   if(catalogueUnavailable)console.error("Unable to load directory position catalogue.",{code:catalogueError?.code});
@@ -294,6 +297,7 @@ export default async function MemberDirectoryPage({
                             member.membership_number,
                             member.membership_status,
                             member.occupation,
+                            birthdayMap.has(member.id)?"Birthday · "+birthdayMap.get(member.id):null,
                             member.join_date
                               ? `Member since ${new Date(`${member.join_date}T00:00:00`).toLocaleDateString("en", { month: "short", year: "numeric" })}`
                               : null,

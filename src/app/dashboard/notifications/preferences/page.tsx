@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BirthdayPreferences from "@/components/BirthdayPreferences";
 import {redirect} from "next/navigation";
 import {ArrowLeft,Bell,Mail,ShieldCheck,Settings} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
@@ -20,6 +21,6 @@ export default async function NotificationPreferencesPage(){
  <div className="nc-preferences-grid">
  <section className="nc-channel"><div className="nc-channel-head"><span className="nc-icon"><Bell size={22}/></span><div><h2>In-app notifications</h2><p>Always available in the member portal</p></div></div><p>Read official club notices, financial updates and meeting invitations securely in your inbox.</p><Link href="/dashboard/notifications" className="nc-button nc-secondary">Open notification centre</Link></section>
  <section className="nc-channel"><div className="nc-channel-head"><span className="nc-icon"><Mail size={22}/></span><div><h2>Email delivery</h2><p>Verified account address</p></div></div><EmailDeliveryPreference memberId={user.id} initial={profile.data.email_notifications_enabled??true}/></section>
- <PushPreferences premium/><WhatsAppPreferences premium/><MeetingWhatsAppPreferences premium/>
+ <BirthdayPreferences/><PushPreferences premium/><WhatsAppPreferences premium/><MeetingWhatsAppPreferences premium/>
  </div></div></main></>;
 }

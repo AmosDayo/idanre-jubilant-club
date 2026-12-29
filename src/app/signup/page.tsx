@@ -12,6 +12,7 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [shareBirthday,setShareBirthday]=useState(true);
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -74,7 +75,7 @@ export default function SignupPage() {
         email: address,
         password,
         options: {
-          data: { full_name: name.trim(), phone: phone.trim() || null },
+          data: { full_name: name.trim(), phone: phone.trim() || null, birthday_policy:"v2", birthday_sharing:shareBirthday },
           emailRedirectTo: confirmationUrl.toString(),
         },
       });
@@ -159,7 +160,7 @@ export default function SignupPage() {
           {step===1&&<><p>Choose a unique password with at least 8 characters.</p><AccessField signup kind="password" label="Create password" value={password} change={setPassword}/><div role="status" className="access-meter"><meter min={0} max={3} value={strength} aria-label="Estimated password strength"/> {" "}{password.length?["Too short","Basic","Good","Strong"][strength]:"Password strength"}</div><div className="access-note"><strong>Membership and privacy</strong><p>Applications start as Pending. Active members and verified administrators can see membership numbers, joining dates, attendance, service, dues, historical contributions and outstanding balances. Personal sharing settings do not hide these records.</p><Link href="/privacy" target="_blank" rel="noopener">Read the privacy notice ↗</Link></div></>}
           {step === 2 && (
             <>
-              <p>Check your details before sending your application.</p>
+              <p>Check your details before sending your application.</p><div className="access-note"><label className="flex items-start gap-3"><input type="checkbox" checked={shareBirthday} onChange={e=>setShareBirthday(e.target.checked)}/><span><strong>Share my birthday with approved club members</strong><span className="block text-sm">Once you add your birthday, the club can announce the day and month automatically. Your birth year and age stay private. Uncheck to keep it private; change anytime in settings.</span></span></label></div>
               <dl>
                 {[
                   ["Full name", name, 0],

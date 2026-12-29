@@ -44,8 +44,7 @@ export default async function Privacy() {
               separately from ledger payments.</p>
             <p>Receipt references, private documents,
               emergency contacts, medical information and ballot choices are excluded
-              from shared profiles. Only the day and month of a birthday are shown
-              after opt-in. Posted entries are retained for audit. Corrections use
+              from shared profiles. Birthday celebrations share only your name, day and month with eligible club members. New applicants are offered sharing by default with an explicit choice to decline; previous choices are preserved. You may change sharing and birthday notification preferences at any time. Previous notices may remain in recipients’ history. Birth year and age are not shared. Posted entries are retained for audit. Corrections use
               reversals.</p>
           </section>
           <section id="help-and-corrections" aria-labelledby="help-and-corrections-title" className="public-privacy-card">

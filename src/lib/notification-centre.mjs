@@ -1,5 +1,5 @@
 // Presentation only: never used to determine delivery or access permissions.
-export const categories=["Meetings & Events","Finance","Membership","Announcements","Assigned Responsibilities","Account & Security"];
+export const categories=["Meetings & Events","Finance","Membership","Announcements","Assigned Responsibilities","Account & Security","Birthdays & Celebrations"];
 export const priorities=["Action notice","Important","Informational"];
 export const pageSize=40;
 export function safeNoticeHref(href){
@@ -9,6 +9,7 @@ export function safeNoticeHref(href){
 export function presentation(item){
   const href=safeNoticeHref(item.href)||"", title=String(item.title||"").toLowerCase(), type=String(item.type||"");
   let category="Announcements";
+  if(type==="birthday"||type==="birthday_wish")return {category:"Birthdays & Celebrations",priority:"Informational",label:type==="birthday_wish"?"Read birthday wishes":"Celebrate with members",href};
   if(/^\/dashboard\/(?:payments|ledger|finance)(?:[/?#]|$)/.test(href)||/^\/admin\/(?:finance|payments)(?:[/?#]|$)/.test(href))category="Finance";
   else if(/^\/admin\/applications(?:[/?#]|$)/.test(href)||/membership (?:application|review|approved|status|suspended|rejected)|welcome to idanre jubilant club/.test(title))category="Membership";
   else if(/^\/(?:dashboard\/settings|admin-security|reset-password)(?:[/?#]|$)/.test(href)||/password|account security|sign-in alert|security alert/.test(title))category="Account & Security";

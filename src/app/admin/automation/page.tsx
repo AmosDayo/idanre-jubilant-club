@@ -7,7 +7,7 @@ import NoticePreferences from "@/components/NoticePreferences";
 import AdminWorkspace from "@/components/AdminWorkspace";
 import { createClient } from "@/lib/supabase/server";
 export const dynamic="force-dynamic";
-type Run={id:string;job:string;source:string;started_at:string;finished_at:string|null;status:string;dues_created:number;events_reminded:number;notifications_created:number|null;email_pending:number;email_sent:number;error_detail:string};
+type Run={id:string;job:string;source:string;started_at:string;finished_at:string|null;status:string;dues_created:number;events_reminded:number;birthday_notices:number|null;notifications_created:number|null;email_pending:number;email_sent:number;error_detail:string};
 const format=(d:string)=>new Date(d).toLocaleString("en-GB",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"});
 
 const PAGE_SIZE = 5;
@@ -99,7 +99,7 @@ function ExecutionHistory({ history }: { history: Awaited<ReturnType<typeof load
                 </summary>
                 <div className="border-t border-current/10 bg-current/[0.025] px-4 py-3">
                   <dl className="ac-history-metrics">
-                    {([["Dues created", run.dues_created], ["Events reminded", run.events_reminded], ["New notices", run.notifications_created ?? "Unavailable"], ["Email sent", run.email_sent], ["Email pending", run.email_pending]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-current/10 p-2"><dt className="text-xs opacity-75">{label}</dt><dd className="mt-1 text-sm font-semibold tabular-nums">{value}</dd></div>)}
+                    {([["Dues created", run.dues_created], ["Events reminded", run.events_reminded], ["Birthday notices",run.birthday_notices??"Not recorded"], ["New notices", run.notifications_created ?? "Unavailable"], ["Email sent", run.email_sent], ["Email pending", run.email_pending]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-current/10 p-2"><dt className="text-xs opacity-75">{label}</dt><dd className="mt-1 text-sm font-semibold tabular-nums">{value}</dd></div>)}
                   </dl>
                   {run.error_detail && <p className="mt-3 break-words rounded-lg border border-red-500/30 p-2 text-sm text-red-700 dark:text-red-300"><strong>Error details: </strong>{run.error_detail}</p>}
                 </div>

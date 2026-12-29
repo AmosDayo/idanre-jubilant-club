@@ -6,5 +6,6 @@ export function noticeCategory(href,title){
 }
 /** @param {string} category */
 export function genericNotice(category){
+ if(category==="birthday")return {subject:"Jubilant Club · Celebrations",message:"A birthday celebration is available in your secure member portal."};
  return category==="meeting"?{subject:"Jubilant Club · Meeting update",message:"A club meeting update is available in your secure member portal."}:{subject:"Jubilant Club · Financial update",message:"A financial notification is available in your secure member portal."};
 }

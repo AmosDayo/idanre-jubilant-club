@@ -15,6 +15,7 @@ import { position, money, today, value, cash, type Snapshot } from "./ledger";
 import { workbook } from "./workbook";
 import CashScenario from "@/components/CashScenario";
 import "./overview.css";
+import IncomeExpenseChart from "./IncomeExpenseChart";
 
 const root = "/dashboard/finance/";
 const labels = [
@@ -76,7 +77,6 @@ export default function Overview({
   const budget = budgets
     ?.filter((b) => b.day.startsWith(year))
     .reduce((s, b) => s + Math.round(b.amount * 100), 0);
-  const peak = Math.max(1, ...r.months.flatMap((m) => [m.income, m.expense]));
   const matches = r.rows.filter((e) =>
     [e.day, e.kind, e.note, e.person, e.amount, e.seq]
       .join(" ")
@@ -273,40 +273,15 @@ export default function Overview({
         the full ledger section.
       </div>
       <div className="fo-grid fo-wide">
-        <section className="fo-box">
+        <section className="fo-box fo-performance">
           <div className="fo-row">
             <h3>Income & expenses</h3>
             <span>{year} · NGN</span>
           </div>
           <div className="fo-sub">
-            Select a month to filter activity. Select it again to clear.
-            Investment principal is excluded.
+            Select a month to filter the dashboard. Select it again to clear. Investment principal is excluded.
           </div>
-          <div className="fo-plot">
-            {r.months.map((m, i) => (
-              <button
-                key={m.key}
-                aria-pressed={month === m.key.slice(5)}
-                aria-label={
-                  labels[i] +
-                  " income " +
-                  money(m.income) +
-                  ", expenses " +
-                  money(m.expense)
-                }
-                title={money(m.income) + " in / " + money(m.expense) + " out"}
-                onClick={() =>
-                  period(year, month === m.key.slice(5) ? "" : m.key.slice(5))
-                }
-              >
-                <span>
-                  <i style={{ height: (100 * m.income) / peak + "%" }} />
-                  <i style={{ height: (100 * m.expense) / peak + "%" }} />
-                </span>
-                {labels[i]}
-              </button>
-            ))}
-          </div>
+          <IncomeExpenseChart months={r.months} year={year} selected={month} onSelect={m=>period(year,month===m?"":m)} currentMonth={year===current?Number(now.slice(5,7)):12}/>
           <div className="fo-flow">
             {(["income", "expense", "net"] as const).map((k, i) => (
               <div key={k}>

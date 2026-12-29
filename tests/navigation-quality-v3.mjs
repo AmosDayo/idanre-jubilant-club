@@ -43,3 +43,12 @@ const snapshot={people:[],events:[entry(1,"Payment","2026-10-01",50),entry(2,"In
 assert.equal(filterLedger(snapshot,false,ledgerFiltersFromQuery(query)).inflows,7000);
 assert.equal(filterLedger(snapshot,false,{...ledgerFiltersFromQuery(query),kind:"Operating expenditure"}).outflows,1000);
 console.log("Navigation quality: "+routeFiles.filter(p=>p.includes("/page.")).length+" page entry points, static internal link targets, deduplication and filtered operating ledger verified.");
+
+const list=read("src/components/NotificationsList.tsx"),meeting=read("src/components/MeetingCentre.tsx");
+assert.equal((list.match(/href="\/dashboard\/notifications\/preferences"/g)||[]).length,1);
+assert.doesNotMatch(list,/<h4>\{info.href\?<Link/);
+assert.doesNotMatch(meeting,/<h3><Link href=\{home\+"\/"\+m.id\}/);
+assert.match(meeting,/\/dashboard\/actions#meeting-actions/);
+assert.doesNotMatch(profile,/<ProfileEditor/);
+const {presentation}=await import("../src/lib/notification-centre.mjs");
+assert.equal(presentation({href:"/events/00000000-0000-0000-0000-000000000001",type:"event",title:"Event"}).href,"/events#event-00000000-0000-0000-0000-000000000001");

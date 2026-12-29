@@ -9,7 +9,7 @@ const icons:Record<string,typeof Bell>={"Meetings & Events":CalendarDays,Finance
 const groups=["Today","Yesterday","This week","Earlier"];
 const fields="id,type,title,body,href,created_at,read_at";
 const timeFormat=new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});
-export default function NotificationsList({userId,initial,initialTotal,initialUnread}:{userId:string;initial:Notice[];initialTotal:number;initialUnread:number}){
+export default function NotificationsList({userId,initial,initialTotal,initialUnread,admin=false}:{userId:string;initial:Notice[];initialTotal:number;initialUnread:number;admin?:boolean}){
  const [items,setItems]=useState(initial),[total,setTotal]=useState(initialTotal),[unread,setUnread]=useState(initialUnread);
  const [query,setQuery]=useState(""),[view,setView]=useState("all"),[category,setCategory]=useState("all"),[priority,setPriority]=useState("all");
  const [saving,setSaving]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -97,16 +97,16 @@ export default function NotificationsList({userId,initial,initialTotal,initialUn
      {groups.map(group=>{const rows=visible.filter(item=>dateGroup(item.created_at)===group);return rows.length>0?<section className="nc-date-group" key={group} aria-label={group}><h3>{group}</h3><ol>{rows.map(item=>{const info=presentation(item),Icon=icons[info.category]||Bell;return <li key={item.id} className="nc-card" data-unread={!item.read_at} data-priority={info.priority}>
        <span className="nc-icon" data-category={info.category}><Icon size={21} aria-hidden="true"/></span>
        <div className="nc-card-content"><div className="nc-meta"><span>{info.category}</span>{info.priority!=="Informational"&&<span className="nc-priority" data-priority={info.priority}>{info.priority}</span>}<span className="nc-read-label" data-unread={!item.read_at}>{item.read_at?"Read":"Unread"}</span></div>
-       <h4>{info.href?<Link href={info.href}>{item.title}</Link>:item.title}</h4><p>{item.body}</p>
+       <h4>{item.title}</h4><p>{item.body}</p>
        <time dateTime={item.created_at}>{timeFormat.format(new Date(item.created_at))} WAT</time>
-       <div className="nc-card-actions">{info.href&&<Link href={info.href} className={"nc-button "+(info.priority==="Action notice"?"nc-primary":"nc-secondary")}>{info.label}<ArrowRight size={16}/></Link>}
+       <div className="nc-card-actions">{info.href&&<Link href={info.href==="/dashboard#meeting-actions"&&!admin?"/dashboard/actions#meeting-actions":info.href} className={"nc-button "+(info.priority==="Action notice"?"nc-primary":"nc-secondary")}>{info.label}<ArrowRight size={16}/></Link>}
        <button className="nc-text-button" type="button" disabled={disabled} onClick={()=>void changeRead([item.id],!item.read_at)}>{item.read_at?<Mail size={16}/>:<MailOpen size={16}/>}Mark as {item.read_at?"unread":"read"}</button></div></div>
        </li>;})}</ol></section>:null;})}
      {!visible.length&&<div className="nc-empty"><span className="nc-icon"><Inbox size={32}/></span><h3>{items.length?"No matching notices":"You’re all caught up"}</h3><p>{items.length?"Change your filters or load older notices to search more of your history.":"Meeting invitations, payment updates and club announcements will appear here."}</p>{activeFilters&&<button className="nc-button nc-secondary" type="button" onClick={reset}>Clear filters</button>}</div>}
      {items.length<total&&<div className="nc-load"><button className="nc-button nc-secondary" type="button" disabled={disabled} onClick={()=>void loadMore()}>{loading?"Loading…":"Load older notifications"}</button><p>Search and filters apply to loaded history. Load more to extend your results.</p></div>}
    </section>
    <aside className="nc-side"><section className="nc-panel"><span className="nc-icon"><SlidersHorizontal size={21}/></span><h2>Browse by category</h2><div className="nc-category-list">{categories.map(c=>{const Icon=icons[c]||Bell;return <button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(category===c?"all":c)}><Icon size={17}/><span>{c}</span><b>{items.filter(i=>presentation(i).category===c&&!i.read_at).length}</b></button>;})}</div><p>Unread counts in loaded notices.</p></section>
-   <section className="nc-panel"><span className="nc-icon"><ShieldCheck size={21}/></span><h2>Your communications</h2><p>Private details remain in your secure member portal. Manage email, device and WhatsApp delivery separately.</p><Link className="nc-button nc-secondary" href="/dashboard/notifications/preferences">Delivery preferences<ArrowRight size={16}/></Link><p>Action labels describe the notice, not whether an obligation is still outstanding. Open the linked record for its latest status.</p></section></aside>
+   <section className="nc-panel"><span className="nc-icon"><ShieldCheck size={21}/></span><h2>Your communications</h2><p>Private details remain in your secure member portal. Manage email, device and WhatsApp delivery separately.</p><p>Action labels describe the notice, not whether an obligation is still outstanding. Open the linked record for its latest status.</p></section></aside>
    </div>
  </div>;
 }

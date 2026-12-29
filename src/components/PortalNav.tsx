@@ -297,9 +297,11 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     let current = true;
     const timer = setTimeout(async () => {
       const db = createClient();
-      const [docs, events, news, people, meetings] = await Promise.all([
+      const now=new Date().toISOString();
+      const [docs, events, pastEvents, news, people, meetings] = await Promise.all([
         db.from("club_resources").select("title,category"),
-        db.from("events").select("id,title").is("cancelled_at", null).gte("event_date",new Date().toISOString()).order("event_date").order("id").limit(100),
+        db.from("events").select("id,title").is("cancelled_at", null).gte("event_date",now).order("event_date").order("id").limit(100),
+        db.from("events").select("id,title").is("cancelled_at",null).lt("event_date",now).order("event_date",{ascending:false}).order("id").limit(100),
         db.from("announcements").select("title"),
         db.from("member_directory").select("id,full_name,club_position").ilike("full_name", "%" + term.replace(/[%_]/g,"") + "%").limit(10),
         db.rpc("portal_topics"),
@@ -307,7 +309,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       const matches: string[][] = [];
       for (const r of docs.data || [])
         matches.push([r.title, "/resources?q=" + encodeURIComponent(r.title)]);
-      for (const r of events.data || []) matches.push([r.title, "/events#event-" + r.id]);
+      for (const r of [...(events.data||[]),...(pastEvents.data||[])]) matches.push([r.title, "/events#event-" + r.id]);
       for (const r of news.data || []) matches.push([r.title, "/updates?q=" + encodeURIComponent(r.title)]);
       for (const r of people.data || [])
         matches.push([r.full_name + (r.club_position ? " · " + displayClubPosition(r.club_position) : ""), "/members/" + r.id]);

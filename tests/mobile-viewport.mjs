@@ -25,3 +25,8 @@ assert.match(page,/<DirectorySortSelect/);
 assert.match(page,/matchesDirectoryGroup\(m,selectedGroup\)/);
 assert.doesNotMatch(layout,/maximumScale|userScalable/);
 console.log("Mobile viewport contract: full-width shell, fixed-edge drawer, safe areas, focus, accessible summary and filters passed.");
+
+assert.match(css,/overflow:clip;overscroll-behavior:none;touch-action:pinch-zoom/);
+assert.match(css,/padding-inline:0!important;padding-left:0!important;padding-right:0!important/);
+assert.match(nav,/new ResizeObserver\(measure\)/);
+assert.match(nav,/className="ijc-dock-count"/);

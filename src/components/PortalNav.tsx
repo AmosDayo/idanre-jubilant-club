@@ -10,6 +10,7 @@ import { electionView } from "@/lib/election-views";
 import { siteLabel } from "@/lib/site-language";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { displayClubPosition } from "@/lib/club-position";
 import "./portal-navigation.css";
 import {
@@ -172,22 +173,34 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   const searchInput = useRef<HTMLInputElement>(null);
   const mobileMenu = useRef<HTMLButtonElement>(null);
   const mobileDock = useRef<HTMLElement>(null);
-  // Reserve the rendered dock height, including safe areas and accessible text sizes.
+  const [dockHost,setDockHost] = useState<HTMLElement|null>(null);
+  useEffect(()=>{setDockHost(document.getElementById("ijc-mobile-dock-host"));},[]);
+  // The actual dock is portaled outside the page scroller; its size controls auxiliary overlays.
   useEffect(() => {
     const dock=mobileDock.current;
-    if(!dock)return;
+    if(!dockHost||!dock)return;
     const root=document.documentElement;
+    root.dataset.ijcPortalShell="true";
+    const viewport=window.visualViewport;
+    const fitViewport=()=>{
+      if(viewport&&Math.abs(viewport.scale-1)<0.01&&viewport.height<window.innerHeight-100){
+        root.style.setProperty("--ijc-visible-height",`${Math.floor(viewport.height)}px`);
+        root.style.setProperty("--ijc-visible-top",`${Math.max(0,viewport.offsetTop)}px`);
+      }else{root.style.removeProperty("--ijc-visible-height");root.style.removeProperty("--ijc-visible-top");}
+    };
+    fitViewport();viewport?.addEventListener("resize",fitViewport);viewport?.addEventListener("scroll",fitViewport);
+    const cleanup=()=>{delete root.dataset.ijcPortalShell;root.style.removeProperty("--portal-dock-height");root.style.removeProperty("--ijc-visible-height");root.style.removeProperty("--ijc-visible-top");viewport?.removeEventListener("resize",fitViewport);viewport?.removeEventListener("scroll",fitViewport);};
     const measure=()=>{
       const height=Math.ceil(dock.getBoundingClientRect().height);
       if(height>0)root.style.setProperty("--portal-dock-height",`${height}px`);
       else root.style.removeProperty("--portal-dock-height");
     };
     measure();
-    if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",measure);return ()=>{window.removeEventListener("resize",measure);root.style.removeProperty("--portal-dock-height");};}
+    if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",measure);return ()=>{window.removeEventListener("resize",measure);cleanup();};}
     const observer=new ResizeObserver(measure);
     observer.observe(dock);
-    return ()=>{observer.disconnect();root.style.removeProperty("--portal-dock-height");};
-  }, []);
+    return ()=>{observer.disconnect();cleanup();};
+  }, [dockHost]);
   const drawer = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState(0);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -247,7 +260,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   }, []);
   useEffect(() => {
     if(!open)return;
-    // Leave the scroll position intact; the mobile CSS locks the root only while open.
+    // Leave the scroll position intact; the mobile CSS locks the page scroller while open.
     // Inert the page content and skip links without changing their previous states.
     const content=Array.from(document.querySelectorAll<HTMLElement>("main, .skip-link")).filter(el=>!el.contains(drawer.current)&&!el.inert);
     for(const el of content)el.inert=true;
@@ -440,6 +453,32 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     ["Meetings", office+"/meetings", CalendarDays],
     ["Alerts", "/dashboard/notifications", Bell],
   ] as const;
+  const dockMarkup = (
+    <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" data-night={dark} ref={mobileDock} lang={language} inert={open}>
+        {shortcuts.map(([label, href, Icon]) => (
+          <Link
+            key={label}
+            href={href}
+            aria-current={isCurrent(href)||href===office+"/meetings"&&path.startsWith(href+"/")?"page":undefined}
+          >
+            <span className="ijc-dock-icon"><Icon size={20} aria-hidden="true"/>{label==="Alerts"&&unread>0&&<span className="ijc-dock-count" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>
+            <span className="ijc-dock-label">{local(label)}</span>
+            {label==="Alerts"&&unread>0&&<span className="sr-only"> ({unread} {local("unread notifications")})</span>}
+          </Link>
+        ))}
+        <button
+          ref={mobileMenu}
+          aria-controls="portal-sidebar"
+          aria-expanded={open}
+          onClick={() => {
+            toggle(!open);
+          }}
+        >
+          <span className="ijc-dock-icon"><Menu size={20} aria-hidden="true"/></span>
+          <span className="ijc-dock-label">{local("More")}</span>
+        </button>
+      </nav>
+  );
   return (
     <div
       className={
@@ -620,30 +659,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
         </nav>
         <div className="rail-account-footer"><Link className="rail-account" href={accountId?"/members/"+accountId:"/dashboard/settings"} title={name||"My account"} onClick={()=>toggle(false)}><span className="rail-avatar" style={avatar?{backgroundImage:"url("+avatar+")"}:{}}>{!avatar&&(name[0]||"IJ")}</span><span className="rail-account-copy"><strong>{name||"My account"}</strong><small>{displayClubPosition(position)} · {local(admin ? "Administrator" : "Member access")}</small></span><ChevronRight size={15}/></Link><div className="rail-exit" title="Sign out"><SignOutButton/></div></div>
       </aside>
-      <nav aria-label={local("Mobile shortcuts")} className="ijc-dock" ref={mobileDock} lang={language} inert={open}>
-        {shortcuts.map(([label, href, Icon]) => (
-          <Link
-            key={label}
-            href={href}
-            aria-current={isCurrent(href)||href===office+"/meetings"&&path.startsWith(href+"/")?"page":undefined}
-          >
-            <span className="ijc-dock-icon"><Icon size={20} aria-hidden="true"/>{label==="Alerts"&&unread>0&&<span className="ijc-dock-count" aria-hidden="true">{unread>99?"99+":unread}</span>}</span>
-            <span className="ijc-dock-label">{local(label)}</span>
-            {label==="Alerts"&&unread>0&&<span className="sr-only"> ({unread} {local("unread notifications")})</span>}
-          </Link>
-        ))}
-        <button
-          ref={mobileMenu}
-          aria-controls="portal-sidebar"
-          aria-expanded={open}
-          onClick={() => {
-            toggle(!open);
-          }}
-        >
-          <span className="ijc-dock-icon"><Menu size={20} aria-hidden="true"/></span>
-          <span className="ijc-dock-label">{local("More")}</span>
-        </button>
-      </nav>
+      {dockHost?createPortal(dockMarkup,dockHost):dockMarkup}
     </div>
   );
 }

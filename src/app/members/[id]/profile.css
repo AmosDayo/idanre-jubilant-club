@@ -74,3 +74,5 @@
 @media screen and (max-width:360px){.profile-page .profile-fields{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:640px){html:is([data-ijc-text=large],[data-ijc-text=extra],[data-ijc-simple=true]) .profile-page .profile-metrics{grid-template-columns:minmax(0,1fr)}html:is([data-ijc-text=large],[data-ijc-text=extra]) .profile-identity-row{grid-template-columns:minmax(0,1fr)}}
 @media print{.profile-page .profile-section-nav,.profile-context,.profile-hero-actions{display:none!important}.profile-page .profile-shell{padding:0}.profile-metric{break-inside:avoid}}
+
+.profile-metric-copy strong{white-space:normal;overflow-wrap:anywhere;line-height:1.35}

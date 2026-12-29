@@ -23,6 +23,7 @@ import RoleNavigation from "@/components/RoleNavigation";
 import MemberCard from "@/components/MemberCard";
 import HistoricalReceipts, { type HistoricalReceipt as Contribution } from "@/components/HistoricalReceipts";
 import "./profile.css";
+import {membershipTenure,formatMembershipTenure} from "@/lib/membership-tenure";
 import { signedAvatarUrl } from "@/lib/supabase/avatars";
 
 type Profile = {
@@ -226,14 +227,7 @@ export default async function MemberDetailPage({
     ),
   ).length;
   const now = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
-  const yearsInClub = member.join_date
-    ? Math.max(
-        0,
-        Number(now.slice(0, 4)) -
-          Number(member.join_date.slice(0, 4)) -
-          Number(now.slice(5) < member.join_date.slice(5)),
-      )
-    : "—";
+  const tenure = membershipTenure(member.join_date, now);
   const avatarPreviewUrl = await signedAvatarUrl(supabase, member.avatar_url);
   const currency = new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -352,8 +346,8 @@ export default async function MemberDetailPage({
             />
             <Summary
               icon={<CalendarDays />}
-              label="Years in the club"
-              value={String(yearsInClub)}
+              label="Time in the club"
+              value={formatMembershipTenure(tenure)}
             />
           </section>
 

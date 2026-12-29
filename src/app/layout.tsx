@@ -19,6 +19,7 @@ import "./accessibility.css";
 import "./club-workspaces.css";
 import "./pwa-install.css";
 import "./design-system.css";
+import "./support-v5.css";
 import "./mobile-viewport.css";
 
 export const viewport: Viewport = {themeColor:"#102b3f",width:"device-width",initialScale:1,viewportFit:"cover"};

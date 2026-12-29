@@ -12,6 +12,7 @@ import {meetingUrl} from "@/lib/meeting-centre.mjs";
 import MemberNavigation from "@/components/MemberNavigation";
 import MemberNextActions from "@/components/MemberNextActions";
 import MemberWelcomeGuide from "@/components/MemberWelcomeGuide";
+import BirthdayDashboard from "@/components/BirthdayDashboard";
 import DashboardUnreadMetric from "@/components/DashboardUnreadMetric";
 import "./member-dashboard.css";
 
@@ -19,7 +20,7 @@ export default async function DashboardPage(){
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)redirect("/login");
- const {data:profile,error:profileError}=await supabase.from("profiles").select("role,full_name,membership_status,membership_number,join_date,phone,home_address,occupation,avatar_url").eq("id",user.id).single();
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("role,full_name,membership_status,membership_number,join_date,phone,home_address,occupation,avatar_url,date_of_birth").eq("id",user.id).single();
  if(profileError||!profile)throw Error("Unable to verify membership access.");
  if(profile.role==="admin")redirect("/admin");
  const active=["Active","Dues Paid"].includes(profile.membership_status);
@@ -31,7 +32,7 @@ export default async function DashboardPage(){
     <section className="md-panel md-status-panel"><span className="md-icon"><ShieldCheck size={24}/></span><h2>{pending?"Your application is under review":"Membership status update"}</h2><p>{pending?"The club administrators will review your details. There is no need to apply again.":"Your member services are currently restricted. Contact the club for assistance."}</p><div className="md-buttons"><Link className="md-button md-primary" href="/application-status">Check application status<ArrowRight size={16}/></Link><Link className="md-button md-secondary" href="/club/contact">Contact the club</Link><Link className="md-button md-secondary" href="/dashboard/settings">Profile settings</Link></div></section>
    </div></main></>;
  }
- const [personalFinance,personalPending,meetingPending,meetingOverdue,attendance,unread,events,meetingSchedule,elections,news,office,position,avatarPreviewUrl]=await Promise.all([
+ const [personalFinance,personalPending,meetingPending,meetingOverdue,attendance,unread,events,meetingSchedule,elections,news,office,position,avatarPreviewUrl,celebrations]=await Promise.all([
    supabase.rpc("finance_read_personal"),
    supabase.from("pending_actions").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("status","Pending"),
    supabase.from("club_meeting_actions").select("id",{count:"exact",head:true}).eq("assignee",user.id).eq("status","Pending"),
@@ -44,7 +45,8 @@ export default async function DashboardPage(){
    supabase.from("announcements").select("title,body,published_at").order("published_at",{ascending:false}).limit(1),
    supabase.rpc("club_overview"),
    supabase.from("member_directory").select("club_position").eq("id",user.id).maybeSingle(),
-   signedAvatarUrl(supabase,profile.avatar_url)
+   signedAvatarUrl(supabase,profile.avatar_url),
+   supabase.rpc("club_birthday_centre")
  ]);
  const responses=events.data?.length&&!events.error?await supabase.from("event_rsvps").select("event_id").eq("user_id",user.id).in("event_id",events.data.map(event=>event.id)):null;
  let balance:number|null=null;
@@ -73,6 +75,7 @@ export default async function DashboardPage(){
     <div><span className="md-kicker">IDANRE JUBILANT CLUB · MEMBER PORTAL</span><h1>Welcome back, {firstName}.</h1><p>Your membership. Your responsibilities. Your club.</p><div className="md-identity"><span className="md-status" data-active="true"><CheckCircle2 size={16}/>{profile.membership_status} membership</span><span>{clubPosition}</span>{profile.membership_number&&<span>Member ID: {profile.membership_number}</span>}</div></div>
     <div className="md-hero-member"><div className="md-avatar">{avatarPreviewUrl?<Image src={avatarPreviewUrl} alt="" fill sizes="56px" className="object-cover"/>:firstName[0].toUpperCase()}</div><div className="md-buttons"><Link className="md-button md-hero-link" href={profileHref}>My profile<ArrowRight size={16}/></Link>{profile.membership_number&&<Link className="md-button md-hero-link" href={profileHref+"#membership-card"}><IdCard size={17}/>Member card</Link>}</div></div>
    </header>
+   <BirthdayDashboard data={celebrations.error?null:celebrations.data} hasDate={Boolean(profile.date_of_birth)}/>
    <section className="md-metrics" aria-label="Membership overview">
     <Metric title="Outstanding balance" value={balance===null?"—":money(balance)} icon={<Wallet size={21}/>} href="/dashboard/ledger" note={balance===null?"Balance unavailable":balance===0?"No recorded outstanding balance":"View financial statement"} tone={balance===null?"neutral":balance>0?"warning":"success"}/>
     <Metric title="Pending actions" value={pending===null?"—":String(pending)} icon={<ClipboardList size={21}/>} href="/dashboard/actions" note={pending===null?"Action count unavailable":meetingOverdue.count&&meetingOverdue.count>0?meetingOverdue.count+" overdue meeting action(s)":"Review responsibilities"} tone={meetingOverdue.count&&meetingOverdue.count>0?"warning":"accent"}/>

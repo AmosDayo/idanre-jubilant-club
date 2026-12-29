@@ -1,11 +1,11 @@
 "use client";
 import {useState,useEffect,useRef,useCallback} from "react";
 import Link from "next/link";
-import {Bell,Mail,CheckCheck,Check,MailOpen,Search,Settings,CalendarDays,Wallet,UsersRound,Megaphone,ClipboardList,ShieldCheck,ArrowRight,RefreshCw,Inbox,Clock,SlidersHorizontal} from "lucide-react";
+import {Bell,Mail,CheckCheck,Check,MailOpen,Search,Settings,CalendarDays,Wallet,UsersRound,Megaphone,ClipboardList,ShieldCheck,ArrowRight,RefreshCw,Inbox,Clock,SlidersHorizontal,Cake} from "lucide-react";
 import {categories,priorities,presentation,dateGroup,filterNotices,pageSize,type Notice} from "@/lib/notification-centre.mjs";
 import {createClient} from "@/lib/supabase/client";
 
-const icons:Record<string,typeof Bell>={"Meetings & Events":CalendarDays,Finance:Wallet,Membership:UsersRound,Announcements:Megaphone,"Assigned Responsibilities":ClipboardList,"Account & Security":ShieldCheck};
+const icons:Record<string,typeof Bell>={"Meetings & Events":CalendarDays,Finance:Wallet,Membership:UsersRound,Announcements:Megaphone,"Assigned Responsibilities":ClipboardList,"Account & Security":ShieldCheck,"Birthdays & Celebrations":Cake};
 const groups=["Today","Yesterday","This week","Earlier"];
 const fields="id,type,title,body,href,created_at,read_at";
 const timeFormat=new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Lagos"});

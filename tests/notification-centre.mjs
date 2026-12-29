@@ -12,7 +12,8 @@ const notices=[
  sample("Payment recorded","/dashboard/ledger","announcement","2026-12-28T08:00:00Z"),
  sample("Event cancelled","/events/a","event_cancelled")
 ];
-assert.equal(categories.length,6);
+assert.equal(categories.length,7);
+assert.equal(presentation(sample("Celebrate a club birthday","/dashboard/community#birthday-abc","birthday")).category,"Birthdays & Celebrations");
 assert.deepEqual(notices.slice(0,6).map(n=>presentation(n).category),["Finance","Meetings & Events","Membership","Announcements","Assigned Responsibilities","Account & Security"]);
 assert.equal(presentation(notices[0]).priority,"Action notice");
 assert.equal(presentation(notices[6]).priority,"Important");

@@ -1,0 +1,37 @@
+name: Account preferences layout assurance
+on:
+  pull_request:
+    paths:
+      - 'src/app/dashboard/settings/**'
+      - 'src/app/dashboard/notifications/preferences/**'
+      - 'src/app/dashboard/preferences-v3.css'
+      - 'src/components/*Preferences.tsx'
+      - 'src/components/PreferenceSwitch.tsx'
+      - 'src/components/AccountSettingsPanel.tsx'
+      - 'src/components/AppearanceTheme.tsx'
+      - 'src/components/EmailDeliveryPreference.tsx'
+      - 'scripts/account-preferences-layout.mjs'
+      - '.github/workflows/account-preferences-layout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  account-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.11.0 esbuild@0.25.11
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/account-preferences-layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: account-preferences-layout
+          path: account-preferences-layout.json
+          if-no-files-found: warn

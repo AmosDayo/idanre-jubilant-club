@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+const read=p=>readFileSync(p,"utf8");
+const {membershipTenure:t,formatMembershipTenure:f}=await import("data:text/javascript;base64,"+Buffer.from(ts.transpileModule(read("src/lib/membership-tenure.ts"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString("base64"));
+assert.deepEqual(t("2021-03-14","2026-12-29"),{years:5,months:9,days:15});
+assert.deepEqual(t("2026-12-29","2026-12-29"),{years:0,months:0,days:0});
+assert.deepEqual(t("2024-02-29","2025-02-28"),{years:1,months:0,days:0});
+assert.deepEqual(t("2026-01-31","2026-02-28"),{years:0,months:1,days:0});
+assert.deepEqual(t("2026-01-31","2026-03-01"),{years:0,months:1,days:1});
+assert.deepEqual(t("2026-12-31","2027-01-01"),{years:0,months:0,days:1});
+assert.equal(t("2027-01-01","2026-12-29"),null);assert.equal(t(null,"2026-12-29"),null);assert.equal(t("2026-02-30","2026-12-29"),null);
+assert.equal(f({years:1,months:2,days:1}),"1 year, 2 months, 1 day");
+assert.equal(f(null),"Not recorded");
+const profile=read("src/app/members/[id]/page.tsx"),page=read("src/app/dashboard/help/page.tsx"),help=read("src/components/HelpCentre.tsx"),css=read("src/app/support-v5.css"),worker=read("public/ijc-offline-worker.js");
+assert.match(profile,/membershipTenure\(member.join_date, now\)/);
+assert.match(profile,/canViewPrivate = isAdmin \|\| isOwn/);
+assert.match(page,/auth.getUser/);assert.match(page,/financeOperationsAccess/);
+assert.match(help,/data-disclosure-icon="custom"/);assert.match(css,/summary::after\{content:none!important/);
+assert.match(help,/active&&!admin/);assert.match(help,/aria-pressed=\{category===id\}/);
+assert.match(worker,/ijc-public-guide-v2/);assert.match(worker,/u.pathname!==GUIDE/);
+for(const match of help.matchAll(/href:"([^"]+)"/g)){const path=match[1].split("#")[0];assert.ok(["/dashboard/ledger","/dashboard/payments","/dashboard/finance","/application-status","/dashboard/settings","/dashboard/office/meetings","/events","/updates","/dashboard/notifications/preferences","/forgot-password","/help/accessibility","/ijc-public-guide.html","/admin"].includes(path),path);}
+console.log("Support v5: calendar tenure, date edge cases, role-sensitive help and public-only offline cache passed.");

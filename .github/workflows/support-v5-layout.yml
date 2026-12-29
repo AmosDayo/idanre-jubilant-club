@@ -1,0 +1,33 @@
+name: Support centre layout assurance
+on:
+  pull_request:
+    paths:
+      - 'src/components/HelpCentre.tsx'
+      - 'src/components/MemberWelcomeGuide.tsx'
+      - 'src/app/dashboard/help/**'
+      - 'src/app/support-v5.css'
+      - 'src/app/design-system.css'
+      - 'scripts/support-v5-layout.mjs'
+      - '.github/workflows/support-v5-layout.yml'
+permissions:
+  contents: read
+jobs:
+  support-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 esbuild@0.25.11
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/support-v5-layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: support-v5-layout
+          path: support-v5-layout.json
+          if-no-files-found: warn

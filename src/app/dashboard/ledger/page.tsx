@@ -148,7 +148,7 @@ export default async function MemberLedgerPage() {
                     </li>
                   ))}
                 </ul>
-                <Link href="#payment-register" className="mt-3 inline-block underline"><SiteText>View charges covered by a submitted payment</SiteText></Link>
+                <Link href="#payment-status-title" className="mt-3 inline-block underline"><SiteText>Review submitted payments and their verification</SiteText></Link>
               </section>}
             </>
           ) : (

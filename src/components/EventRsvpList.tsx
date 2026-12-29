@@ -22,7 +22,7 @@ export default function EventRsvpList({ events, responses, signedIn, canRsvp,mee
       if(!hash.startsWith("#event-"))return;
       const target=events.find(e=>"event-"+e.id===hash.slice(1));
       if(!target)return;
-      setView("agenda");setQuery("");setDay("");setPeriod(Date.parse(target.event_date)<Date.now()?"past":"upcoming");
+      setView("agenda");setQuery("");setDay("");setNow(Date.now());setPeriod(Date.parse(target.event_date)<Date.now()?"past":"upcoming");
       requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("event-"+target.id)?.scrollIntoView({block:"start"})));
     };
     openEvent();window.addEventListener("hashchange",openEvent);return()=>window.removeEventListener("hashchange",openEvent);

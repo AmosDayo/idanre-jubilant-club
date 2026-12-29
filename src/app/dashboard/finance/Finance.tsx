@@ -36,6 +36,7 @@ import "./ledger-posting.css";
 import "./ledger-operations.css";
 import Overview from "./Overview";
 import {FinancialReports,FinancialLedger,InvestmentPortfolio} from "./FinanceSuite";
+import type {LedgerFilters} from "./suite-model";
 import "./finance-suite.css";
 import Refunds from "./Refunds";
 import WelfareFund from "./WelfareFund";
@@ -93,7 +94,7 @@ const postingTypes: Record<string, string[]> = {
   billing: ["Dues", "Levy"],
   investments: ["Investment", "Interest", "Redemption"],
 };
-export default function Finance({ section, postingOnly=false, reconciliation, initialReport }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode; initialReport?: string }) {
+export default function Finance({ section, postingOnly=false, reconciliation, initialReport, initialLedgerFilters }: { section: string; postingOnly?: boolean; reconciliation?: ReactNode; initialReport?: string; initialLedgerFilters?: LedgerFilters }) {
   const allowedKinds=postingTypes[section]||postingTypes.manage;
   const db = useMemo(() => createClient(), []);
   const [postingPeople,setPostingPeople]=useState<Snapshot["people"]>([]);
@@ -488,7 +489,7 @@ export default function Finance({ section, postingOnly=false, reconciliation, in
         ) : tab === "Reports" ? (
           <FinancialReports data={data} budgets={budgets} unavailable={Boolean(error)} reconciliation={reconciliation} initialReport={initialReport}/>
         ) : tab === "Transactions" || tab === "Audit" ? (
-          <FinancialLedger data={data} audit={tab==="Audit"} stale={Boolean(error)}/>
+          <FinancialLedger data={data} audit={tab==="Audit"} stale={Boolean(error)} initialFilters={initialLedgerFilters}/>
         ) : tab === "Investments" ? (
           <InvestmentPortfolio data={data} stale={Boolean(error)} canOperate={secretary}/>
         ) : tab === "Refunds" ? (

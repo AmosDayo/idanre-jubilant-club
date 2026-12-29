@@ -299,7 +299,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
       const db = createClient();
       const [docs, events, news, people, meetings] = await Promise.all([
         db.from("club_resources").select("title,category"),
-        db.from("events").select("id,title").is("cancelled_at", null),
+        db.from("events").select("id,title").is("cancelled_at", null).gte("event_date",new Date().toISOString()).order("event_date").order("id").limit(100),
         db.from("announcements").select("title"),
         db.from("member_directory").select("id,full_name,club_position").ilike("full_name", "%" + term.replace(/[%_]/g,"") + "%").limit(10),
         db.rpc("portal_topics"),

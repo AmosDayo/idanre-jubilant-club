@@ -2,13 +2,14 @@ import RoleNavigation from "@/components/RoleNavigation";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Finance from "./Finance";
+import {ledgerFiltersFromQuery} from "./suite-model";
 import Reconciliation from "./Reconciliation";
 import { financeOperationsAccess } from "@/lib/finance-operations";
 
 export default async function FinancePage({
-  section = "", reconciliationPeriod,
+  section = "", reconciliationPeriod, ledgerQuery={},
 }: {
-  section?: string; reconciliationPeriod?: string;
+  section?: string; reconciliationPeriod?: string; ledgerQuery?: Record<string,string|string[]|undefined>;
 }) {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -61,7 +62,7 @@ export default async function FinancePage({
         </p>
       )}
       <RoleNavigation role={data.role} userId={user.id} />
-      <Finance key={section} section={section} reconciliation={reconciliation} initialReport={reconciliationPeriod&&reconciliation?"reconciliation":undefined} />
+      <Finance key={section+":"+JSON.stringify(ledgerFiltersFromQuery(ledgerQuery))} initialLedgerFilters={ledgerFiltersFromQuery(ledgerQuery)} section={section} reconciliation={reconciliation} initialReport={reconciliationPeriod&&reconciliation?"reconciliation":undefined} />
     </>
   );
 }

@@ -319,7 +319,9 @@ export default function AdminResources() {
                   setNotice(
                     "Publish a new link with the same title and category to preserve the previous version.",
                   );
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  const pageRoot=document.getElementById("ijc-page-root");
+                  if(pageRoot&&window.matchMedia("(max-width:1049px)").matches&&document.documentElement.dataset.ijcPortalShell==="true")pageRoot.scrollTo({top:0,behavior:"smooth"});
+                  else window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
                 New version

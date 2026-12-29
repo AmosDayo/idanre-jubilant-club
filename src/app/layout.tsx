@@ -53,7 +53,10 @@ export default function RootLayout({
       <body>
         <ClubInstallProvider>
           <AccessibilityRuntime/>
-          {children}
+          <div id="ijc-viewport-shell">
+            <div id="ijc-page-root">{children}</div>
+            <div id="ijc-mobile-dock-host"/>
+          </div>
           <PortalSession />
           <AutomaticPageRefresh />
           <Assistant />

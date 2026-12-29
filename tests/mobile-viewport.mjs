@@ -30,3 +30,9 @@ assert.match(css,/overflow:clip;overscroll-behavior:none;touch-action:pinch-zoom
 assert.match(css,/padding-inline:0!important;padding-left:0!important;padding-right:0!important/);
 assert.match(nav,/new ResizeObserver\(measure\)/);
 assert.match(nav,/className="ijc-dock-count"/);
+
+assert.match(layout,/id="ijc-page-root"/);
+assert.match(layout,/id="ijc-mobile-dock-host"/);
+assert.match(nav,/createPortal\(dockMarkup,dockHost\)/);
+assert.match(css,/grid-template-rows:minmax\(0,1fr\) auto/);
+assert.match(css,/position:static!important;inset:auto!important/);

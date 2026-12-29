@@ -240,7 +240,8 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
   useEffect(() => {
     const db = createClient();
     let alive = true;
-    theme(localStorage.getItem("ijc-theme") === "dark");
+    const syncTheme=()=>{try{theme(localStorage.getItem("ijc-theme")==="dark");}catch{}};
+    syncTheme();window.addEventListener("ijc-theme-changed",syncTheme);window.addEventListener("storage",syncTheme);
     let roleRequest = 0;
     async function refreshRole() {
       const version = ++roleRequest;
@@ -282,6 +283,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
     return () => {
       alive = false;
       clearInterval(roleTimer);
+      window.removeEventListener("ijc-theme-changed",syncTheme);window.removeEventListener("storage",syncTheme);
       window.removeEventListener("focus", refreshRole);
       window.removeEventListener("club-members-changed", refreshRole);
       void db.removeChannel(roleChannel);
@@ -480,7 +482,7 @@ function PortalNavigation({ admin = false, userId }: { admin?: boolean; userId?:
           <button
             aria-label={local(dark ? "Light mode" : "Dark mode")}
             onClick={() => {
-              localStorage.setItem("ijc-theme", dark ? "light" : "dark");
+              try{localStorage.setItem("ijc-theme", dark ? "light" : "dark");window.dispatchEvent(new Event("ijc-theme-changed"));}catch{}
               theme(!dark);
             }}
           >
